@@ -255,7 +255,6 @@ export type Mutation = {
   createMessage: MessageInvalidInputErrorObjectNotFoundError
   createPrivateChat: ChatInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError
   createPublicChat: ChatInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError
-  createSystemNotification: SystemNotification
   deleteChat: ChatInvalidInputErrorObjectNotFoundError
   deleteMessage: MessageObjectNotFoundError
   hideNotification?: Maybe<ObjectNotFoundError>
@@ -263,13 +262,11 @@ export type Mutation = {
   login: JwTsObjectNotFoundErrorTooManyRequestsError
   logout?: Maybe<Scalars["Void"]["output"]>
   markChatRead: ChatParticipantObjectNotFoundError
-  markSystemNotificationRead?: Maybe<ObjectNotFoundError>
   refresh: JwTsUnauthorizedErrorObjectNotFoundError
   removeParticipantFromChat?: Maybe<Scalars["Void"]["output"]>
   updateChat: ChatInvalidInputErrorObjectNotFoundError
   updateChatParticipantPermissions: ChatParticipantObjectNotFoundError
   updateMessage: MessageObjectNotFoundError
-  updateSystemNotification: SystemNotificationObjectNotFoundError
   userAvatarDelete: User
   userAvatarUpdate: UserInvalidInputError
   userCreate: CreatedUserObjectAlreadyExistsError
@@ -309,10 +306,6 @@ export type MutationCreatePublicChatArgs = {
   input: PublicChatIn
 }
 
-export type MutationCreateSystemNotificationArgs = {
-  input: SystemNotificationIn
-}
-
 export type MutationDeleteChatArgs = {
   chatId: Scalars["Int"]["input"]
 }
@@ -337,10 +330,6 @@ export type MutationMarkChatReadArgs = {
   chatId: Scalars["Int"]["input"]
 }
 
-export type MutationMarkSystemNotificationReadArgs = {
-  id: Scalars["Int"]["input"]
-}
-
 export type MutationRemoveParticipantFromChatArgs = {
   chatId: Scalars["Int"]["input"]
   userId: Scalars["Int"]["input"]
@@ -358,11 +347,6 @@ export type MutationUpdateChatParticipantPermissionsArgs = {
 export type MutationUpdateMessageArgs = {
   input: MessageUpdateIn
   messageId: Scalars["Int"]["input"]
-}
-
-export type MutationUpdateSystemNotificationArgs = {
-  id: Scalars["Int"]["input"]
-  input: SystemNotificationIn
 }
 
 export type MutationUserAvatarUpdateArgs = {
@@ -439,10 +423,8 @@ export type Query = {
   me: UserObjectNotFoundError
   meChats: ChatsMetaUnauthorizedError
   meNotifications: NotificationsMeta
-  meSystemNotifications: SystemNotificationsMeta
   messagePosition: Scalars["Int"]["output"]
   messages: MessagesMeta
-  systemNotifications: SystemNotificationsMeta
   users: UsersMeta
   usersImportTemplate: XlsxFile
 }
@@ -461,21 +443,12 @@ export type QueryMeNotificationsArgs = {
   pagination?: InputMaybe<BasePaginationIn>
 }
 
-export type QueryMeSystemNotificationsArgs = {
-  filters?: InputMaybe<SystemNotificationFiltersIn>
-  pagination?: InputMaybe<BasePaginationIn>
-}
-
 export type QueryMessagePositionArgs = {
   messageId: Scalars["Int"]["input"]
 }
 
 export type QueryMessagesArgs = {
   filters: MessageFiltersIn
-  pagination?: InputMaybe<BasePaginationIn>
-}
-
-export type QuerySystemNotificationsArgs = {
   pagination?: InputMaybe<BasePaginationIn>
 }
 
@@ -493,35 +466,6 @@ export type RemoveChatParticipant = {
 export type Subscription = {
   __typename?: "Subscription"
   events: Event
-}
-
-export type SystemNotification = IBaseType & {
-  __typename?: "SystemNotification"
-  createdAt: Scalars["DateTime"]["output"]
-  expiresAt?: Maybe<Scalars["DateTime"]["output"]>
-  id: Scalars["Int"]["output"]
-  text: Scalars["String"]["output"]
-  title: Scalars["String"]["output"]
-  updatedAt: Scalars["DateTime"]["output"]
-}
-
-export type SystemNotificationFiltersIn = {
-  onlyActive?: InputMaybe<Scalars["Boolean"]["input"]>
-  onlyUnread?: InputMaybe<Scalars["Boolean"]["input"]>
-}
-
-export type SystemNotificationIn = {
-  expiresAt?: InputMaybe<Scalars["DateTime"]["input"]>
-  text: Scalars["String"]["input"]
-  title: Scalars["String"]["input"]
-}
-
-export type SystemNotificationObjectNotFoundError = ObjectNotFoundError | SystemNotification
-
-export type SystemNotificationsMeta = IBaseMeta & {
-  __typename?: "SystemNotificationsMeta"
-  count: Scalars["Int"]["output"]
-  systemNotifications: Array<SystemNotification>
 }
 
 export type TooManyRequestsError = IAppError & {
