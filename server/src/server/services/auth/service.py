@@ -120,8 +120,24 @@ _IMPORT_GUIDE_LINES = (
 
 _INVALID_CREDENTIALS_MESSAGE = "Неверный email или пароль"
 
+_AVATAR_SIGNATURE = b"\xff\xd8\xff"
+
 
 class AuthService(BaseService):
+    @staticmethod
+    def validate_avatar(content: bytes) -> None:
+        if not content or len(content) > settings.AVATAR_MAX_SIZE:
+            raise InvalidInput(
+                f"Avatar size must be between 1 and {settings.AVATAR_MAX_SIZE} bytes"
+            )
+
+        if not content.startswith(_AVATAR_SIGNATURE):
+            raise InvalidInput("Avatar must be a JPEG image")
+
+    @staticmethod
+    def avatar_key(user_id: int) -> str:
+        return f"avatars/{user_id}.jpg"
+
     @staticmethod
     def _generate_password() -> str:
         return "".join(

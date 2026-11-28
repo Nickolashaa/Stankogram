@@ -75,6 +75,15 @@ class StorageService:
             ExpiresIn=settings.S3_DOWNLOAD_URL_EXP_SECONDS,
         )
 
+    async def upload(self, key: str, content: bytes, content_type: str) -> None:
+        async with _client() as client:
+            await client.put_object(
+                Bucket=settings.S3_BUCKET,
+                Key=key,
+                Body=content,
+                ContentType=content_type,
+            )
+
     async def get_size(self, key: str) -> int | None:
         async with _client() as client:
             try:

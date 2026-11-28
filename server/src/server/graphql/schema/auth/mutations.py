@@ -12,6 +12,7 @@ from ....enums.events import EventType
 from ....enums.rate_limit import RateLimitScope
 from ....services.attachments.schemas import AttachmentResponse
 from ....services.attachments.service import AttachmentService
+from ....services.auth import AuthService
 from ....services.auth.schemas import JWTPayload
 from ....services.events.schemas import ChatParticipantEventSchema
 from ....services.exceptions import (
@@ -249,6 +250,7 @@ class AuthMutation:
 
         await services.storage_service.delete(
             AttachmentService.object_keys(list(orphaned.values()))
+            + [AuthService.avatar_key(id)]
         )
 
         for link in links:
@@ -259,6 +261,40 @@ class AuthMutation:
                     participant=link,
                 ),
             )
+
+    @strawberry.mutation(permission_classes=[IsAuthenticated])
+    async def user_avatar_update(
+        self,
+        info: AuthorizedAppInfo,
+        file: Upload,
+    ) -> User | InvalidInputError:
+        services = info.context.services
+        current_user = info.context.current_user
+
+        content = await cast(UploadFile, file).read(settings.AVATAR_MAX_SIZE + 1)
+
+        try:
+            AuthService.validate_avatar(content)
+        except InvalidInput as e:
+            return InvalidInputError.from_service_exception(e)
+
+        await services.storage_service.upload(
+            AuthService.avatar_key(current_user.id), content, "image/jpeg"
+        )
+
+        return User.from_schema(current_user)
+
+    @strawberry.mutation(permission_classes=[IsAuthenticated])
+    async def user_avatar_delete(
+        self,
+        info: AuthorizedAppInfo,
+    ) -> User:
+        services = info.context.services
+        current_user = info.context.current_user
+
+        await services.storage_service.delete([AuthService.avatar_key(current_user.id)])
+
+        return User.from_schema(current_user)
 
     @strawberry.mutation
     async def user_reset_password_request(

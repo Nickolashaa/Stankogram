@@ -3,6 +3,7 @@ from typing import Self
 
 import strawberry
 
+from ....services.auth import AuthService
 from ....services.auth.schemas import (
     CreatedUserSchema,
     JWTsSchema,
@@ -25,6 +26,12 @@ class User(IBaseType):
     is_admin: bool
     full_name: str
     last_online_at: datetime | None
+
+    @strawberry.field
+    def avatar_url(self, info: AppInfo) -> str:
+        return info.context.services.storage_service.download_url(
+            AuthService.avatar_key(self.id)
+        )
 
     @strawberry.field
     async def is_online(self, info: AppInfo) -> bool:
