@@ -48,6 +48,7 @@ import ContextMenu from "@/components/context-menu.vue"
 import MediaGrid from "@/components/media-grid.vue"
 import AttachmentFiles from "@/components/attachment-files.vue"
 import MediaViewer from "@/components/media-viewer.vue"
+import AvatarViewer from "@/components/avatar-viewer.vue"
 
 const EmojiPicker = defineAsyncComponent(() => import("@/components/emoji-picker.vue"))
 
@@ -80,6 +81,20 @@ const peer = computed(() =>
 )
 
 const peerPresence = computed(() => peer.value?.user ?? null)
+
+const avatarMissing = ref(false)
+const avatarViewerOpen = ref(false)
+
+watch(
+  () => props.chat?.avatarUrl,
+  () => {
+    avatarMissing.value = false
+  },
+)
+
+const viewableAvatarUrl = computed(() =>
+  avatarMissing.value ? null : (props.chat?.avatarUrl ?? null),
+)
 
 const participantsByUserId = computed(() => {
   const chat = chats.value.find((item) => item.id === props.chatId)
@@ -707,14 +722,24 @@ async function handleSubmit() {
 
       <button
         type="button"
-        class="press flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-card px-2 py-1.5 text-left hover:bg-main/5"
-        @click="emit('open-info')"
+        class="shrink-0 rounded-full"
+        :class="viewableAvatarUrl !== null ? 'cursor-zoom-in' : 'cursor-default'"
+        :disabled="viewableAvatarUrl === null"
+        aria-label="Открыть фото"
+        @click="avatarViewerOpen = true"
       >
         <Avatar
           :label="chatInitials(chat?.title ?? '')"
           :src="chat?.avatarUrl"
           :online="peerPresence?.isOnline ?? false"
+          @failed="avatarMissing = true"
         />
+      </button>
+      <button
+        type="button"
+        class="flex min-w-0 flex-1 cursor-pointer items-center rounded-card px-2 py-1.5 text-left hover:bg-main/5 xl:cursor-default xl:hover:bg-transparent"
+        @click="emit('open-info')"
+      >
         <span class="flex min-w-0 flex-col">
           <span class="truncate text-[15px] font-semibold text-main">{{ chat?.title }}</span>
           <span
@@ -1120,6 +1145,12 @@ async function handleSubmit() {
       :attachments="viewer.attachments"
       :index="viewer.index"
       @close="viewer = null"
+    />
+    <AvatarViewer
+      v-if="avatarViewerOpen && viewableAvatarUrl !== null"
+      :src="viewableAvatarUrl"
+      :title="chat?.title ?? ''"
+      @close="avatarViewerOpen = false"
     />
   </div>
 </template>
