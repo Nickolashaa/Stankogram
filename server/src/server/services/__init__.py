@@ -10,7 +10,6 @@ from .password_reset import PasswordResetService
 from .presence import PresenceService
 from .rate_limit import RateLimitService
 from .storage import StorageService
-from .system_notifications import SystemNotificationService
 
 
 class Services(Schema):
@@ -25,4 +24,3 @@ class Services(Schema):
     presence_service: PresenceService
     rate_limit_service: RateLimitService
     storage_service: StorageService
-    system_notification_service: SystemNotificationService
