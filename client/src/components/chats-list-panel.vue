@@ -48,13 +48,6 @@ function isPeerOnline(chat: ChatSummary) {
   return peer?.user.isOnline ?? false
 }
 
-function peerAvatarUrl(chat: ChatSummary) {
-  if (currentUser.value === undefined) {
-    return null
-  }
-  return privatePeer(chat, currentUser.value.id)?.user.avatarUrl ?? null
-}
-
 const createGroupOpen = ref(false)
 const createPrivateOpen = ref(false)
 const createMenuOpen = ref(false)
@@ -216,7 +209,7 @@ function lastMessagePreview(chat: (typeof chats.value)[number]) {
         >
           <Avatar
             :label="chatInitials(chat.title)"
-            :src="peerAvatarUrl(chat)"
+            :src="chat.avatarUrl"
             :online="isPeerOnline(chat)"
           />
 

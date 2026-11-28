@@ -13,6 +13,7 @@ import Badge from "@/components/badge.vue"
 import Button from "@/components/button.vue"
 import NavIcon from "@/components/nav-icon.vue"
 import Avatar from "@/components/avatar.vue"
+import AvatarPicker from "@/components/avatar-picker.vue"
 import AddParticipantsDialog from "@/components/add-participants-dialog.vue"
 import ContextMenu from "@/components/context-menu.vue"
 
@@ -235,9 +236,18 @@ watch(
     "
   >
     <div class="hairline-b flex items-center gap-3 px-4 py-5 lg:px-6 lg:py-6">
-      <Avatar
+      <AvatarPicker
+        v-if="isCurrentUserAdmin"
         :label="chatInitials(chat.title)"
-        :src="peerPresence?.avatarUrl"
+        :src="chat.avatarUrl"
+        size="lg"
+        :upload="(file) => chatStore.updateChatAvatar(chat.id, file)"
+        :remove="() => chatStore.deleteChatAvatar(chat.id)"
+      />
+      <Avatar
+        v-else
+        :label="chatInitials(chat.title)"
+        :src="chat.avatarUrl"
         size="lg"
         :online="peerPresence?.isOnline ?? false"
       />

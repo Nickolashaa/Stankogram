@@ -712,7 +712,7 @@ async function handleSubmit() {
       >
         <Avatar
           :label="chatInitials(chat?.title ?? '')"
-          :src="peerPresence?.avatarUrl"
+          :src="chat?.avatarUrl"
           :online="peerPresence?.isOnline ?? false"
         />
         <span class="flex min-w-0 flex-col">

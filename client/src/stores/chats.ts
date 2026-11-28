@@ -1,6 +1,8 @@
 import { defineStore } from "pinia"
 import { computed, ref, type Ref } from "vue"
 import { apolloClient } from "@/api"
+import { mutateWithFile } from "@/api/upload"
+import { prepareAvatar } from "@/lib/media"
 import { useAuthStore } from "@/stores/auth"
 import { CreatePrivateChatDocument } from "@/graphql/mutations/chats/create-private-chat.generated"
 import { CreatePublicChatDocument } from "@/graphql/mutations/chats/create-public-chat.generated"
@@ -10,6 +12,11 @@ import { RemoveParticipantFromChatDocument } from "@/graphql/mutations/chats/rem
 import { LeaveChatDocument } from "@/graphql/mutations/chats/leave-chat.generated"
 import { DeleteChatDocument } from "@/graphql/mutations/chats/delete-chat.generated"
 import { UpdateChatParticipantPermissionsDocument } from "@/graphql/mutations/chats/update-chat-participant-permissions.generated"
+import {
+  ChatAvatarUpdateDocument,
+  type ChatAvatarUpdateMutation,
+} from "@/graphql/mutations/chats/chat-avatar-update.generated"
+import { ChatAvatarDeleteDocument } from "@/graphql/mutations/chats/chat-avatar-delete.generated"
 import { MarkChatReadDocument } from "@/graphql/mutations/chats/mark-chat-read.generated"
 import { MeChatsDocument } from "@/graphql/queries/chats/me-chats.generated"
 import { ChatsDocument } from "@/graphql/queries/chats/chats.generated"
@@ -237,6 +244,37 @@ export const useChatStore = defineStore("chats", () => {
     patchChat(chatId, { title: result.title })
   }
 
+  async function updateChatAvatar(chatId: number, file: File) {
+    const data = await mutateWithFile<ChatAvatarUpdateMutation>(
+      ChatAvatarUpdateDocument,
+      await prepareAvatar(file),
+      { chatId },
+    )
+
+    const result = data.chatAvatarUpdate
+
+    if (result.__typename !== "Chat") {
+      throw new Error(result.message)
+    }
+
+    patchChat(chatId, { avatarUrl: result.avatarUrl })
+  }
+
+  async function deleteChatAvatar(chatId: number) {
+    const { data } = await apolloClient.mutate({
+      mutation: ChatAvatarDeleteDocument,
+      variables: { chatId },
+    })
+
+    const result = data?.chatAvatarDelete
+
+    if (result?.__typename !== "Chat") {
+      throw new Error(result?.message ?? "Не удалось удалить фото")
+    }
+
+    patchChat(chatId, { avatarUrl: result.avatarUrl })
+  }
+
   async function addParticipant(chatId: number, userId: number) {
     const { data } = await apolloClient.mutate({
       mutation: AddParticipantToChatDocument,
@@ -426,6 +464,8 @@ export const useChatStore = defineStore("chats", () => {
     startPrivateChat,
     createGroupChat,
     updateChatTitle,
+    updateChatAvatar,
+    deleteChatAvatar,
     addParticipant,
     removeParticipant,
     leaveChat,

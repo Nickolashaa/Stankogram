@@ -1,31 +1,32 @@
 <script setup lang="ts">
 import { ref, watch } from "vue"
-import { storeToRefs } from "pinia"
-import { useAuthStore } from "@/stores/auth"
-import { initials } from "@/lib/format"
 import { AVATAR_ACCEPT } from "@/lib/media"
 import { notify } from "@/lib/notify"
 import Avatar from "@/components/avatar.vue"
 import NavIcon from "@/components/nav-icon.vue"
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
+    label: string
+    src?: string | null
     size?: "sm" | "md" | "lg"
+    online?: boolean
+    upload: (file: File) => Promise<void>
+    remove: () => Promise<void>
   }>(),
   {
+    src: null,
     size: "md",
+    online: false,
   },
 )
-
-const authStore = useAuthStore()
-const { user } = storeToRefs(authStore)
 
 const input = ref<HTMLInputElement | null>(null)
 const busy = ref(false)
 const missing = ref(false)
 
 watch(
-  () => user.value?.avatarUrl,
+  () => props.src,
   () => {
     missing.value = false
   },
@@ -50,16 +51,16 @@ async function handleChange(event: Event) {
   if (file === undefined) {
     return
   }
-  await run(() => authStore.updateAvatar(file), "Фото обновлено")
+  await run(() => props.upload(file), "Фото обновлено")
 }
 
 async function handleDelete() {
-  await run(() => authStore.deleteAvatar(), "Фото удалено")
+  await run(props.remove, "Фото удалено")
 }
 </script>
 
 <template>
-  <div v-if="user" class="group relative shrink-0">
+  <div class="group relative shrink-0">
     <button
       type="button"
       class="press relative flex cursor-pointer rounded-full disabled:cursor-wait"
@@ -68,7 +69,7 @@ async function handleDelete() {
       :disabled="busy"
       @click="input?.click()"
     >
-      <Avatar :label="initials(user)" :src="user.avatarUrl" :size="size" @failed="missing = true" />
+      <Avatar :label="label" :src="src" :size="size" :online="online" @failed="missing = true" />
       <span
         class="absolute inset-0 flex items-center justify-center rounded-full bg-black/45 text-white transition-opacity duration-200"
         :class="busy ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'"

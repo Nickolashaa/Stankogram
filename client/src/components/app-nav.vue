@@ -9,7 +9,7 @@ import { roleLabels } from "@/lib/roles"
 import AppBrand from "@/components/app-brand.vue"
 import NavIcon from "@/components/nav-icon.vue"
 import Avatar from "@/components/avatar.vue"
-import ProfileAvatar from "@/components/profile-avatar.vue"
+import AvatarPicker from "@/components/avatar-picker.vue"
 import ThemePickerPanel from "@/components/theme-picker-panel.vue"
 
 const route = useRoute()
@@ -99,7 +99,13 @@ function openThemePicker() {
         v-if="user"
         class="mb-3 flex items-center gap-3 rounded-card bg-main/4 px-3 py-3 ring-1 ring-main/6 ring-inset"
       >
-        <ProfileAvatar size="sm" />
+        <AvatarPicker
+          :label="initials(user)"
+          :src="user.avatarUrl"
+          size="sm"
+          :upload="authStore.updateAvatar"
+          :remove="authStore.deleteAvatar"
+        />
         <div class="flex min-w-0 flex-col">
           <span class="truncate text-sm font-medium text-main">{{ shortName(user) }}</span>
           <span class="truncate text-xs text-second">{{ roleLabels[user.role] }}</span>
@@ -196,7 +202,13 @@ function openThemePicker() {
       <span class="mx-auto mb-3 h-1 w-10 shrink-0 rounded-full bg-main/15" />
 
       <div v-if="user" class="hairline-b mb-2 flex items-center gap-3 px-2 pb-4">
-        <ProfileAvatar size="md" />
+        <AvatarPicker
+          :label="initials(user)"
+          :src="user.avatarUrl"
+          size="md"
+          :upload="authStore.updateAvatar"
+          :remove="authStore.deleteAvatar"
+        />
         <div class="flex min-w-0 flex-col">
           <span class="truncate text-sm font-medium text-main">{{ shortName(user) }}</span>
           <span class="truncate text-xs text-second">{{ roleLabels[user.role] }}</span>
