@@ -3,7 +3,6 @@ import { computed, onMounted, ref } from "vue"
 import { useRouter } from "vue-router"
 import { storeToRefs } from "pinia"
 import { useAuthStore } from "@/stores/auth"
-import { useSystemNotificationStore } from "@/stores/system-notifications"
 import { useNotificationStore } from "@/stores/notifications"
 import { shortName, formatFullDate, formatDateTime } from "@/lib/format"
 import { getGreeting, getDayPeriod } from "@/lib/greeting"
@@ -16,24 +15,13 @@ const NOTIFICATIONS_PAGE_SIZE = 20
 const router = useRouter()
 
 const authStore = useAuthStore()
-const systemNotificationStore = useSystemNotificationStore()
 const notificationStore = useNotificationStore()
 const { user } = storeToRefs(authStore)
-const { unreadNotifications } = storeToRefs(systemNotificationStore)
 const { notifications: mentions } = storeToRefs(notificationStore)
 
 onMounted(() => {
-  systemNotificationStore.fetchUnreadNotifications(NOTIFICATIONS_PAGE_SIZE, 0)
   notificationStore.fetchNotifications(NOTIFICATIONS_PAGE_SIZE, 0)
 })
-
-async function markNotificationRead(id: number) {
-  try {
-    await systemNotificationStore.markNotificationRead(id)
-  } catch {
-    notify.error("Не удалось скрыть уведомление")
-  }
-}
 
 async function hideMention(id: number) {
   try {
@@ -141,35 +129,6 @@ function handleSunClick() {
           title="Скрыть"
           aria-label="Скрыть"
           @click.stop="hideMention(mention.id)"
-        >
-          <NavIcon name="cancel" :size="16" />
-        </button>
-      </div>
-    </div>
-
-    <div v-if="unreadNotifications.length > 0" class="flex w-full max-w-3xl flex-col gap-3">
-      <div
-        v-for="(notification, index) in unreadNotifications"
-        :key="notification.id"
-        class="glass hairline shadow-card group flex animate-rise items-start gap-4 rounded-card px-5 py-4 transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-float"
-        :style="{ animationDelay: `${index * 80}ms` }"
-      >
-        <span
-          class="chip-accent glow-accent-soft flex h-11 w-11 shrink-0 items-center justify-center"
-        >
-          <NavIcon name="bell" />
-        </span>
-        <span class="flex min-w-0 flex-1 flex-col gap-1">
-          <span class="text-[15px] font-semibold text-main">{{ notification.title }}</span>
-          <span class="text-sm whitespace-pre-wrap text-second">{{ notification.text }}</span>
-          <span class="text-xs text-second/80">{{ formatDateTime(notification.createdAt) }}</span>
-        </span>
-        <button
-          type="button"
-          class="press flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-second opacity-60 hover:bg-main/6 hover:text-main group-hover:opacity-100"
-          title="Скрыть"
-          aria-label="Скрыть"
-          @click="markNotificationRead(notification.id)"
         >
           <NavIcon name="cancel" :size="16" />
         </button>
