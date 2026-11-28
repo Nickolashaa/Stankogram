@@ -10,4 +10,5 @@ fragment UserFields on User {
   isAdmin
   isOnline
   lastOnlineAt
+  avatarUrl
 }

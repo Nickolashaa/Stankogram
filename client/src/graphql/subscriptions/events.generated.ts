@@ -42,6 +42,7 @@ export type EventsSubscription = {
             isAdmin: boolean
             isOnline: boolean
             lastOnlineAt: string | null
+            avatarUrl: string
           }
         }
       }
@@ -64,6 +65,7 @@ export type EventsSubscription = {
             isAdmin: boolean
             isOnline: boolean
             lastOnlineAt: string | null
+            avatarUrl: string
           }
           chat: { id: number }
           attachments: Array<{
@@ -111,6 +113,7 @@ export type EventsSubscription = {
             isAdmin: boolean
             isOnline: boolean
             lastOnlineAt: string | null
+            avatarUrl: string
           }
           chat: { id: number }
           attachments: Array<{

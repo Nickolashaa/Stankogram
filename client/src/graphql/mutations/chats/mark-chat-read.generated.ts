@@ -36,6 +36,7 @@ export type MarkChatReadMutation = {
           isAdmin: boolean
           isOnline: boolean
           lastOnlineAt: string | null
+          avatarUrl: string
         }
       }
     | { __typename: "ObjectNotFoundError"; message: string }

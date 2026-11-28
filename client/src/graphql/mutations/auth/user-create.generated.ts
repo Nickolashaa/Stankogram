@@ -42,6 +42,7 @@ export type UserCreateMutation = {
           isAdmin: boolean
           isOnline: boolean
           lastOnlineAt: string | null
+          avatarUrl: string
         }
       }
     | { __typename: "ObjectAlreadyExistsError"; message: string }

@@ -43,6 +43,7 @@ export type UserUpdateMutation = {
         isAdmin: boolean
         isOnline: boolean
         lastOnlineAt: string | null
+        avatarUrl: string
       }
 }
 

@@ -48,6 +48,7 @@ export type UpdateMessageMutation = {
           isAdmin: boolean
           isOnline: boolean
           lastOnlineAt: string | null
+          avatarUrl: string
         }
         attachments: Array<{
           id: number

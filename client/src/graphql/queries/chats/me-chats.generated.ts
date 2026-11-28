@@ -63,6 +63,7 @@ export type MeChatsQuery = {
               isAdmin: boolean
               isOnline: boolean
               lastOnlineAt: string | null
+              avatarUrl: string
             }
           }>
           lastMessage: {
@@ -82,6 +83,7 @@ export type MeChatsQuery = {
               isAdmin: boolean
               isOnline: boolean
               lastOnlineAt: string | null
+              avatarUrl: string
             }
             attachments: Array<{
               id: number

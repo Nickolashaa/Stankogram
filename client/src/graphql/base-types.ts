@@ -267,6 +267,8 @@ export type Mutation = {
   updateChatParticipantPermissions: ChatParticipantObjectNotFoundError
   updateMessage: MessageObjectNotFoundError
   updateSystemNotification: SystemNotificationObjectNotFoundError
+  userAvatarDelete: User
+  userAvatarUpdate: UserInvalidInputError
   userCreate: CreatedUserObjectAlreadyExistsError
   userDelete?: Maybe<Scalars["Void"]["output"]>
   userResetPasswordConfirm?: Maybe<ObjectNotFoundErrorTooManyRequestsError>
@@ -349,6 +351,10 @@ export type MutationUpdateMessageArgs = {
 export type MutationUpdateSystemNotificationArgs = {
   id: Scalars["Int"]["input"]
   input: SystemNotificationIn
+}
+
+export type MutationUserAvatarUpdateArgs = {
+  file: Scalars["Upload"]["input"]
 }
 
 export type MutationUserCreateArgs = {
@@ -523,6 +529,7 @@ export type UpdateMessage = {
 
 export type User = IBaseType & {
   __typename?: "User"
+  avatarUrl: Scalars["String"]["output"]
   createdAt: Scalars["DateTime"]["output"]
   email: Scalars["String"]["output"]
   fullName: Scalars["String"]["output"]
@@ -556,6 +563,8 @@ export type UserIn = {
   role: EUserRole
   surname: Scalars["String"]["input"]
 }
+
+export type UserInvalidInputError = InvalidInputError | User
 
 export type UserObjectAlreadyExistsErrorObjectNotFoundError =
   ObjectAlreadyExistsError | ObjectNotFoundError | User

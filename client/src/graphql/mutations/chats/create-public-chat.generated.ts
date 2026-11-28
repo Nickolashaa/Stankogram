@@ -55,6 +55,7 @@ export type CreatePublicChatMutation = {
             isAdmin: boolean
             isOnline: boolean
             lastOnlineAt: string | null
+            avatarUrl: string
           }
         }>
         lastMessage: {
@@ -74,6 +75,7 @@ export type CreatePublicChatMutation = {
             isAdmin: boolean
             isOnline: boolean
             lastOnlineAt: string | null
+            avatarUrl: string
           }
           attachments: Array<{
             id: number

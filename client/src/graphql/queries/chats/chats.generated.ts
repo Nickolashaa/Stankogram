@@ -55,6 +55,7 @@ export type ChatsQuery = {
           isAdmin: boolean
           isOnline: boolean
           lastOnlineAt: string | null
+          avatarUrl: string
         }
       }>
     }>

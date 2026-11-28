@@ -53,6 +53,7 @@ export type MeNotificationsQuery = {
           isAdmin: boolean
           isOnline: boolean
           lastOnlineAt: string | null
+          avatarUrl: string
         }
         chat: { id: number; createdAt: string; type: Types.EChatType; title: string }
         attachments: Array<{

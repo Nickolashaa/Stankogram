@@ -1,0 +1,11 @@
+mutation UserAvatarUpdate($file: Upload!) {
+  userAvatarUpdate(file: $file) {
+    __typename
+    ... on User {
+      ...UserFields
+    }
+    ... on InvalidInputError {
+      message
+    }
+  }
+}

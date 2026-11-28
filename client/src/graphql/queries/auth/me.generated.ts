@@ -30,6 +30,7 @@ export type MeQuery = {
         isAdmin: boolean
         isOnline: boolean
         lastOnlineAt: string | null
+        avatarUrl: string
       }
 }
 

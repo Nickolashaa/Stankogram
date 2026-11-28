@@ -43,6 +43,7 @@ export type UsersQuery = {
       isAdmin: boolean
       isOnline: boolean
       lastOnlineAt: string | null
+      avatarUrl: string
     }>
   }
 }
