@@ -28,7 +28,7 @@ const navItems = computed(() => {
   const items: {
     to: string
     label: string
-    icon: "home" | "chats" | "users" | "support" | "admin"
+    icon: "home" | "chats" | "users" | "admin"
     unread?: boolean
   }[] = [
     { to: "/home", label: "Главная", icon: "home" },
@@ -112,17 +112,6 @@ function openThemePicker() {
         </div>
       </div>
 
-      <RouterLink
-        to="/support"
-        class="press group flex cursor-pointer items-center gap-3 rounded-card px-2.5 py-2 text-[15px] font-medium text-second hover:bg-main/5 hover:text-main"
-      >
-        <span
-          class="chip-idle flex h-9 w-9 shrink-0 items-center justify-center group-hover:text-main"
-        >
-          <NavIcon name="support" :size="18" />
-        </span>
-        Поддержка
-      </RouterLink>
       <button
         type="button"
         class="press group flex cursor-pointer items-center gap-3 rounded-card px-2.5 py-2 text-[15px] font-medium text-second hover:bg-main/5 hover:text-main"
@@ -215,18 +204,6 @@ function openThemePicker() {
         </div>
       </div>
 
-      <RouterLink
-        to="/support"
-        class="press group flex cursor-pointer items-center gap-3 rounded-card px-2.5 py-2.5 text-[15px] font-medium text-second hover:bg-main/5 hover:text-main"
-        @click="mobileMenuOpen = false"
-      >
-        <span
-          class="chip-idle flex h-9 w-9 shrink-0 items-center justify-center group-hover:text-main"
-        >
-          <NavIcon name="support" :size="18" />
-        </span>
-        Поддержка
-      </RouterLink>
       <button
         type="button"
         class="press group flex cursor-pointer items-center gap-3 rounded-card px-2.5 py-2.5 text-[15px] font-medium text-second hover:bg-main/5 hover:text-main"
