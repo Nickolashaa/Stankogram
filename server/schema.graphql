@@ -215,6 +215,8 @@ type Mutation {
   usersImport(file: Upload!): UsersImportReportInvalidInputError!
   userUpdate(id: Int!, input: UserIn!): UserObjectAlreadyExistsErrorObjectNotFoundError!
   userDelete(id: Int!): Void
+  userAvatarUpdate(file: Upload!): UserInvalidInputError!
+  userAvatarDelete: User!
   userResetPasswordRequest(email: String!): TooManyRequestsError
   userResetPasswordConfirm(id: Int!, code: String!): ObjectNotFoundErrorTooManyRequestsError
   createPrivateChat(input: PrivateChatIn!): ChatInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError!
@@ -344,6 +346,7 @@ type User implements IBaseType {
   isAdmin: Boolean!
   fullName: String!
   lastOnlineAt: DateTime
+  avatarUrl: String!
   isOnline: Boolean!
 }
 
@@ -366,6 +369,8 @@ input UserIn {
   role: EUserRole!
   isAdmin: Boolean!
 }
+
+union UserInvalidInputError = User | InvalidInputError
 
 union UserObjectAlreadyExistsErrorObjectNotFoundError = User | ObjectAlreadyExistsError | ObjectNotFoundError
 
