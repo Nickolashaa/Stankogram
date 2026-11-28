@@ -79,10 +79,12 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
+          cache: npm
+          cache-dependency-path: client/package-lock.json
       - name: Setup dependencies and launch linters
         working-directory: ./client/
         run: |
-          npm install
+          npm ci --no-audit --no-fund
           npm run lint
           npm run format:check
           npm run type-check
@@ -122,10 +124,12 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
+          cache: npm
+          cache-dependency-path: client/package-lock.json
       - name: Setup dependencies and launch schemagen
         working-directory: ./client/
         run: |
-          npm install
+          npm ci --no-audit --no-fund
           npm run codegen
       - name: Check diff
         run: git diff --exit-code
