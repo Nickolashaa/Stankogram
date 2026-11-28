@@ -115,7 +115,12 @@ async function startChat(user: UserFieldsFragment) {
               :disabled="startingUserId !== null"
               @click="startChat(user)"
             >
-              <Avatar :label="initials(user)" :src="user.avatarUrl" size="sm" />
+              <Avatar
+                :label="initials(user)"
+                :src="user.avatarUrl"
+                :name="fullName(user)"
+                size="sm"
+              />
               <span class="flex flex-col gap-0.5 overflow-hidden">
                 <span class="truncate text-[15px] font-medium text-main">{{ fullName(user) }}</span>
                 <span class="truncate text-xs text-second">{{ user.email }}</span>

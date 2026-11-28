@@ -235,9 +235,6 @@ type Mutation {
   updateMessage(messageId: Int!, input: MessageUpdateIn!): MessageObjectNotFoundError!
   deleteMessage(messageId: Int!): MessageObjectNotFoundError!
   hideNotification(id: Int!): ObjectNotFoundError
-  createSystemNotification(input: SystemNotificationIn!): SystemNotification!
-  updateSystemNotification(id: Int!, input: SystemNotificationIn!): SystemNotificationObjectNotFoundError!
-  markSystemNotificationRead(id: Int!): ObjectNotFoundError
 }
 
 type Notification implements IBaseType & IMessage {
@@ -281,8 +278,6 @@ type Query {
   messages(filters: MessageFiltersIn!, pagination: BasePaginationIn = null): MessagesMeta!
   messagePosition(messageId: Int!): Int!
   meNotifications(pagination: BasePaginationIn = null): NotificationsMeta!
-  meSystemNotifications(pagination: BasePaginationIn = null, filters: SystemNotificationFiltersIn = null): SystemNotificationsMeta!
-  systemNotifications(pagination: BasePaginationIn = null): SystemNotificationsMeta!
   health: Int!
 }
 
@@ -293,33 +288,6 @@ type RemoveChatParticipant {
 
 type Subscription {
   events: Event!
-}
-
-type SystemNotification implements IBaseType {
-  id: Int!
-  createdAt: DateTime!
-  updatedAt: DateTime!
-  title: String!
-  text: String!
-  expiresAt: DateTime
-}
-
-input SystemNotificationFiltersIn {
-  onlyUnread: Boolean
-  onlyActive: Boolean
-}
-
-input SystemNotificationIn {
-  title: String!
-  text: String!
-  expiresAt: DateTime
-}
-
-union SystemNotificationObjectNotFoundError = SystemNotification | ObjectNotFoundError
-
-type SystemNotificationsMeta implements IBaseMeta {
-  count: Int!
-  systemNotifications: [SystemNotification!]!
 }
 
 type TooManyRequestsError implements IAppError {

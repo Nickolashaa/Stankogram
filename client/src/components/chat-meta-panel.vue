@@ -248,6 +248,7 @@ watch(
         v-else
         :label="chatInitials(chat.title)"
         :src="chat.avatarUrl"
+        :name="chat.title"
         size="lg"
         :online="peerPresence?.isOnline ?? false"
       />
@@ -329,6 +330,7 @@ watch(
           <Avatar
             :label="initials(participant.user)"
             :src="participant.user.avatarUrl"
+            :name="fullName(participant.user)"
             size="sm"
             :online="participant.user.isOnline"
           />

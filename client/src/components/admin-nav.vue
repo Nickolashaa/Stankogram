@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import NavIcon from "@/components/nav-icon.vue"
 
-const navItems: { to: string; label: string; icon: "users" | "chats" | "bell" }[] = [
+const navItems: { to: string; label: string; icon: "users" | "chats" }[] = [
   { to: "/admin/users", label: "Пользователи", icon: "users" },
   { to: "/admin/chats", label: "Групповые чаты", icon: "chats" },
-  { to: "/admin/notifications", label: "Системные уведомления", icon: "bell" },
 ]
 </script>
 

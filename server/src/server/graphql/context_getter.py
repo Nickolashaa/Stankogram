@@ -15,7 +15,6 @@ from ..dependencies.presence import get_presence_service
 from ..dependencies.rate_limit import get_rate_limit_service
 from ..dependencies.session import get_session
 from ..dependencies.storage import get_storage_service
-from ..dependencies.system_notifications import get_system_notification_service
 from ..services import Services
 from ..services.attachments import AttachmentService
 from ..services.auth import AuthService
@@ -29,7 +28,6 @@ from ..services.password_reset import PasswordResetService
 from ..services.presence import PresenceService
 from ..services.rate_limit import RateLimitService
 from ..services.storage import StorageService
-from ..services.system_notifications import SystemNotificationService
 from .context import AuthorizedContext, Context
 from .data_loaders import DataLoaders
 from .data_loaders.attachments import build_attachments_by_message_id_loader
@@ -72,9 +70,6 @@ async def context_getter(
     presence_service: PresenceService = Depends(get_presence_service),
     rate_limit_service: RateLimitService = Depends(get_rate_limit_service),
     storage_service: StorageService = Depends(get_storage_service),
-    system_notification_service: SystemNotificationService = Depends(
-        get_system_notification_service
-    ),
 ) -> Context | AuthorizedContext:
     context = Context(
         response=response,
@@ -91,7 +86,6 @@ async def context_getter(
             presence_service=presence_service,
             rate_limit_service=rate_limit_service,
             storage_service=storage_service,
-            system_notification_service=system_notification_service,
         ),
         data_loaders=DataLoaders(
             attachments_by_message_id_loader=(
