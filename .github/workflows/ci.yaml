@@ -5,7 +5,57 @@ on:
   workflow_dispatch:
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      py: ${{ steps.filter.outputs.py }}
+      ts: ${{ steps.filter.outputs.ts }}
+      server_schema: ${{ steps.filter.outputs.server_schema }}
+      client_schema: ${{ steps.filter.outputs.client_schema }}
+      caddyfile: ${{ steps.filter.outputs.caddyfile }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+      - name: Detect changes
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        with:
+          filters: |
+            ci: &ci
+              - '.github/workflows/ci.yaml'
+            py:
+              - *ci
+              - 'server/**/*.py'
+              - 'server/pyproject.toml'
+              - 'server/uv.lock'
+            ts:
+              - *ci
+              - 'client/src/**'
+              - 'client/*.ts'
+              - 'client/*.json'
+              - 'client/.oxlintrc.json'
+              - 'client/.prettierrc.json'
+            server_schema:
+              - *ci
+              - 'server/src/server/graphql/**/*.py'
+              - 'server/src/server/enums/**/*.py'
+              - 'server/schema.graphql'
+              - 'server/pyproject.toml'
+              - 'server/uv.lock'
+            client_schema:
+              - *ci
+              - 'server/schema.graphql'
+              - 'client/src/graphql/**'
+              - 'client/codegen.ts'
+              - 'client/package.json'
+              - 'client/package-lock.json'
+              - 'client/.prettierrc.json'
+            caddyfile:
+              - *ci
+              - 'Caddyfile'
   lint-py:
+    needs: changes
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.py == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -20,6 +70,8 @@ jobs:
           uv run ruff check .
           uv run ty check .
   lint-ts:
+    needs: changes
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.ts == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -35,6 +87,8 @@ jobs:
           npm run format:check
           npm run type-check
   test-server-schema:
+    needs: changes
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.server_schema == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -59,6 +113,8 @@ jobs:
       - name: Check diff
         run: git diff --exit-code
   test-client-schema:
+    needs: changes
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.client_schema == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -74,6 +130,8 @@ jobs:
       - name: Check diff
         run: git diff --exit-code
   validate-caddyfile:
+    needs: changes
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.caddyfile == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
