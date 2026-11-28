@@ -48,6 +48,7 @@ type Chat implements IBaseType {
   updatedAt: DateTime!
   type: EChatType!
   title: String!
+  avatarUrl: String
   participants: [ChatParticipant!]!
   lastMessage: Message
 }
@@ -223,6 +224,8 @@ type Mutation {
   createPublicChat(input: PublicChatIn!): ChatInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError!
   updateChat(chatId: Int!, input: ChatUpdateIn!): ChatInvalidInputErrorObjectNotFoundError!
   deleteChat(chatId: Int!): ChatInvalidInputErrorObjectNotFoundError!
+  chatAvatarUpdate(chatId: Int!, file: Upload!): ChatInvalidInputErrorObjectNotFoundError!
+  chatAvatarDelete(chatId: Int!): ChatInvalidInputErrorObjectNotFoundError!
   addParticipantToChat(input: ChatParticipantIn!): ChatParticipantObjectNotFoundErrorObjectAlreadyExistsErrorInvalidInputError!
   removeParticipantFromChat(chatId: Int!, userId: Int!): Void
   leaveChat(chatId: Int!): ChatInvalidInputErrorObjectNotFoundError!

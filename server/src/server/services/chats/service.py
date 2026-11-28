@@ -13,6 +13,10 @@ from .types import ChatCreateParams, ChatGetListFilters, ChatUpdateParams
 
 
 class ChatService(BaseService):
+    @staticmethod
+    def avatar_key(chat_id: int) -> str:
+        return f"chats/{chat_id}/avatar.jpg"
+
     async def create(self, **values: Unpack[ChatCreateParams]) -> ChatResponse:
         if values.get("type") == ChatType.PRIVATE and values.get("title") is not None:
             raise InvalidInput("Private chat cannot have title")

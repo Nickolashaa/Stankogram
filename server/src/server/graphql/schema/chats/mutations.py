@@ -1,11 +1,18 @@
 from collections.abc import Sequence
 from datetime import UTC, datetime
+from typing import cast
 
 import strawberry
+from fastapi import UploadFile
+from strawberry.file_uploads import Upload
 
+from ....config import settings
+from ....enums.chats import ChatType
 from ....enums.events import EventType
 from ....services.attachments.schemas import AttachmentResponse
 from ....services.attachments.service import AttachmentService
+from ....services.auth import AuthService
+from ....services.chats import ChatService
 from ....services.chats.participants.schemas import ChatParticipantResponse
 from ....services.events.schemas import ChatParticipantEventSchema
 from ....services.exceptions import InvalidInput, ObjectAlreadyExists, ObjectNotFound
@@ -34,12 +41,13 @@ async def _participant_ids(info: AuthorizedAppInfo, chat_id: int) -> list[int]:
     return [participant.user_id for participant in participants]
 
 
-async def _delete_attachment_objects(
+async def _delete_chat_objects(
     info: AuthorizedAppInfo,
+    chat_id: int,
     attachments: Sequence[AttachmentResponse],
 ) -> None:
     await info.context.services.storage_service.delete(
-        AttachmentService.object_keys(attachments)
+        AttachmentService.object_keys(attachments) + [ChatService.avatar_key(chat_id)]
     )
 
 
@@ -171,7 +179,7 @@ class ChatMutation:
             await info.context.services.chat_service.delete(chat_id)
             await info.context.session.commit()
 
-            await _delete_attachment_objects(info, attachments)
+            await _delete_chat_objects(info, chat_id, attachments)
 
             return Chat.from_schema(instance)
         except InvalidInput as e:
@@ -180,6 +188,54 @@ class ChatMutation:
         except ObjectNotFound as e:
             await info.context.session.rollback()
             return ObjectNotFoundError.from_service_exception(e)
+
+    @strawberry.mutation(permission_classes=[IsAuthenticated, IsChatAdmin])
+    async def chat_avatar_update(
+        self,
+        info: AuthorizedAppInfo,
+        chat_id: int,
+        file: Upload,
+    ) -> Chat | InvalidInputError | ObjectNotFoundError:
+        try:
+            instance = await info.context.services.chat_service.get(chat_id)
+        except ObjectNotFound as e:
+            return ObjectNotFoundError.from_service_exception(e)
+
+        if instance.type != ChatType.PUBLIC:
+            return InvalidInputError(message="Private chat avatar cannot be changed")
+
+        content = await cast(UploadFile, file).read(settings.AVATAR_MAX_SIZE + 1)
+
+        try:
+            AuthService.validate_avatar(content)
+        except InvalidInput as e:
+            return InvalidInputError.from_service_exception(e)
+
+        await info.context.services.storage_service.upload(
+            ChatService.avatar_key(chat_id), content, "image/jpeg"
+        )
+
+        return Chat.from_schema(instance)
+
+    @strawberry.mutation(permission_classes=[IsAuthenticated, IsChatAdmin])
+    async def chat_avatar_delete(
+        self,
+        info: AuthorizedAppInfo,
+        chat_id: int,
+    ) -> Chat | InvalidInputError | ObjectNotFoundError:
+        try:
+            instance = await info.context.services.chat_service.get(chat_id)
+        except ObjectNotFound as e:
+            return ObjectNotFoundError.from_service_exception(e)
+
+        if instance.type != ChatType.PUBLIC:
+            return InvalidInputError(message="Private chat avatar cannot be changed")
+
+        await info.context.services.storage_service.delete(
+            [ChatService.avatar_key(chat_id)]
+        )
+
+        return Chat.from_schema(instance)
 
     @strawberry.mutation(permission_classes=[IsAuthenticated, IsChatAdmin])
     async def add_participant_to_chat(
@@ -265,10 +321,8 @@ class ChatMutation:
                 if user_id != info.context.current_user.id
             ]
 
-            attachments = (
-                await info.context.services.attachment_service.get_list(chat_id=chat_id)
-                if not recipient_ids
-                else []
+            attachments = await info.context.services.attachment_service.get_list(
+                chat_id=chat_id
             )
 
             await info.context.services.chat_participant_service.leave(
@@ -277,7 +331,8 @@ class ChatMutation:
             )
             await info.context.session.commit()
 
-            await _delete_attachment_objects(info, attachments)
+            if not recipient_ids:
+                await _delete_chat_objects(info, chat_id, attachments)
 
             if participant is not None:
                 await info.context.services.event_service.publish(

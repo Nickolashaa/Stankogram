@@ -14,6 +14,7 @@ from ....services.attachments.schemas import AttachmentResponse
 from ....services.attachments.service import AttachmentService
 from ....services.auth import AuthService
 from ....services.auth.schemas import JWTPayload
+from ....services.chats import ChatService
 from ....services.events.schemas import ChatParticipantEventSchema
 from ....services.exceptions import (
     InvalidInput,
@@ -218,6 +219,7 @@ class AuthMutation:
 
         recipient_ids: dict[int, list[int]] = {}
         orphaned: dict[int, AttachmentResponse] = {}
+        orphaned_chat_ids: list[int] = []
 
         for link in links:
             peers = await services.chat_participant_service.get_list(
@@ -228,6 +230,7 @@ class AuthMutation:
 
             chat = await services.chat_service.get(link.chat_id)
             if chat.type == ChatType.PRIVATE or not peers:
+                orphaned_chat_ids.append(link.chat_id)
                 orphaned.update(
                     {
                         attachment.id: attachment
@@ -251,6 +254,7 @@ class AuthMutation:
         await services.storage_service.delete(
             AttachmentService.object_keys(list(orphaned.values()))
             + [AuthService.avatar_key(id)]
+            + [ChatService.avatar_key(chat_id) for chat_id in orphaned_chat_ids]
         )
 
         for link in links:

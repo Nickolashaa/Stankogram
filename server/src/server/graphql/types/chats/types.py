@@ -3,11 +3,13 @@ from typing import Self
 
 import strawberry
 
+from ....services.auth import AuthService
+from ....services.chats import ChatService
 from ....services.chats.participants.schemas import ChatParticipantResponse
 from ....services.chats.schemas import ChatResponse
 from ...context import AppInfo, AuthorizedAppInfo
 from ...permissions.chats import IsChatParticipant
-from ..auth import IUser
+from ..auth import IUser, User
 from ..base import IBaseMeta, IBaseType
 from ..messages import Message
 from .enums import EChatType
@@ -39,11 +41,7 @@ class Chat(IBaseType):
     type: EChatType
     public_title: strawberry.Private[str | None]
 
-    @strawberry.field
-    async def title(self, info: AuthorizedAppInfo) -> str:
-        if self.type == EChatType.PUBLIC:
-            return self.public_title or "Неизвестное название чата"
-
+    async def _peer(self, info: AuthorizedAppInfo) -> User | None:
         loader = info.context.data_loaders.chat_participants_by_chat_id_loader
         links = await loader.load(self.id)
         participant_ids = [
@@ -52,12 +50,32 @@ class Chat(IBaseType):
             if link.user_id != info.context.current_user.id
         ]
         if not participant_ids:
+            return None
+
+        return await info.context.data_loaders.user_loader.load(participant_ids[0])
+
+    @strawberry.field
+    async def title(self, info: AuthorizedAppInfo) -> str:
+        if self.type == EChatType.PUBLIC:
+            return self.public_title or "Неизвестное название чата"
+
+        peer = await self._peer(info)
+        if peer is None:
             return "Неизвестное название чата"
 
-        participant = await info.context.data_loaders.user_loader.load(
-            participant_ids[0]
-        )
-        return participant.full_name
+        return peer.full_name
+
+    @strawberry.field
+    async def avatar_url(self, info: AuthorizedAppInfo) -> str | None:
+        if self.type == EChatType.PUBLIC:
+            key = ChatService.avatar_key(self.id)
+        else:
+            peer = await self._peer(info)
+            if peer is None:
+                return None
+            key = AuthService.avatar_key(peer.id)
+
+        return info.context.services.storage_service.download_url(key)
 
     @strawberry.field
     async def participants(self, info: AppInfo) -> list[ChatParticipant]:
