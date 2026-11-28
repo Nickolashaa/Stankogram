@@ -9,7 +9,7 @@ import { useDraftStore } from "@/stores/drafts"
 import { shortName, formatTime, chatInitials } from "@/lib/format"
 import { messagePreview } from "@/lib/media"
 import { pinForLeave } from "@/lib/transition"
-import type { ChatFiltersIn } from "@/graphql/base-types"
+import { EChatType, type ChatFiltersIn } from "@/graphql/base-types"
 import Button from "@/components/button.vue"
 import Input from "@/components/input.vue"
 import Avatar from "@/components/avatar.vue"
@@ -76,9 +76,23 @@ const scrollContainer = ref<HTMLElement | null>(null)
 
 const searchQuery = ref("")
 
+const typeOptions: { value: EChatType | null; label: string }[] = [
+  { value: null, label: "Все" },
+  { value: EChatType.Private, label: "Личные" },
+  { value: EChatType.Public, label: "Группы" },
+]
+
+const chatType = ref<EChatType | null>(null)
+
 const filters = computed<ChatFiltersIn | undefined>(() => {
   const trimmed = searchQuery.value.trim()
-  return trimmed === "" ? undefined : { searchQuery: trimmed }
+  if (trimmed === "" && chatType.value === null) {
+    return undefined
+  }
+  return {
+    ...(trimmed !== "" ? { searchQuery: trimmed } : {}),
+    ...(chatType.value !== null ? { type: chatType.value } : {}),
+  }
 })
 
 const infiniteScroll = useInfiniteScroll(
@@ -190,8 +204,21 @@ function lastMessagePreview(chat: (typeof chats.value)[number]) {
       </div>
     </div>
 
-    <div class="hairline-b shrink-0 px-4 py-3">
+    <div class="hairline-b flex shrink-0 flex-col gap-2.5 px-4 py-3">
       <Input v-model="searchQuery" placeholder="Поиск по чатам..." />
+      <div class="flex gap-1.5">
+        <button
+          v-for="option in typeOptions"
+          :key="option.label"
+          type="button"
+          class="press flex-1 cursor-pointer rounded-input px-3 py-1.5 text-sm font-medium"
+          :class="chatType === option.value ? 'pill-active' : 'pill-idle'"
+          :aria-pressed="chatType === option.value"
+          @click="chatType = option.value"
+        >
+          {{ option.label }}
+        </button>
+      </div>
     </div>
 
     <div
