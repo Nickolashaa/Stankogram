@@ -712,6 +712,7 @@ async function handleSubmit() {
       >
         <Avatar
           :label="chatInitials(chat?.title ?? '')"
+          :src="peerPresence?.avatarUrl"
           :online="peerPresence?.isOnline ?? false"
         />
         <span class="flex min-w-0 flex-col">
@@ -997,7 +998,7 @@ async function handleSubmit() {
           "
           @mousedown.prevent="applyMention(candidate)"
         >
-          <Avatar :label="initials(candidate)" size="sm" />
+          <Avatar :label="initials(candidate)" :src="candidate.avatarUrl" size="sm" />
           <span class="flex min-w-0 flex-col">
             <span class="truncate text-sm font-medium text-main">{{ shortName(candidate) }}</span>
             <span class="truncate text-xs text-second">{{ roleLabels[candidate.role] }}</span>

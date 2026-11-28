@@ -32,6 +32,9 @@ export const MAX_IMAGE_SIZE = 20 * 1024 * 1024
 export const MAX_VIDEO_SIZE = 100 * 1024 * 1024
 export const MAX_FILE_SIZE = 50 * 1024 * 1024
 
+const AVATAR_SIDE = 512
+const AVATAR_QUALITY = 0.85
+
 const THUMBNAIL_MAX_SIDE = 480
 const THUMBNAIL_QUALITY = 0.72
 const VIDEO_READY_TIMEOUT = 15000
@@ -120,6 +123,58 @@ async function toThumbnail(
       THUMBNAIL_QUALITY,
     )
   })
+}
+
+export const AVATAR_ACCEPT = "image/jpeg,image/png,image/webp"
+
+export async function prepareAvatar(file: File): Promise<File> {
+  if (!AVATAR_ACCEPT.split(",").includes(file.type)) {
+    throw new Error("Выберите изображение JPEG, PNG или WebP")
+  }
+
+  let bitmap: ImageBitmap
+  try {
+    bitmap = await createImageBitmap(file)
+  } catch {
+    throw new Error("Не удалось прочитать изображение")
+  }
+
+  try {
+    const crop = Math.min(bitmap.width, bitmap.height)
+    const side = Math.min(crop, AVATAR_SIDE)
+    const canvas = document.createElement("canvas")
+    canvas.width = side
+    canvas.height = side
+
+    const context = canvas.getContext("2d")
+    if (context === null) {
+      throw new Error("Не удалось подготовить фото")
+    }
+    context.drawImage(
+      bitmap,
+      (bitmap.width - crop) / 2,
+      (bitmap.height - crop) / 2,
+      crop,
+      crop,
+      0,
+      0,
+      side,
+      side,
+    )
+
+    const blob = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(
+        (result) =>
+          result === null ? reject(new Error("Не удалось подготовить фото")) : resolve(result),
+        "image/jpeg",
+        AVATAR_QUALITY,
+      )
+    })
+
+    return new File([blob], "avatar.jpg", { type: "image/jpeg" })
+  } finally {
+    bitmap.close()
+  }
 }
 
 async function probeImage(file: File): Promise<ProbedMedia> {

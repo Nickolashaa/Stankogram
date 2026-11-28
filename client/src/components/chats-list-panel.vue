@@ -48,6 +48,13 @@ function isPeerOnline(chat: ChatSummary) {
   return peer?.user.isOnline ?? false
 }
 
+function peerAvatarUrl(chat: ChatSummary) {
+  if (currentUser.value === undefined) {
+    return null
+  }
+  return privatePeer(chat, currentUser.value.id)?.user.avatarUrl ?? null
+}
+
 const createGroupOpen = ref(false)
 const createPrivateOpen = ref(false)
 const createMenuOpen = ref(false)
@@ -207,7 +214,11 @@ function lastMessagePreview(chat: (typeof chats.value)[number]) {
           :class="chat.id === activeChatId ? 'pill-active' : 'pill-idle'"
           @click="emit('select', chat.id)"
         >
-          <Avatar :label="chatInitials(chat.title)" :online="isPeerOnline(chat)" />
+          <Avatar
+            :label="chatInitials(chat.title)"
+            :src="peerAvatarUrl(chat)"
+            :online="isPeerOnline(chat)"
+          />
 
           <div class="flex min-w-0 flex-1 flex-col gap-0.5">
             <div class="flex items-center justify-between gap-2">

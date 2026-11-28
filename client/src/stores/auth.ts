@@ -2,11 +2,18 @@ import { defineStore } from "pinia"
 import { ref } from "vue"
 import { useStorage } from "@vueuse/core"
 import { apolloClient } from "@/api"
+import { mutateWithFile } from "@/api/upload"
+import { prepareAvatar } from "@/lib/media"
 import { LoginDocument } from "@/graphql/mutations/auth/login.generated"
 import { RefreshDocument } from "@/graphql/mutations/auth/refresh.generated"
 import { LogoutDocument } from "@/graphql/mutations/auth/logout.generated"
 import { UserResetPasswordRequestDocument } from "@/graphql/mutations/auth/user-reset-password-request.generated"
 import { UserResetPasswordConfirmDocument } from "@/graphql/mutations/auth/user-reset-password-confirm.generated"
+import {
+  UserAvatarUpdateDocument,
+  type UserAvatarUpdateMutation,
+} from "@/graphql/mutations/auth/user-avatar-update.generated"
+import { UserAvatarDeleteDocument } from "@/graphql/mutations/auth/user-avatar-delete.generated"
 import { MeDocument } from "@/graphql/queries/auth/me.generated"
 import type { UserFieldsFragment } from "@/graphql/fragments/auth.generated"
 
@@ -87,6 +94,29 @@ export const useAuthStore = defineStore("auth", () => {
     }
   }
 
+  async function updateAvatar(file: File) {
+    const data = await mutateWithFile<UserAvatarUpdateMutation>(
+      UserAvatarUpdateDocument,
+      await prepareAvatar(file),
+    )
+
+    if (data.userAvatarUpdate.__typename !== "User") {
+      throw new Error(data.userAvatarUpdate.message)
+    }
+
+    user.value = data.userAvatarUpdate
+  }
+
+  async function deleteAvatar() {
+    const { data } = await apolloClient.mutate({ mutation: UserAvatarDeleteDocument })
+
+    if (data === undefined || data === null) {
+      throw new Error("Не удалось удалить фото")
+    }
+
+    user.value = data.userAvatarDelete
+  }
+
   async function logout() {
     try {
       await apolloClient.mutate({ mutation: LogoutDocument })
@@ -121,6 +151,8 @@ export const useAuthStore = defineStore("auth", () => {
     logout,
     requestPasswordReset,
     confirmPasswordReset,
+    updateAvatar,
+    deleteAvatar,
     user,
     accessToken,
     ensureUser,

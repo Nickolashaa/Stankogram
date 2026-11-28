@@ -1,13 +1,35 @@
 <script setup lang="ts">
-withDefaults(
+import { ref, watch } from "vue"
+
+const props = withDefaults(
   defineProps<{
     label: string
+    src?: string | null
     size?: "sm" | "md" | "lg"
     online?: boolean
   }>(),
   {
+    src: null,
     size: "md",
     online: false,
+  },
+)
+
+const emit = defineEmits<{
+  failed: []
+}>()
+
+const failed = ref(false)
+
+function handleError() {
+  failed.value = true
+  emit("failed")
+}
+
+watch(
+  () => props.src,
+  () => {
+    failed.value = false
   },
 )
 </script>
@@ -21,7 +43,14 @@ withDefaults(
       'h-14 w-14 text-base': size === 'lg',
     }"
   >
-    {{ label }}
+    <img
+      v-if="src && !failed"
+      :src="src"
+      alt=""
+      class="h-full w-full rounded-full object-cover"
+      @error="handleError"
+    />
+    <template v-else>{{ label }}</template>
     <span
       v-if="online"
       class="absolute right-0 bottom-0 rounded-full bg-green-500 ring-2 ring-card"

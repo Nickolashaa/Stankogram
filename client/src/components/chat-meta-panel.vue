@@ -237,6 +237,7 @@ watch(
     <div class="hairline-b flex items-center gap-3 px-4 py-5 lg:px-6 lg:py-6">
       <Avatar
         :label="chatInitials(chat.title)"
+        :src="peerPresence?.avatarUrl"
         size="lg"
         :online="peerPresence?.isOnline ?? false"
       />
@@ -317,6 +318,7 @@ watch(
         >
           <Avatar
             :label="initials(participant.user)"
+            :src="participant.user.avatarUrl"
             size="sm"
             :online="participant.user.isOnline"
           />
