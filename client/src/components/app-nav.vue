@@ -176,7 +176,7 @@ function openThemePicker() {
       aria-label="Профиль"
       @click="mobileMenuOpen = true"
     >
-      <Avatar v-if="user" :label="initials(user)" :src="user.avatarUrl" size="sm" />
+      <Avatar v-if="user" :label="initials(user)" :src="user.avatarUrl" size="sm" :zoom="false" />
     </button>
   </nav>
 

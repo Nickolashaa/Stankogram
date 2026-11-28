@@ -48,7 +48,6 @@ import ContextMenu from "@/components/context-menu.vue"
 import MediaGrid from "@/components/media-grid.vue"
 import AttachmentFiles from "@/components/attachment-files.vue"
 import MediaViewer from "@/components/media-viewer.vue"
-import AvatarViewer from "@/components/avatar-viewer.vue"
 
 const EmojiPicker = defineAsyncComponent(() => import("@/components/emoji-picker.vue"))
 
@@ -81,20 +80,6 @@ const peer = computed(() =>
 )
 
 const peerPresence = computed(() => peer.value?.user ?? null)
-
-const avatarMissing = ref(false)
-const avatarViewerOpen = ref(false)
-
-watch(
-  () => props.chat?.avatarUrl,
-  () => {
-    avatarMissing.value = false
-  },
-)
-
-const viewableAvatarUrl = computed(() =>
-  avatarMissing.value ? null : (props.chat?.avatarUrl ?? null),
-)
 
 const participantsByUserId = computed(() => {
   const chat = chats.value.find((item) => item.id === props.chatId)
@@ -720,21 +705,12 @@ async function handleSubmit() {
         <NavIcon name="arrow-right" :size="18" class="rotate-180" />
       </button>
 
-      <button
-        type="button"
-        class="shrink-0 rounded-full"
-        :class="viewableAvatarUrl !== null ? 'cursor-zoom-in' : 'cursor-default'"
-        :disabled="viewableAvatarUrl === null"
-        aria-label="Открыть фото"
-        @click="avatarViewerOpen = true"
-      >
-        <Avatar
-          :label="chatInitials(chat?.title ?? '')"
-          :src="chat?.avatarUrl"
-          :online="peerPresence?.isOnline ?? false"
-          @failed="avatarMissing = true"
-        />
-      </button>
+      <Avatar
+        :label="chatInitials(chat?.title ?? '')"
+        :src="chat?.avatarUrl"
+        :name="chat?.title ?? ''"
+        :online="peerPresence?.isOnline ?? false"
+      />
       <button
         type="button"
         class="flex min-w-0 flex-1 cursor-pointer items-center rounded-card px-2 py-1.5 text-left hover:bg-main/5 xl:cursor-default xl:hover:bg-transparent"
@@ -1023,7 +999,7 @@ async function handleSubmit() {
           "
           @mousedown.prevent="applyMention(candidate)"
         >
-          <Avatar :label="initials(candidate)" :src="candidate.avatarUrl" size="sm" />
+          <Avatar :label="initials(candidate)" :src="candidate.avatarUrl" size="sm" :zoom="false" />
           <span class="flex min-w-0 flex-col">
             <span class="truncate text-sm font-medium text-main">{{ shortName(candidate) }}</span>
             <span class="truncate text-xs text-second">{{ roleLabels[candidate.role] }}</span>
@@ -1145,12 +1121,6 @@ async function handleSubmit() {
       :attachments="viewer.attachments"
       :index="viewer.index"
       @close="viewer = null"
-    />
-    <AvatarViewer
-      v-if="avatarViewerOpen && viewableAvatarUrl !== null"
-      :src="viewableAvatarUrl"
-      :title="chat?.title ?? ''"
-      @close="avatarViewerOpen = false"
     />
   </div>
 </template>

@@ -69,7 +69,14 @@ async function handleDelete() {
       :disabled="busy"
       @click="input?.click()"
     >
-      <Avatar :label="label" :src="src" :size="size" :online="online" @failed="missing = true" />
+      <Avatar
+        :label="label"
+        :src="src"
+        :size="size"
+        :online="online"
+        :zoom="false"
+        @failed="missing = true"
+      />
       <span
         class="absolute inset-0 flex items-center justify-center rounded-full bg-black/45 text-white transition-opacity duration-200"
         :class="busy ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'"

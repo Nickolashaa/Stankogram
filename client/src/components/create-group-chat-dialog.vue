@@ -165,7 +165,12 @@ async function handleSubmit() {
               class="press flex w-full cursor-pointer items-center gap-3 px-3 py-2.5 text-left hover:bg-main/5"
               @click="selectUser(user)"
             >
-              <Avatar :label="initials(user)" :src="user.avatarUrl" size="sm" />
+              <Avatar
+                :label="initials(user)"
+                :src="user.avatarUrl"
+                :name="fullName(user)"
+                size="sm"
+              />
               <span class="flex flex-col gap-0.5 overflow-hidden">
                 <span class="truncate text-[15px] font-medium text-main">{{ fullName(user) }}</span>
                 <span class="truncate text-xs text-second">{{ user.email }}</span>

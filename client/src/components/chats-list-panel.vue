@@ -237,6 +237,7 @@ function lastMessagePreview(chat: (typeof chats.value)[number]) {
           <Avatar
             :label="chatInitials(chat.title)"
             :src="chat.avatarUrl"
+            :name="chat.title"
             :online="isPeerOnline(chat)"
           />
 
