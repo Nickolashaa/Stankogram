@@ -1,0 +1,14 @@
+mutation ChatAvatarUpdate($chatId: Int!, $file: Upload!) {
+  chatAvatarUpdate(chatId: $chatId, file: $file) {
+    __typename
+    ... on Chat {
+      ...ChatFields
+    }
+    ... on InvalidInputError {
+      message
+    }
+    ... on ObjectNotFoundError {
+      message
+    }
+  }
+}

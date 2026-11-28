@@ -38,6 +38,7 @@ export type CreatePublicChatMutation = {
         createdAt: string
         type: Types.EChatType
         title: string
+        avatarUrl: string | null
         participants: Array<{
           id: number
           isAdmin: boolean

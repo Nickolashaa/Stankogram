@@ -1,0 +1,14 @@
+mutation ChatAvatarDelete($chatId: Int!) {
+  chatAvatarDelete(chatId: $chatId) {
+    __typename
+    ... on Chat {
+      ...ChatFields
+    }
+    ... on InvalidInputError {
+      message
+    }
+    ... on ObjectNotFoundError {
+      message
+    }
+  }
+}

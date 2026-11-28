@@ -23,7 +23,14 @@ export type UpdateChatMutationVariables = Exact<{
 
 export type UpdateChatMutation = {
   updateChat:
-    | { __typename: "Chat"; id: number; createdAt: string; type: Types.EChatType; title: string }
+    | {
+        __typename: "Chat"
+        id: number
+        createdAt: string
+        type: Types.EChatType
+        title: string
+        avatarUrl: string | null
+      }
     | { __typename: "InvalidInputError"; message: string }
     | { __typename: "ObjectNotFoundError"; message: string }
 }

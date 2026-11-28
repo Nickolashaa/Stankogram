@@ -3,4 +3,5 @@ fragment ChatFields on Chat {
   createdAt
   type
   title
+  avatarUrl
 }

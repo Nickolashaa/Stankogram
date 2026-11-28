@@ -55,7 +55,13 @@ export type MeNotificationsQuery = {
           lastOnlineAt: string | null
           avatarUrl: string
         }
-        chat: { id: number; createdAt: string; type: Types.EChatType; title: string }
+        chat: {
+          id: number
+          createdAt: string
+          type: Types.EChatType
+          title: string
+          avatarUrl: string | null
+        }
         attachments: Array<{
           id: number
           kind: Types.EAttachmentKind

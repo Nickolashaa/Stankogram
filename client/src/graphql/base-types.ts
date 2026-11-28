@@ -65,6 +65,7 @@ export type BasePaginationIn = {
 
 export type Chat = IBaseType & {
   __typename?: "Chat"
+  avatarUrl?: Maybe<Scalars["String"]["output"]>
   createdAt: Scalars["DateTime"]["output"]
   id: Scalars["Int"]["output"]
   lastMessage?: Maybe<Message>
@@ -248,6 +249,8 @@ export type MessagesMeta = IBaseMeta & {
 export type Mutation = {
   __typename?: "Mutation"
   addParticipantToChat: ChatParticipantObjectNotFoundErrorObjectAlreadyExistsErrorInvalidInputError
+  chatAvatarDelete: ChatInvalidInputErrorObjectNotFoundError
+  chatAvatarUpdate: ChatInvalidInputErrorObjectNotFoundError
   createAttachmentUpload: AttachmentUploadInvalidInputErrorObjectNotFoundError
   createMessage: MessageInvalidInputErrorObjectNotFoundError
   createPrivateChat: ChatInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError
@@ -279,6 +282,15 @@ export type Mutation = {
 
 export type MutationAddParticipantToChatArgs = {
   input: ChatParticipantIn
+}
+
+export type MutationChatAvatarDeleteArgs = {
+  chatId: Scalars["Int"]["input"]
+}
+
+export type MutationChatAvatarUpdateArgs = {
+  chatId: Scalars["Int"]["input"]
+  file: Scalars["Upload"]["input"]
 }
 
 export type MutationCreateAttachmentUploadArgs = {
