@@ -2,13 +2,19 @@
 import { computed, onMounted, ref, watch } from "vue"
 import { storeToRefs } from "pinia"
 import { useRouter } from "vue-router"
-import { useDocumentVisibility, useInfiniteScroll, useIntervalFn } from "@vueuse/core"
+import {
+  useDocumentVisibility,
+  useInfiniteScroll,
+  useIntervalFn,
+  useLocalStorage,
+} from "@vueuse/core"
 import { useChatStore, hasUnreadMessages, privatePeer, type ChatSummary } from "@/stores/chats"
 import { useAuthStore } from "@/stores/auth"
 import { useDraftStore } from "@/stores/drafts"
 import { shortName, formatTime, chatInitials } from "@/lib/format"
 import { messagePreview } from "@/lib/media"
 import { pinForLeave } from "@/lib/transition"
+import { notificationPermission, requestNotificationPermission } from "@/lib/desktop-notifications"
 import { EChatType, type ChatFiltersIn } from "@/graphql/base-types"
 import Button from "@/components/button.vue"
 import Input from "@/components/input.vue"
@@ -47,6 +53,11 @@ function isPeerOnline(chat: ChatSummary) {
   const peer = privatePeer(chat, currentUser.value.id)
   return peer?.user.isOnline ?? false
 }
+
+const notificationsBannerDismissed = useLocalStorage("notificationsBannerDismissed", false)
+const showNotificationsBanner = computed(
+  () => notificationPermission.value === "default" && !notificationsBannerDismissed.value,
+)
 
 const createGroupOpen = ref(false)
 const createPrivateOpen = ref(false)
@@ -202,6 +213,30 @@ function lastMessagePreview(chat: (typeof chats.value)[number]) {
           </button>
         </div>
       </div>
+    </div>
+
+    <div
+      v-if="showNotificationsBanner"
+      class="hairline-b flex shrink-0 items-center gap-3 bg-accent/8 px-4 py-3"
+    >
+      <span class="chip-accent flex h-9 w-9 shrink-0 items-center justify-center">
+        <NavIcon name="bell" :size="18" />
+      </span>
+      <button
+        type="button"
+        class="press flex min-w-0 flex-1 cursor-pointer flex-col gap-0.5 text-left"
+        @click="requestNotificationPermission"
+      >
+        <span class="text-sm font-medium text-main">Включить уведомления</span>
+        <span class="text-xs text-second">Чтобы не пропускать новые сообщения</span>
+      </button>
+      <Button
+        icon="cancel"
+        variant="ghost"
+        title="Скрыть"
+        aria-label="Скрыть"
+        @click="notificationsBannerDismissed = true"
+      />
     </div>
 
     <div class="hairline-b flex shrink-0 flex-col gap-2.5 px-4 py-3">

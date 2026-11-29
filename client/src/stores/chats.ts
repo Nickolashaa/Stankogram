@@ -70,13 +70,15 @@ export const useChatStore = defineStore("chats", () => {
   const totalCount = ref(0)
   const activeFilters = ref<ChatFiltersIn | undefined>(undefined)
 
-  const hasUnread = computed(() => {
+  const unreadCount = computed(() => {
     const currentUser = authStore.user
     if (currentUser === undefined) {
-      return false
+      return 0
     }
-    return chats.value.some((chat) => hasUnreadMessages(chat, currentUser.id))
+    return chats.value.filter((chat) => hasUnreadMessages(chat, currentUser.id)).length
   })
+
+  const hasUnread = computed(() => unreadCount.value > 0)
 
   const adminChats = ref<ChatSummary[]>([])
   const adminTotalCount = ref(0)
@@ -457,6 +459,7 @@ export const useChatStore = defineStore("chats", () => {
     chats,
     totalCount,
     hasUnread,
+    unreadCount,
     adminChats,
     adminTotalCount,
     fetchChats,
