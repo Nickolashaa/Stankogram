@@ -229,7 +229,9 @@ class AuthMutation:
             recipient_ids[link.chat_id] = [peer.user_id for peer in peers]
 
             chat = await services.chat_service.get(link.chat_id)
-            if chat.type == ChatType.PRIVATE or not peers:
+            if chat.type == ChatType.PRIVATE or (
+                chat.type == ChatType.PUBLIC and not peers
+            ):
                 orphaned_chat_ids.append(link.chat_id)
                 orphaned.update(
                     {

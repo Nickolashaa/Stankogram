@@ -4,7 +4,7 @@ from sqlalchemy import Select, delete, insert, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ....database.models.chats import ChatParticipant
+from ....database.models.chats import Chat, ChatParticipant
 from ....enums.chats import ChatType
 from ...base import BasePagination, BaseService
 from ...exceptions import InvalidInput, ObjectAlreadyExists, ObjectNotFound
@@ -36,6 +36,11 @@ class ChatParticipantService(BaseService):
                 raise InvalidInput(
                     "You cannot change the participants of a private chat"
                 )
+
+        if chat.type == ChatType.UNIVERSITY and await self.is_in_university_chat(
+            values.get("user_id")
+        ):
+            raise ObjectAlreadyExists("User is already in a university group")
 
         stmt = insert(ChatParticipant).values(**values).returning(ChatParticipant)
 
@@ -75,6 +80,9 @@ class ChatParticipantService(BaseService):
         if chat.type == ChatType.PRIVATE:
             raise InvalidInput("You cannot leave a private chat")
 
+        if chat.type == ChatType.UNIVERSITY:
+            raise InvalidInput("You cannot leave a university chat")
+
         link = await self.get_or_none(chat_id=chat_id, user_id=user_id)
         if link is None:
             raise ObjectNotFound(
@@ -85,7 +93,6 @@ class ChatParticipantService(BaseService):
 
         remaining = await self.get_list(chat_id=chat_id)
         if not remaining:
-            await self._chat_service.delete(chat_id)
             return
 
         if not link.is_admin:
@@ -114,7 +121,13 @@ class ChatParticipantService(BaseService):
                 await self._chat_service.delete(link.chat_id, force=True)
                 continue
 
+            if chat.type == ChatType.UNIVERSITY:
+                await self.delete(chat_id=link.chat_id, user_id=user_id)
+                continue
+
             await self.leave(chat_id=link.chat_id, user_id=user_id)
+            if await self.count(chat_id=link.chat_id) == 0:
+                await self._chat_service.delete(link.chat_id)
 
     @staticmethod
     def _apply_filters(
@@ -216,6 +229,21 @@ class ChatParticipantService(BaseService):
         if instance is None:
             return None
         return ChatParticipantResponse.model_validate(instance)
+
+    async def is_in_university_chat(self, user_id: int) -> bool:
+        stmt = (
+            select(ChatParticipant.id)
+            .join(Chat, Chat.id == ChatParticipant.chat_id)
+            .where(
+                ChatParticipant.user_id == user_id,
+                Chat.type == ChatType.UNIVERSITY,
+            )
+            .limit(1)
+        )
+
+        res = await self._execute(stmt)
+
+        return res.scalar_one_or_none() is not None
 
     async def is_private_chat_exists(
         self,

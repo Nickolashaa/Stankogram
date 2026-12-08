@@ -6,6 +6,7 @@ from .inputs import (
     ChatUpdateIn,
     PrivateChatIn,
     PublicChatIn,
+    UniversityChatIn,
 )
 from .interfaces import IChat
 from .types import Chat, ChatParticipant, ChatsMeta
@@ -18,6 +19,7 @@ __all__ = (
     "ChatFiltersIn",
     "ChatParticipantFiltersIn",
     "PublicChatIn",
+    "UniversityChatIn",
     "ChatsMeta",
     "ChatParticipantIn",
     "ChatUpdateIn",

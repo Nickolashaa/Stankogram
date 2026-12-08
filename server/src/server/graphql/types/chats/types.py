@@ -39,6 +39,7 @@ class ChatParticipant(IBaseType, IUser, IChat):
 @strawberry.type
 class Chat(IBaseType):
     type: EChatType
+    university_group_name: str | None
     public_title: strawberry.Private[str | None]
 
     async def _peer(self, info: AuthorizedAppInfo) -> User | None:
@@ -56,7 +57,7 @@ class Chat(IBaseType):
 
     @strawberry.field
     async def title(self, info: AuthorizedAppInfo) -> str:
-        if self.type == EChatType.PUBLIC:
+        if self.type != EChatType.PRIVATE:
             return self.public_title or "Неизвестное название чата"
 
         peer = await self._peer(info)
@@ -67,7 +68,7 @@ class Chat(IBaseType):
 
     @strawberry.field
     async def avatar_url(self, info: AuthorizedAppInfo) -> str | None:
-        if self.type == EChatType.PUBLIC:
+        if self.type != EChatType.PRIVATE:
             key = ChatService.avatar_key(self.id)
         else:
             peer = await self._peer(info)
@@ -94,6 +95,7 @@ class Chat(IBaseType):
         return cls(
             id=instance.id,
             type=instance.type,
+            university_group_name=instance.university_group_name,
             public_title=instance.title,
             created_at=instance.created_at,
             updated_at=instance.updated_at,

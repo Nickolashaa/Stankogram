@@ -3,5 +3,6 @@ fragment ChatFields on Chat {
   createdAt
   type
   title
+  universityGroupName
   avatarUrl
 }

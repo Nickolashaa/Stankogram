@@ -4,6 +4,8 @@ from typing import TYPE_CHECKING, Any
 
 from strawberry.permission import BasePermission
 
+from ...enums.chats import ChatType
+from ...services.exceptions import ObjectNotFound
 from ..context import AuthorizedAppInfo
 
 if TYPE_CHECKING:
@@ -33,6 +35,33 @@ class IsChatAdmin(BasePermission):
             return False
 
         return link.is_admin
+
+
+class CanManageChatParticipants(IsChatAdmin):
+    message = "User cannot manage chat participants"
+
+    async def has_permission(
+        self, source: Any, info: AuthorizedAppInfo, **kwargs: Any
+    ) -> bool:
+        if info.context.current_user.is_admin:
+            return True
+
+        explicit_chat_id = kwargs.get("chat_id")
+        chat_id: int = (
+            explicit_chat_id
+            if explicit_chat_id is not None
+            else kwargs["input"].chat_id
+        )
+
+        try:
+            chat = await info.context.services.chat_service.get(chat_id)
+        except ObjectNotFound:
+            return False
+
+        if chat.type == ChatType.UNIVERSITY:
+            return False
+
+        return await super().has_permission(source, info, **kwargs)
 
 
 class IsChatParticipant(BasePermission):

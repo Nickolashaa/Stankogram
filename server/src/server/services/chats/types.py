@@ -16,6 +16,7 @@ class ChatGetListFilters(ChatFiltersParams):
 class ChatCreateParams(TypedDict):
     type: Required[ChatType]
     title: Required[str | None]
+    university_group_name: NotRequired[str | None]
 
 
 class ChatUpdateParams(TypedDict):

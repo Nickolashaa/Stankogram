@@ -1,0 +1,18 @@
+mutation SetChatUniversityGroupName($chatId: Int!, $universityGroupName: String!) {
+  setChatUniversityGroupName(chatId: $chatId, universityGroupName: $universityGroupName) {
+    __typename
+    ... on Chat {
+      id
+      universityGroupName
+    }
+    ... on InvalidInputError {
+      message
+    }
+    ... on ObjectNotFoundError {
+      message
+    }
+    ... on ObjectAlreadyExistsError {
+      message
+    }
+  }
+}

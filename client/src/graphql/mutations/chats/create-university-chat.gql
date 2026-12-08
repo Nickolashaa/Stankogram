@@ -1,0 +1,26 @@
+mutation CreateUniversityChat($input: UniversityChatIn!) {
+  createUniversityChat(input: $input) {
+    __typename
+    ... on Chat {
+      ...ChatFields
+      participants {
+        id
+        isAdmin
+        isMuted
+        lastReadAt
+        user {
+          ...UserFields
+        }
+      }
+    }
+    ... on InvalidInputError {
+      message
+    }
+    ... on ObjectNotFoundError {
+      message
+    }
+    ... on ObjectAlreadyExistsError {
+      message
+    }
+  }
+}

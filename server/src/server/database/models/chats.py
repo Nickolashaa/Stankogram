@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, UniqueConstraint
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import expression
 
@@ -14,6 +14,14 @@ class Chat(Base):
 
     type: Mapped[ChatType]
     title: Mapped[str | None]
+    university_group_name: Mapped[str | None] = mapped_column(unique=True)
+
+    __table_args__ = (
+        CheckConstraint(
+            "(type = 'UNIVERSITY') = (university_group_name IS NOT NULL)",
+            name="ck_chats_university_group_name",
+        ),
+    )
 
 
 class ChatParticipant(Base):

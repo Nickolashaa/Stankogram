@@ -28,6 +28,7 @@ export type IconName =
   | "file"
   | "clip"
   | "bell"
+  | "graduation"
 
 const props = withDefaults(
   defineProps<{
@@ -135,6 +136,12 @@ const props = withDefaults(
       <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
       <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
       <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+    </template>
+
+    <template v-else-if="name === 'graduation'">
+      <path d="M22 10 12 5 2 10l10 5 10-5z" />
+      <path d="M6 12v5c3 2.5 9 2.5 12 0v-5" />
+      <path d="M22 10v6" />
     </template>
 
     <template v-else-if="name === 'crown'">

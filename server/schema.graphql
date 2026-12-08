@@ -47,6 +47,7 @@ type Chat implements IBaseType {
   createdAt: DateTime!
   updatedAt: DateTime!
   type: EChatType!
+  universityGroupName: String
   title: String!
   avatarUrl: String
   participants: [ChatParticipant!]!
@@ -122,6 +123,7 @@ enum EAttachmentKind {
 enum EChatType {
   PRIVATE
   PUBLIC
+  UNIVERSITY
 }
 
 enum EUserRole {
@@ -222,8 +224,9 @@ type Mutation {
   userResetPasswordConfirm(id: Int!, code: String!): ObjectNotFoundErrorTooManyRequestsError
   createPrivateChat(input: PrivateChatIn!): ChatInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError!
   createPublicChat(input: PublicChatIn!): ChatInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError!
+  createUniversityChat(input: UniversityChatIn!): ChatInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError!
   updateChat(chatId: Int!, input: ChatUpdateIn!): ChatInvalidInputErrorObjectNotFoundError!
-  deleteChat(chatId: Int!): ChatInvalidInputErrorObjectNotFoundError!
+  setChatUniversityGroupName(chatId: Int!, universityGroupName: String!): ChatInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError!
   chatAvatarUpdate(chatId: Int!, file: Upload!): ChatInvalidInputErrorObjectNotFoundError!
   chatAvatarDelete(chatId: Int!): ChatInvalidInputErrorObjectNotFoundError!
   addParticipantToChat(input: ChatParticipantIn!): ChatParticipantObjectNotFoundErrorObjectAlreadyExistsErrorInvalidInputError!
@@ -296,6 +299,12 @@ type TooManyRequestsError implements IAppError {
 
 type UnauthorizedError implements IAppError {
   message: String!
+}
+
+input UniversityChatIn {
+  title: String!
+  universityGroupName: String!
+  participantIds: [Int!]
 }
 
 type UpdateMessage {

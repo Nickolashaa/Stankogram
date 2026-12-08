@@ -3,7 +3,7 @@ import { computed, ref, watch } from "vue"
 import { storeToRefs } from "pinia"
 import { useUserStore } from "@/stores/users"
 import { useAuthStore } from "@/stores/auth"
-import { useChatStore } from "@/stores/chats"
+import { useChatStore, universityChatErrorText } from "@/stores/chats"
 import { notify } from "@/lib/notify"
 import { fullName, initials } from "@/lib/format"
 import type { UserFieldsFragment } from "@/graphql/fragments/auth.generated"
@@ -16,6 +16,7 @@ const SEARCH_PAGE_SIZE = 20
 
 const props = defineProps<{
   open: boolean
+  university?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -30,6 +31,7 @@ const { users } = storeToRefs(userStore)
 const { user: currentUser } = storeToRefs(authStore)
 
 const title = ref("")
+const groupName = ref("")
 const searchQuery = ref("")
 const selectedUsers = ref<UserFieldsFragment[]>([])
 const submitting = ref(false)
@@ -41,6 +43,7 @@ watch(
       return
     }
     title.value = ""
+    groupName.value = ""
     searchQuery.value = ""
     selectedUsers.value = []
     users.value = []
@@ -57,10 +60,16 @@ watch(searchQuery, async (value) => {
 })
 
 const searchResults = computed(() =>
-  users.value.filter((user) => user.id !== currentUser.value?.id && !isSelected(user)),
+  users.value.filter(
+    (user) => (props.university || user.id !== currentUser.value?.id) && !isSelected(user),
+  ),
 )
 
-const canSubmit = computed(() => title.value.trim() !== "" && !submitting.value)
+const canSubmit = computed(
+  () =>
+    !submitting.value &&
+    (props.university ? groupName.value.trim() !== "" : title.value.trim() !== ""),
+)
 
 function isSelected(user: UserFieldsFragment) {
   return selectedUsers.value.some((item) => item.id === user.id)
@@ -84,15 +93,29 @@ async function handleSubmit() {
   }
 
   submitting.value = true
+  const participantIds = selectedUsers.value.map((user) => user.id)
   try {
-    const chatId = await chatStore.createGroupChat(
-      title.value.trim(),
-      selectedUsers.value.map((user) => user.id),
+    if (props.university) {
+      const trimmedGroupName = groupName.value.trim()
+      const chatId = await chatStore.createUniversityChat(
+        title.value.trim() || trimmedGroupName,
+        trimmedGroupName,
+        participantIds,
+      )
+      notify.success("Учебная группа создана")
+      emit("created", chatId)
+    } else {
+      const chatId = await chatStore.createGroupChat(title.value.trim(), participantIds)
+      notify.success("Групповой чат создан")
+      emit("created", chatId)
+    }
+  } catch (error) {
+    notify.error(
+      universityChatErrorText(error) ??
+        (props.university
+          ? "Не удалось создать учебную группу"
+          : "Не удалось создать групповой чат"),
     )
-    notify.success("Групповой чат создан")
-    emit("created", chatId)
-  } catch {
-    notify.error("Не удалось создать групповой чат")
   } finally {
     submitting.value = false
   }
@@ -111,7 +134,9 @@ async function handleSubmit() {
         @submit.prevent="handleSubmit"
       >
         <div class="flex items-center justify-between gap-4">
-          <h2 class="m-0 text-xl font-semibold tracking-tight text-main">Групповой чат</h2>
+          <h2 class="m-0 text-xl font-semibold tracking-tight text-main">
+            {{ university ? "Учебная группа" : "Групповой чат" }}
+          </h2>
           <button
             type="button"
             class="press flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-second hover:bg-main/6 hover:text-main"
@@ -122,11 +147,16 @@ async function handleSubmit() {
           </button>
         </div>
 
-        <Input v-model="title" placeholder="Название группы" />
+        <template v-if="university">
+          <Input v-model="groupName" placeholder="Название группы, например ИДБ-23-16" />
+          <Input v-model="title" placeholder="Название чата (по умолчанию как у группы)" />
+        </template>
+        <Input v-else v-model="title" placeholder="Название группы" />
 
         <div class="flex min-h-0 flex-1 flex-col gap-3">
           <span class="text-xs font-semibold tracking-wider text-second uppercase">
-            Участники{{ selectedUsers.length > 0 ? ` (${selectedUsers.length})` : "" }}
+            {{ university ? "Студенты" : "Участники"
+            }}{{ selectedUsers.length > 0 ? ` (${selectedUsers.length})` : "" }}
           </span>
 
           <div v-if="selectedUsers.length > 0" class="flex flex-wrap gap-2">
