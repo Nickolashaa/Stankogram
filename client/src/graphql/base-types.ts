@@ -72,6 +72,7 @@ export type Chat = IBaseType & {
   participants: Array<ChatParticipant>
   title: Scalars["String"]["output"]
   type: EChatType
+  universityGroupName?: Maybe<Scalars["String"]["output"]>
   updatedAt: Scalars["DateTime"]["output"]
 }
 
@@ -151,6 +152,7 @@ export enum EAttachmentKind {
 export enum EChatType {
   Private = "PRIVATE",
   Public = "PUBLIC",
+  University = "UNIVERSITY",
 }
 
 export enum EUserRole {
@@ -255,7 +257,7 @@ export type Mutation = {
   createMessage: MessageInvalidInputErrorObjectNotFoundError
   createPrivateChat: ChatInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError
   createPublicChat: ChatInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError
-  deleteChat: ChatInvalidInputErrorObjectNotFoundError
+  createUniversityChat: ChatInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError
   deleteMessage: MessageObjectNotFoundError
   hideNotification?: Maybe<ObjectNotFoundError>
   leaveChat: ChatInvalidInputErrorObjectNotFoundError
@@ -264,6 +266,7 @@ export type Mutation = {
   markChatRead: ChatParticipantObjectNotFoundError
   refresh: JwTsUnauthorizedErrorObjectNotFoundError
   removeParticipantFromChat?: Maybe<Scalars["Void"]["output"]>
+  setChatUniversityGroupName: ChatInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError
   updateChat: ChatInvalidInputErrorObjectNotFoundError
   updateChatParticipantPermissions: ChatParticipantObjectNotFoundError
   updateMessage: MessageObjectNotFoundError
@@ -306,8 +309,8 @@ export type MutationCreatePublicChatArgs = {
   input: PublicChatIn
 }
 
-export type MutationDeleteChatArgs = {
-  chatId: Scalars["Int"]["input"]
+export type MutationCreateUniversityChatArgs = {
+  input: UniversityChatIn
 }
 
 export type MutationDeleteMessageArgs = {
@@ -333,6 +336,11 @@ export type MutationMarkChatReadArgs = {
 export type MutationRemoveParticipantFromChatArgs = {
   chatId: Scalars["Int"]["input"]
   userId: Scalars["Int"]["input"]
+}
+
+export type MutationSetChatUniversityGroupNameArgs = {
+  chatId: Scalars["Int"]["input"]
+  universityGroupName: Scalars["String"]["input"]
 }
 
 export type MutationUpdateChatArgs = {
@@ -476,6 +484,12 @@ export type TooManyRequestsError = IAppError & {
 export type UnauthorizedError = IAppError & {
   __typename?: "UnauthorizedError"
   message: Scalars["String"]["output"]
+}
+
+export type UniversityChatIn = {
+  participantIds?: InputMaybe<Array<Scalars["Int"]["input"]>>
+  title: Scalars["String"]["input"]
+  universityGroupName: Scalars["String"]["input"]
 }
 
 export type UpdateMessage = {

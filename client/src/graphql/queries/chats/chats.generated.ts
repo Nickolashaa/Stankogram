@@ -21,7 +21,7 @@ export type ChatFiltersIn = {
   type?: EChatType | null | undefined
 }
 
-export type EChatType = "PRIVATE" | "PUBLIC"
+export type EChatType = "PRIVATE" | "PUBLIC" | "UNIVERSITY"
 
 export type EUserRole = "STUDENT" | "TEACHER"
 
@@ -38,6 +38,7 @@ export type ChatsQuery = {
       createdAt: string
       type: Types.EChatType
       title: string
+      universityGroupName: string | null
       avatarUrl: string | null
       participants: Array<{
         id: number

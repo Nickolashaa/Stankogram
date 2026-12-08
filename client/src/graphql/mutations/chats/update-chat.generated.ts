@@ -14,7 +14,7 @@ export type ChatUpdateIn = {
   title: string
 }
 
-export type EChatType = "PRIVATE" | "PUBLIC"
+export type EChatType = "PRIVATE" | "PUBLIC" | "UNIVERSITY"
 
 export type UpdateChatMutationVariables = Exact<{
   chatId: number
@@ -29,6 +29,7 @@ export type UpdateChatMutation = {
         createdAt: string
         type: Types.EChatType
         title: string
+        universityGroupName: string | null
         avatarUrl: string | null
       }
     | { __typename: "InvalidInputError"; message: string }

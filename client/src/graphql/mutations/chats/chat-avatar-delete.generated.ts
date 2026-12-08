@@ -10,7 +10,7 @@ import { ChatFieldsFragmentDoc } from "../../fragments/chats.generated"
 import * as VueApolloComposable from "@vue/apollo-composable"
 import * as VueCompositionApi from "vue"
 export type ReactiveFunction<TParam> = () => TParam
-export type EChatType = "PRIVATE" | "PUBLIC"
+export type EChatType = "PRIVATE" | "PUBLIC" | "UNIVERSITY"
 
 export type ChatAvatarDeleteMutationVariables = Exact<{
   chatId: number
@@ -24,6 +24,7 @@ export type ChatAvatarDeleteMutation = {
         createdAt: string
         type: Types.EChatType
         title: string
+        universityGroupName: string | null
         avatarUrl: string | null
       }
     | { __typename: "InvalidInputError"; message: string }

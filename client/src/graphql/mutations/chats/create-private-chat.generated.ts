@@ -17,7 +17,7 @@ import * as VueCompositionApi from "vue"
 export type ReactiveFunction<TParam> = () => TParam
 export type EAttachmentKind = "FILE" | "IMAGE" | "VIDEO"
 
-export type EChatType = "PRIVATE" | "PUBLIC"
+export type EChatType = "PRIVATE" | "PUBLIC" | "UNIVERSITY"
 
 export type EUserRole = "STUDENT" | "TEACHER"
 
@@ -37,6 +37,7 @@ export type CreatePrivateChatMutation = {
         createdAt: string
         type: Types.EChatType
         title: string
+        universityGroupName: string | null
         avatarUrl: string | null
         participants: Array<{
           id: number
