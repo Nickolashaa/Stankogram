@@ -113,7 +113,7 @@ onResult(({ data }) => {
   <div class="flex h-dvh">
     <AppNav />
     <div
-      class="flex-1 overflow-y-auto"
+      class="min-w-0 flex-1 overflow-y-auto"
       :class="
         isChatsRoute
           ? ''

@@ -11,6 +11,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
+  open: [user: UserFieldsFragment]
   edit: [user: UserFieldsFragment]
   delete: [user: UserFieldsFragment]
 }>()
@@ -33,6 +34,14 @@ function openContextMenu(event: MouseEvent, user: UserFieldsFragment) {
     x: event.clientX,
     y: event.clientY,
     user,
+  }
+}
+
+function handleOpen() {
+  const user = contextMenu.value?.user
+  closeContextMenu()
+  if (user !== undefined) {
+    emit("open", user)
   }
 }
 
@@ -71,7 +80,8 @@ function handleDelete() {
         <tr
           v-for="user in props.users"
           :key="user.id"
-          class="hairline-b cursor-context-menu transition-colors duration-200 last:border-0 hover:bg-main/5"
+          class="hairline-b cursor-pointer transition-colors duration-200 last:border-0 hover:bg-main/5"
+          @click="emit('open', user)"
           @contextmenu="openContextMenu($event, user)"
         >
           <td class="px-5 py-3 text-second">{{ user.id }}</td>
@@ -102,6 +112,14 @@ function handleDelete() {
       <span class="truncate px-3 pt-1.5 pb-2 text-xs font-semibold text-second">
         {{ fullName(contextMenu.user) }}
       </span>
+
+      <button
+        type="button"
+        class="press cursor-pointer rounded-input px-3 py-2 text-left text-sm text-main hover:bg-main/6"
+        @click="handleOpen"
+      >
+        Открыть карточку
+      </button>
 
       <button
         type="button"

@@ -12,6 +12,7 @@ import AdminUsersTable from "@/components/admin-users-table.vue"
 import AdminUserFormDialog from "@/components/admin-user-form-dialog.vue"
 import AdminUsersImport from "@/components/admin-users-import.vue"
 import UserCredentialsDialog from "@/components/user-credentials-dialog.vue"
+import AdminUserCardDialog from "@/components/admin-user-card-dialog.vue"
 import { notify } from "@/lib/notify"
 
 const PAGE_SIZE = 20
@@ -65,7 +66,10 @@ function openCreateDialog() {
   dialogOpen.value = true
 }
 
+const cardUser = ref<UserFieldsFragment | null>(null)
+
 function openEditDialog(user: UserFieldsFragment) {
+  cardUser.value = null
   dialogMode.value = "edit"
   editingUser.value = user
   dialogOpen.value = true
@@ -105,6 +109,8 @@ async function handleDelete(user: UserFieldsFragment) {
     return
   }
 
+  cardUser.value = null
+
   try {
     await userStore.deleteUser(user.id)
   } catch {
@@ -137,7 +143,19 @@ async function handleDelete(user: UserFieldsFragment) {
       v-model:is-admin="isAdminFilter"
     />
 
-    <AdminUsersTable :users="users" @edit="openEditDialog" @delete="handleDelete" />
+    <AdminUsersTable
+      :users="users"
+      @open="cardUser = $event"
+      @edit="openEditDialog"
+      @delete="handleDelete"
+    />
+
+    <AdminUserCardDialog
+      :user="cardUser"
+      @close="cardUser = null"
+      @edit="openEditDialog"
+      @delete="handleDelete"
+    />
 
     <UserCredentialsDialog
       :open="credentials !== null"

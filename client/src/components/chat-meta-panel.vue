@@ -21,7 +21,7 @@ const props = withDefaults(
   defineProps<{
     chat: ChatSummary
     manage?: boolean
-    variant?: "sidebar" | "page"
+    variant?: "sidebar" | "page" | "dialog"
   }>(),
   {
     manage: false,
@@ -29,7 +29,14 @@ const props = withDefaults(
   },
 )
 
-const emit = defineEmits<{ left: [] }>()
+const emit = defineEmits<{ left: []; close: [] }>()
+
+const variantClasses = {
+  sidebar: "glass h-full xl:w-84 xl:shrink-0 xl:hairline-l",
+  page: "glass h-full hairline shadow-card min-w-0 flex-1 rounded-card",
+  dialog:
+    "glass-strong hairline shadow-float max-h-[calc(100dvh-2rem)] max-w-lg animate-pop rounded-card sm:max-h-[85vh]",
+}
 
 const chatTypeLabels: Record<EChatType, string> = {
   [EChatType.Private]: "Личный чат",
@@ -244,14 +251,7 @@ watch(
 </script>
 
 <template>
-  <div
-    class="glass flex h-full w-full flex-col overflow-y-auto"
-    :class="
-      variant === 'page'
-        ? 'hairline shadow-card min-w-0 flex-1 rounded-card'
-        : 'xl:w-84 xl:shrink-0 xl:hairline-l'
-    "
-  >
+  <div class="flex w-full flex-col overflow-y-auto" :class="variantClasses[variant]">
     <div class="hairline-b flex items-center gap-3 px-4 py-5 lg:px-6 lg:py-6">
       <AvatarPicker
         v-if="isCurrentUserAdmin"
@@ -318,6 +318,16 @@ watch(
           {{ peerPresence !== null ? presenceLabel(peerPresence) : chatTypeLabels[chat.type] }}
         </span>
       </div>
+
+      <button
+        v-if="variant === 'dialog'"
+        type="button"
+        class="press flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center self-start rounded-full text-second hover:bg-main/6 hover:text-main"
+        aria-label="Закрыть"
+        @click="emit('close')"
+      >
+        <NavIcon name="cancel" />
+      </button>
     </div>
 
     <div v-if="isUniversity" class="hairline-b flex flex-col gap-2 px-4 py-5 lg:px-6">
