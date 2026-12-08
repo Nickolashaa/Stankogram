@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue"
+import { ref, watch } from "vue"
 import { storeToRefs } from "pinia"
 import { useInfiniteScroll } from "@vueuse/core"
 import { useChatStore } from "@/stores/chats"
@@ -8,7 +8,8 @@ import { EChatType } from "@/graphql/base-types"
 
 const PAGE_SIZE = 30
 
-defineProps<{
+const props = defineProps<{
+  type: EChatType
   activeChatId: number | null
   mobileHidden?: boolean
 }>()
@@ -22,19 +23,20 @@ const { adminChats, adminTotalCount } = storeToRefs(chatStore)
 
 const scrollContainer = ref<HTMLElement | null>(null)
 
-onMounted(() => {
-  chatStore.fetchAdminChats({ type: EChatType.Public }, PAGE_SIZE, 0)
-})
+watch(
+  () => props.type,
+  (type) => {
+    chatStore.fetchAdminChats({ type }, PAGE_SIZE, 0)
+  },
+  { immediate: true },
+)
 
 const infiniteScroll = useInfiniteScroll(
   scrollContainer,
   async () => {
-    await chatStore.fetchAdminChats(
-      { type: EChatType.Public },
-      PAGE_SIZE,
-      adminChats.value.length,
-      { append: true },
-    )
+    await chatStore.fetchAdminChats({ type: props.type }, PAGE_SIZE, adminChats.value.length, {
+      append: true,
+    })
   },
   {
     distance: 100,
@@ -58,15 +60,18 @@ const infiniteScroll = useInfiniteScroll(
           :class="chat.id === activeChatId ? 'pill-active' : 'pill-idle'"
           @click="emit('select', chat.id)"
         >
-          <span class="truncate text-[15px] font-medium text-main">{{ chat.title }}</span>
+          <span class="truncate text-[15px] font-medium text-main">
+            {{ chat.universityGroupName ?? chat.title }}
+          </span>
           <span class="truncate text-xs text-second">
+            <template v-if="chat.universityGroupName !== null">{{ chat.title }} · </template>
             Участников: {{ chat.participants.length }}
           </span>
         </button>
       </TransitionGroup>
 
       <div v-if="adminChats.length === 0" class="px-5 py-8 text-center text-sm text-second">
-        Групповых чатов пока нет
+        {{ type === EChatType.University ? "Учебных групп пока нет" : "Групповых чатов пока нет" }}
       </div>
 
       <Transition name="fade">

@@ -28,11 +28,15 @@ export function userBadges(user: BadgeUser): Badge[] {
   return badges
 }
 
-export function participantBadges(user: BadgeUser, participant: BadgeParticipant): Badge[] {
+export function participantBadges(
+  user: BadgeUser,
+  participant: BadgeParticipant,
+  university = false,
+): Badge[] {
   const badges = userBadges(user)
 
   if (participant.isAdmin) {
-    badges.push({ label: "Админ чата", variant: "chat-admin" })
+    badges.push({ label: university ? "Староста" : "Админ чата", variant: "chat-admin" })
   }
 
   if (participant.isMuted) {

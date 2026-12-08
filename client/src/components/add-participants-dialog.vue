@@ -2,7 +2,7 @@
 import { computed, ref, watch } from "vue"
 import { storeToRefs } from "pinia"
 import { useUserStore } from "@/stores/users"
-import { useChatStore } from "@/stores/chats"
+import { useChatStore, universityChatErrorText } from "@/stores/chats"
 import { notify } from "@/lib/notify"
 import { fullName, initials } from "@/lib/format"
 import type { UserFieldsFragment } from "@/graphql/fragments/auth.generated"
@@ -87,8 +87,8 @@ async function handleSubmit() {
     }
     notify.success("Участники добавлены")
     emit("added")
-  } catch {
-    notify.error("Не удалось добавить участников")
+  } catch (error) {
+    notify.error(universityChatErrorText(error) ?? "Не удалось добавить участников")
   } finally {
     submitting.value = false
   }

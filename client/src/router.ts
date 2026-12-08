@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from "vue-router"
 import { useAuthStore } from "./stores/auth"
+import { EChatType } from "./graphql/base-types"
 
 export const router = createRouter({
   routes: [
@@ -18,6 +19,11 @@ export const router = createRouter({
             { path: "", redirect: "/admin/users" },
             { path: "users", component: () => import("./views/admin-users.vue") },
             { path: "chats/:chatId?", component: () => import("./views/admin-chats.vue") },
+            {
+              path: "groups/:chatId?",
+              component: () => import("./views/admin-chats.vue"),
+              props: { type: EChatType.University },
+            },
           ],
         },
       ],

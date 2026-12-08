@@ -108,7 +108,9 @@ function collectMentionedUserIds(value: string) {
 
 function badgesForSender(user: UserFieldsFragment) {
   const participant = participantsByUserId.value.get(user.id)
-  return participant ? participantBadges(user, participant) : userBadges(user)
+  return participant
+    ? participantBadges(user, participant, props.chat?.type === EChatType.University)
+    : userBadges(user)
 }
 
 const isMuted = computed(() => {
@@ -723,7 +725,7 @@ async function handleSubmit() {
             :class="peerPresence?.isOnline ? 'text-green-600 dark:text-green-400' : 'text-second'"
           >
             {{
-              chat?.type === EChatType.Public
+              chat?.type === EChatType.Public || chat?.type === EChatType.University
                 ? `${chat.participants.length} участников`
                 : peerPresence !== null
                   ? presenceLabel(peerPresence)

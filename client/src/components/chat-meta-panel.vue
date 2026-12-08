@@ -3,7 +3,7 @@ import { computed, ref, watch } from "vue"
 import { storeToRefs } from "pinia"
 import type { ChatSummary, ChatParticipantItem } from "@/stores/chats"
 import { useAuthStore } from "@/stores/auth"
-import { useChatStore, privatePeer } from "@/stores/chats"
+import { useChatStore, privatePeer, universityChatErrorText } from "@/stores/chats"
 import { EChatType } from "@/graphql/base-types"
 import { fullName, chatInitials, initials } from "@/lib/format"
 import { participantBadges } from "@/lib/badges"
@@ -29,18 +29,19 @@ const props = withDefaults(
   },
 )
 
-const emit = defineEmits<{ left: []; deleted: [] }>()
+const emit = defineEmits<{ left: [] }>()
 
 const chatTypeLabels: Record<EChatType, string> = {
   [EChatType.Private]: "Личный чат",
   [EChatType.Public]: "Групповой чат",
+  [EChatType.University]: "Университетский чат",
 }
 
 const authStore = useAuthStore()
 const chatStore = useChatStore()
 const { user: currentUser } = storeToRefs(authStore)
 
-const isGroupChat = computed(() => props.chat.type === EChatType.Public)
+const isGroupChat = computed(() => props.chat.type !== EChatType.Private)
 
 const peer = computed(() =>
   currentUser.value ? privatePeer(props.chat, currentUser.value.id) : null,
@@ -55,6 +56,43 @@ const currentParticipant = computed(
 const isCurrentUserAdmin = computed(
   () => isGroupChat.value && (props.manage || currentParticipant.value?.isAdmin === true),
 )
+
+const isUniversity = computed(() => props.chat.type === EChatType.University)
+
+const canManageParticipants = computed(
+  () => isCurrentUserAdmin.value && (props.manage || !isUniversity.value),
+)
+
+const editingGroupName = ref(false)
+const groupNameDraft = ref("")
+const savingGroupName = ref(false)
+
+function startEditGroupName() {
+  groupNameDraft.value = props.chat.universityGroupName ?? ""
+  editingGroupName.value = true
+}
+
+function cancelEditGroupName() {
+  editingGroupName.value = false
+}
+
+async function saveGroupName() {
+  const value = groupNameDraft.value.trim()
+  if (value === "" || value === props.chat.universityGroupName) {
+    editingGroupName.value = false
+    return
+  }
+
+  savingGroupName.value = true
+  try {
+    await chatStore.setUniversityGroupName(props.chat.id, value)
+    editingGroupName.value = false
+  } catch (error) {
+    notify.error(universityChatErrorText(error) ?? "Не удалось обновить название группы")
+  } finally {
+    savingGroupName.value = false
+  }
+}
 
 const editingTitle = ref(false)
 const titleDraft = ref("")
@@ -127,7 +165,7 @@ async function removeParticipant(participant: ChatParticipantItem) {
 }
 
 const canLeave = computed(
-  () => !props.manage && isGroupChat.value && currentParticipant.value !== null,
+  () => !props.manage && props.chat.type === EChatType.Public && currentParticipant.value !== null,
 )
 
 const leaving = ref(false)
@@ -149,27 +187,6 @@ async function leaveChat() {
   }
 }
 
-const canDelete = computed(() => props.manage && isGroupChat.value)
-
-const deleting = ref(false)
-
-async function deleteChat() {
-  if (!window.confirm(`Удалить чат «${props.chat.title}» вместе со всеми сообщениями?`)) {
-    return
-  }
-
-  deleting.value = true
-  try {
-    await chatStore.deleteChat(props.chat.id)
-    notify.success("Чат удалён")
-    emit("deleted")
-  } catch {
-    notify.error("Не удалось удалить чат")
-  } finally {
-    deleting.value = false
-  }
-}
-
 const addParticipantsOpen = ref(false)
 
 type ParticipantContextMenu = {
@@ -185,7 +202,7 @@ function closeContextMenu() {
 }
 
 function handleContextMenu(event: MouseEvent, participant: ChatParticipantItem) {
-  if (!isCurrentUserAdmin.value) {
+  if (!canManageParticipants.value) {
     return
   }
   event.preventDefault()
@@ -303,13 +320,59 @@ watch(
       </div>
     </div>
 
+    <div v-if="isUniversity" class="hairline-b flex flex-col gap-2 px-4 py-5 lg:px-6">
+      <span class="text-xs font-semibold tracking-wider text-second uppercase">
+        Учебная группа
+      </span>
+      <div class="flex items-center gap-2">
+        <template v-if="editingGroupName">
+          <input
+            v-model="groupNameDraft"
+            autofocus
+            class="glass-field hairline h-10 min-w-0 flex-1 rounded-input px-3 text-[15px] font-medium text-main outline-none transition-[border-color,box-shadow] duration-200 focus-glow"
+            @keyup.enter="saveGroupName"
+            @keyup.esc="cancelEditGroupName"
+          />
+          <Button
+            variant="ghost"
+            icon="save"
+            class="!text-accent hover:!text-accent-hover"
+            title="Сохранить"
+            aria-label="Сохранить"
+            :disabled="savingGroupName"
+            @click="saveGroupName"
+          />
+          <Button
+            variant="ghost"
+            icon="cancel"
+            title="Отмена"
+            aria-label="Отмена"
+            @click="cancelEditGroupName"
+          />
+        </template>
+        <template v-else>
+          <span class="min-w-0 flex-1 truncate text-[15px] font-medium text-main">
+            {{ chat.universityGroupName }}
+          </span>
+          <Button
+            v-if="manage"
+            variant="ghost"
+            icon="edit"
+            title="Изменить название группы"
+            aria-label="Изменить название группы"
+            @click="startEditGroupName"
+          />
+        </template>
+      </div>
+    </div>
+
     <div class="flex flex-col gap-3 px-4 py-5 lg:px-6">
       <div class="flex items-center justify-between gap-2">
         <span class="text-xs font-semibold tracking-wider text-second uppercase">
           Участники ({{ chat.participants.length }})
         </span>
         <button
-          v-if="isCurrentUserAdmin"
+          v-if="canManageParticipants"
           type="button"
           class="press flex cursor-pointer items-center gap-1 rounded-full bg-accent/12 px-2.5 py-1 text-xs font-medium text-accent hover:bg-accent/20"
           @click="addParticipantsOpen = true"
@@ -324,7 +387,7 @@ watch(
           v-for="participant in chat.participants"
           :key="participant.id"
           class="flex items-center gap-3 rounded-card px-2.5 py-2.5 transition-colors duration-200"
-          :class="isCurrentUserAdmin ? 'cursor-context-menu hover:bg-main/5' : ''"
+          :class="canManageParticipants ? 'cursor-context-menu hover:bg-main/5' : ''"
           @contextmenu="handleContextMenu($event, participant)"
         >
           <Avatar
@@ -348,7 +411,7 @@ watch(
             </span>
             <div class="flex flex-wrap gap-1.5">
               <Badge
-                v-for="badge in participantBadges(participant.user, participant)"
+                v-for="badge in participantBadges(participant.user, participant, isUniversity)"
                 :key="badge.label"
                 :variant="badge.variant"
                 :label="badge.label"
@@ -358,14 +421,13 @@ watch(
         </div>
       </div>
 
-      <span v-if="isCurrentUserAdmin" class="text-xs text-second">
+      <span v-if="canManageParticipants" class="text-xs text-second">
         Нажмите правой кнопкой мыши на участника, чтобы изменить его права
       </span>
     </div>
 
-    <div v-if="canLeave || canDelete" class="hairline-t mt-auto px-4 py-4 lg:px-6">
+    <div v-if="canLeave" class="hairline-t mt-auto px-4 py-4 lg:px-6">
       <button
-        v-if="canLeave"
         type="button"
         class="press flex w-full cursor-pointer items-center justify-center gap-2 rounded-input bg-red-500/10 px-4 py-3 text-sm font-medium text-red-600 ring-1 ring-red-500/20 ring-inset hover:bg-red-500/18 disabled:cursor-not-allowed disabled:opacity-60 dark:text-red-400"
         :disabled="leaving"
@@ -373,17 +435,6 @@ watch(
       >
         <NavIcon name="logout" :size="16" />
         Выйти из чата
-      </button>
-
-      <button
-        v-if="canDelete"
-        type="button"
-        class="press flex w-full cursor-pointer items-center justify-center gap-2 rounded-input bg-red-500/10 px-4 py-3 text-sm font-medium text-red-600 ring-1 ring-red-500/20 ring-inset hover:bg-red-500/18 disabled:cursor-not-allowed disabled:opacity-60 dark:text-red-400"
-        :disabled="deleting"
-        @click="deleteChat"
-      >
-        <NavIcon name="delete" :size="16" />
-        Удалить чат
       </button>
     </div>
 
@@ -411,7 +462,15 @@ watch(
         class="press cursor-pointer rounded-input px-3 py-2 text-left text-sm text-main hover:bg-main/6"
         @click="handleMenuToggleAdmin"
       >
-        {{ contextMenu.participant.isAdmin ? "Разжаловать" : "Сделать админом" }}
+        {{
+          isUniversity
+            ? contextMenu.participant.isAdmin
+              ? "Снять со старосты"
+              : "Назначить старостой"
+            : contextMenu.participant.isAdmin
+              ? "Разжаловать"
+              : "Сделать админом"
+        }}
       </button>
 
       <button

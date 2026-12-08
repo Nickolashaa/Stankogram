@@ -91,6 +91,7 @@ const typeOptions: { value: EChatType | null; label: string }[] = [
   { value: null, label: "Все" },
   { value: EChatType.Private, label: "Личные" },
   { value: EChatType.Public, label: "Группы" },
+  { value: EChatType.University, label: "Университет" },
 ]
 
 const chatType = ref<EChatType | null>(null)

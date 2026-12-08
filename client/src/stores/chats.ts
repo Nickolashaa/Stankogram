@@ -6,11 +6,12 @@ import { prepareAvatar } from "@/lib/media"
 import { useAuthStore } from "@/stores/auth"
 import { CreatePrivateChatDocument } from "@/graphql/mutations/chats/create-private-chat.generated"
 import { CreatePublicChatDocument } from "@/graphql/mutations/chats/create-public-chat.generated"
+import { CreateUniversityChatDocument } from "@/graphql/mutations/chats/create-university-chat.generated"
+import { SetChatUniversityGroupNameDocument } from "@/graphql/mutations/chats/set-chat-university-group-name.generated"
 import { UpdateChatDocument } from "@/graphql/mutations/chats/update-chat.generated"
 import { AddParticipantToChatDocument } from "@/graphql/mutations/chats/add-participant-to-chat.generated"
 import { RemoveParticipantFromChatDocument } from "@/graphql/mutations/chats/remove-participant-from-chat.generated"
 import { LeaveChatDocument } from "@/graphql/mutations/chats/leave-chat.generated"
-import { DeleteChatDocument } from "@/graphql/mutations/chats/delete-chat.generated"
 import { UpdateChatParticipantPermissionsDocument } from "@/graphql/mutations/chats/update-chat-participant-permissions.generated"
 import {
   ChatAvatarUpdateDocument,
@@ -52,6 +53,17 @@ export function hasUnreadMessages(chat: ChatSummary, currentUserId: number): boo
     return true
   }
   return new Date(chat.lastMessage.createdAt) > new Date(participant.lastReadAt)
+}
+
+export function universityChatErrorText(error: unknown): string | null {
+  const message = error instanceof Error ? error.message : ""
+  if (message.startsWith("University group")) {
+    return "Группа с таким названием уже существует"
+  }
+  if (message === "User is already in a university group") {
+    return "Студент уже состоит в другой учебной группе"
+  }
+  return null
 }
 
 export function privatePeer(chat: ChatSummary, currentUserId: number): ChatParticipantItem | null {
@@ -231,6 +243,42 @@ export const useChatStore = defineStore("chats", () => {
     throw new Error(result?.message ?? "Failed to create chat")
   }
 
+  async function createUniversityChat(
+    title: string,
+    universityGroupName: string,
+    participantIds: number[],
+  ): Promise<number> {
+    const { data } = await apolloClient.mutate({
+      mutation: CreateUniversityChatDocument,
+      variables: { input: { title, universityGroupName, participantIds } },
+    })
+
+    const result = data?.createUniversityChat
+
+    if (result?.__typename === "Chat") {
+      adminChats.value = [{ ...result, lastMessage: null }, ...adminChats.value]
+      adminTotalCount.value += 1
+      return result.id
+    }
+
+    throw new Error(result?.message ?? "Failed to create university chat")
+  }
+
+  async function setUniversityGroupName(chatId: number, universityGroupName: string) {
+    const { data } = await apolloClient.mutate({
+      mutation: SetChatUniversityGroupNameDocument,
+      variables: { chatId, universityGroupName },
+    })
+
+    const result = data?.setChatUniversityGroupName
+
+    if (result?.__typename !== "Chat") {
+      throw new Error(result?.message ?? "Failed to update university group name")
+    }
+
+    patchChat(chatId, { universityGroupName: result.universityGroupName })
+  }
+
   async function updateChatTitle(chatId: number, title: string) {
     const { data } = await apolloClient.mutate({
       mutation: UpdateChatDocument,
@@ -320,22 +368,6 @@ export const useChatStore = defineStore("chats", () => {
     if (currentUser !== undefined) {
       removeParticipantIn(adminChats, chatId, currentUser.id)
     }
-  }
-
-  async function deleteChat(chatId: number) {
-    const { data } = await apolloClient.mutate({
-      mutation: DeleteChatDocument,
-      variables: { chatId },
-    })
-
-    const result = data?.deleteChat
-
-    if (result?.__typename !== "Chat") {
-      throw new Error(result?.message ?? "Failed to delete chat")
-    }
-
-    removeChatIn(chats, totalCount, chatId)
-    removeChatIn(adminChats, adminTotalCount, chatId)
   }
 
   async function setParticipantPermissions(
@@ -472,7 +504,8 @@ export const useChatStore = defineStore("chats", () => {
     addParticipant,
     removeParticipant,
     leaveChat,
-    deleteChat,
+    createUniversityChat,
+    setUniversityGroupName,
     setParticipantPermissions,
     markChatRead,
     handleAddParticipant,
