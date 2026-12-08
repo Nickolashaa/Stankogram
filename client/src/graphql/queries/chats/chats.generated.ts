@@ -19,6 +19,7 @@ export type BasePaginationIn = {
 export type ChatFiltersIn = {
   searchQuery?: string | null | undefined
   type?: EChatType | null | undefined
+  types?: Array<EChatType> | null | undefined
 }
 
 export type EChatType = "PRIVATE" | "PUBLIC" | "UNIVERSITY"
