@@ -5,6 +5,7 @@ from ...enums.chats import ChatType
 
 class ChatFiltersParams(TypedDict):
     type: NotRequired[ChatType]
+    types: NotRequired[Sequence[ChatType]]
     search_query: NotRequired[str]
 
 

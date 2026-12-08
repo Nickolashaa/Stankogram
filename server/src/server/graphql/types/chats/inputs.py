@@ -16,6 +16,7 @@ from .enums import EChatType
 @strawberry.input
 class ChatFiltersIn:
     type: strawberry.Maybe[EChatType]
+    types: strawberry.Maybe[list[EChatType]]
     search_query: strawberry.Maybe[str]
 
     def to_service_params(self) -> ChatFiltersParams:
@@ -23,6 +24,9 @@ class ChatFiltersIn:
 
         if self.type is not None:
             params["type"] = self.type.value
+
+        if self.types is not None:
+            params["types"] = self.types.value
 
         if self.search_query is not None:
             params["search_query"] = self.search_query.value

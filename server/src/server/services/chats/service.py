@@ -128,6 +128,9 @@ class ChatService(BaseService):
         if (type := filters.get("type")) is not None:
             stmt = stmt.where(Chat.type == type)
 
+        if (types := filters.get("types")) is not None:
+            stmt = stmt.where(Chat.type.in_(types))
+
         if (ids := filters.get("ids")) is not None:
             stmt = stmt.where(Chat.id.in_(ids))
 
