@@ -2,7 +2,7 @@
 import { ref } from "vue"
 import type { UserFieldsFragment } from "@/graphql/fragments/auth.generated"
 import { roleLabels } from "@/lib/roles"
-import { formatDateTime, fullName } from "@/lib/format"
+import { fullName } from "@/lib/format"
 import Badge from "@/components/badge.vue"
 import ContextMenu from "@/components/context-menu.vue"
 
@@ -72,8 +72,6 @@ function handleDelete() {
           <th class="px-5 py-3 font-medium">Email</th>
           <th class="px-5 py-3 font-medium">Роль</th>
           <th class="px-5 py-3 font-medium">Админ</th>
-          <th class="px-5 py-3 font-medium">Создан</th>
-          <th class="px-5 py-3 font-medium">Обновлён</th>
         </tr>
       </thead>
       <tbody>
@@ -91,11 +89,9 @@ function handleDelete() {
             <Badge variant="role" :label="roleLabels[user.role]" />
           </td>
           <td class="px-5 py-3 text-main">{{ user.isAdmin ? "Да" : "Нет" }}</td>
-          <td class="px-5 py-3 text-second">{{ formatDateTime(user.createdAt) }}</td>
-          <td class="px-5 py-3 text-second">{{ formatDateTime(user.updatedAt) }}</td>
         </tr>
         <tr v-if="props.users.length === 0">
-          <td colspan="7" class="px-5 py-8 text-center text-sm text-second">
+          <td colspan="5" class="px-5 py-8 text-center text-sm text-second">
             Пользователи не найдены
           </td>
         </tr>

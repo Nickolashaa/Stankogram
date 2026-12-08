@@ -87,14 +87,13 @@ const scrollContainer = ref<HTMLElement | null>(null)
 
 const searchQuery = ref("")
 
-const typeOptions: { value: EChatType | null; label: string }[] = [
+const typeOptions: { value: EChatType[] | null; label: string }[] = [
   { value: null, label: "Все" },
-  { value: EChatType.Private, label: "Личные" },
-  { value: EChatType.Public, label: "Группы" },
-  { value: EChatType.University, label: "Университет" },
+  { value: [EChatType.Private], label: "Личные" },
+  { value: [EChatType.Public, EChatType.University], label: "Группы" },
 ]
 
-const chatType = ref<EChatType | null>(null)
+const chatType = ref<EChatType[] | null>(null)
 
 const filters = computed<ChatFiltersIn | undefined>(() => {
   const trimmed = searchQuery.value.trim()
@@ -103,7 +102,7 @@ const filters = computed<ChatFiltersIn | undefined>(() => {
   }
   return {
     ...(trimmed !== "" ? { searchQuery: trimmed } : {}),
-    ...(chatType.value !== null ? { type: chatType.value } : {}),
+    ...(chatType.value !== null ? { types: chatType.value } : {}),
   }
 })
 
