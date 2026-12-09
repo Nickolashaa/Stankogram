@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from secrets import choice
 from string import Template, ascii_letters, digits
-from typing import Sequence, Unpack
+from typing import NoReturn, Sequence, Unpack
 from uuid import UUID, uuid4
 
 import bcrypt
@@ -199,6 +199,18 @@ class AuthService(BaseService):
         )
         await self._execute(stmt)
 
+    @staticmethod
+    def _raise_integrity_error(
+        e: IntegrityError,
+        email: str | None,
+        university_group_id: int | None,
+    ) -> NoReturn:
+        if "fk_users_university_group_id_university_groups" in str(e.orig):
+            raise ObjectNotFound(
+                f"University group with id {university_group_id} not found"
+            )
+        raise ObjectAlreadyExists(f"User with email {email} already exists")
+
     async def create(
         self,
         **values: Unpack[UserCreateParams],
@@ -217,9 +229,9 @@ class AuthService(BaseService):
 
         try:
             res = await self._execute(stmt)
-        except IntegrityError:
-            raise ObjectAlreadyExists(
-                f"User with email {values.get('email')} already exists"
+        except IntegrityError as e:
+            self._raise_integrity_error(
+                e, values.get("email"), values.get("university_group_id")
             )
 
         instance = res.scalar_one()
@@ -265,6 +277,9 @@ class AuthService(BaseService):
 
         if (ids := filters.get("ids")) is not None:
             stmt = stmt.where(User.id.in_(ids))
+
+        if (university_group_id := filters.get("university_group_id")) is not None:
+            stmt = stmt.where(User.university_group_id == university_group_id)
 
         return stmt
 
@@ -346,9 +361,9 @@ class AuthService(BaseService):
 
         try:
             res = await self._execute(stmt)
-        except IntegrityError:
-            raise ObjectAlreadyExists(
-                f"User with email {values.get('email')} already exists"
+        except IntegrityError as e:
+            self._raise_integrity_error(
+                e, values.get("email"), values.get("university_group_id")
             )
 
         instance = res.scalar_one()

@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { ref, watch } from "vue"
+import { storeToRefs } from "pinia"
+import { useUserStore } from "@/stores/users"
+import { notify } from "@/lib/notify"
 import Input from "@/components/input.vue"
 import Select from "@/components/select.vue"
 import Button from "@/components/button.vue"
@@ -24,6 +27,10 @@ const patronymic = ref("")
 const email = ref("")
 const role = ref<EUserRole>(EUserRole.Student)
 const isAdmin = ref(false)
+const universityGroupId = ref("")
+
+const userStore = useUserStore()
+const { universityGroups } = storeToRefs(userStore)
 
 watch(
   () => props.open,
@@ -37,6 +44,10 @@ watch(
     email.value = props.initialUser?.email ?? ""
     role.value = props.initialUser?.role ?? EUserRole.Student
     isAdmin.value = props.initialUser?.isAdmin ?? false
+    universityGroupId.value = String(props.initialUser?.universityGroup?.id ?? "")
+    userStore.fetchUniversityGroups().catch(() => {
+      notify.error("Не удалось загрузить учебные группы")
+    })
   },
   { immediate: true },
 )
@@ -53,6 +64,7 @@ function handleSubmit() {
     email: email.value,
     role: role.value,
     isAdmin: isAdmin.value,
+    universityGroupId: universityGroupId.value === "" ? null : Number(universityGroupId.value),
   })
 }
 </script>
@@ -78,6 +90,13 @@ function handleSubmit() {
         <Select v-model="role">
           <option value="STUDENT">Студент</option>
           <option value="TEACHER">Преподаватель</option>
+        </Select>
+
+        <Select v-model="universityGroupId">
+          <option value="">Без учебной группы</option>
+          <option v-for="group in universityGroups" :key="group.id" :value="String(group.id)">
+            {{ group.title }}
+          </option>
         </Select>
 
         <label

@@ -11,8 +11,8 @@ export type ChatFieldsFragment = {
   createdAt: string
   type: Types.EChatType
   title: string
-  universityGroupName: string | null
   avatarUrl: string | null
+  universityGroup: { id: number; title: string } | null
 }
 
 export const ChatFieldsFragmentDoc = gql`
@@ -21,7 +21,10 @@ export const ChatFieldsFragmentDoc = gql`
     createdAt
     type
     title
-    universityGroupName
+    universityGroup {
+      id
+      title
+    }
     avatarUrl
   }
 `

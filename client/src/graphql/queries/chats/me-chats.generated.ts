@@ -47,7 +47,6 @@ export type MeChatsQuery = {
           createdAt: string
           type: Types.EChatType
           title: string
-          universityGroupName: string | null
           avatarUrl: string | null
           participants: Array<{
             id: number
@@ -67,6 +66,7 @@ export type MeChatsQuery = {
               isOnline: boolean
               lastOnlineAt: string | null
               avatarUrl: string
+              universityGroup: { id: number; title: string } | null
             }
           }>
           lastMessage: {
@@ -87,6 +87,7 @@ export type MeChatsQuery = {
               isOnline: boolean
               lastOnlineAt: string | null
               avatarUrl: string
+              universityGroup: { id: number; title: string } | null
             }
             attachments: Array<{
               id: number
@@ -107,6 +108,7 @@ export type MeChatsQuery = {
               user: { id: number; name: string; surname: string }
             } | null
           } | null
+          universityGroup: { id: number; title: string } | null
         }>
       }
     | { __typename: "UnauthorizedError"; message: string }

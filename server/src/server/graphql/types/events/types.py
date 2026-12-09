@@ -6,9 +6,11 @@ from ....enums.events import EventType
 from ....services.events.schemas import (
     ChatParticipantEventSchema,
     MessageEventSchema,
+    QueueEventSchema,
 )
 from ..chats import ChatParticipant
 from ..messages import Message
+from ..queues import Queue
 
 
 @strawberry.type
@@ -38,19 +40,48 @@ class RemoveChatParticipant:
     participant: ChatParticipant
 
 
+@strawberry.type
+class CreateQueue:
+    queue: Queue
+
+
+@strawberry.type
+class UpdateQueue:
+    queue: Queue
+
+
+@strawberry.type
+class DeleteQueue:
+    queue: Queue
+
+
 Event = Annotated[
     CreateMessage
     | UpdateMessage
     | DeleteMessage
     | AddChatParticipant
-    | RemoveChatParticipant,
+    | RemoveChatParticipant
+    | CreateQueue
+    | UpdateQueue
+    | DeleteQueue,
     strawberry.union("Event"),
 ]
 
 
 def event_from_schema(
-    instance: MessageEventSchema | ChatParticipantEventSchema,
+    instance: MessageEventSchema | ChatParticipantEventSchema | QueueEventSchema,
 ) -> Event:
+    if isinstance(instance, QueueEventSchema):
+        queue = Queue.from_schema(instance.queue)
+
+        if instance.type == EventType.CREATE_QUEUE:
+            return CreateQueue(queue=queue)
+
+        if instance.type == EventType.UPDATE_QUEUE:
+            return UpdateQueue(queue=queue)
+
+        return DeleteQueue(queue=queue)
+
     if isinstance(instance, ChatParticipantEventSchema):
         participant = ChatParticipant.from_schema(instance.participant)
 

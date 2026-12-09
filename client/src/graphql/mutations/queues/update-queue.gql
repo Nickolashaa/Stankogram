@@ -1,0 +1,17 @@
+mutation UpdateQueue($queueId: Int!, $title: String!) {
+  updateQueue(queueId: $queueId, title: $title) {
+    __typename
+    ... on Queue {
+      ...QueueFields
+    }
+    ... on InvalidInputError {
+      message
+    }
+    ... on ObjectNotFoundError {
+      message
+    }
+    ... on ObjectAlreadyExistsError {
+      message
+    }
+  }
+}

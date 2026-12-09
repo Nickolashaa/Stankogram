@@ -29,6 +29,9 @@ export type IconName =
   | "clip"
   | "bell"
   | "graduation"
+  | "chevron-up"
+  | "chevron-down"
+  | "queue"
 
 const props = withDefaults(
   defineProps<{
@@ -108,6 +111,19 @@ const props = withDefaults(
     <template v-else-if="name === 'arrow-right'">
       <line x1="5" y1="12" x2="19" y2="12" />
       <polyline points="12 5 19 12 12 19" />
+    </template>
+
+    <polyline v-else-if="name === 'chevron-up'" points="18 15 12 9 6 15" />
+
+    <polyline v-else-if="name === 'chevron-down'" points="6 9 12 15 18 9" />
+
+    <template v-else-if="name === 'queue'">
+      <line x1="9" y1="6" x2="20" y2="6" />
+      <line x1="9" y1="12" x2="20" y2="12" />
+      <line x1="9" y1="18" x2="20" y2="18" />
+      <line x1="4" y1="6" x2="4.01" y2="6" />
+      <line x1="4" y1="12" x2="4.01" y2="12" />
+      <line x1="4" y1="18" x2="4.01" y2="18" />
     </template>
 
     <polyline v-else-if="name === 'save'" points="20 6 9 17 4 12" />

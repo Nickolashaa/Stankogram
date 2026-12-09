@@ -16,9 +16,8 @@ export type EChatType = "PRIVATE" | "PUBLIC" | "UNIVERSITY"
 export type EUserRole = "STUDENT" | "TEACHER"
 
 export type UniversityChatIn = {
-  participantIds?: Array<number> | null | undefined
   title: string
-  universityGroupName: string
+  universityGroupTitle: string
 }
 
 export type CreateUniversityChatMutationVariables = Exact<{
@@ -33,7 +32,6 @@ export type CreateUniversityChatMutation = {
         createdAt: string
         type: Types.EChatType
         title: string
-        universityGroupName: string | null
         avatarUrl: string | null
         participants: Array<{
           id: number
@@ -53,8 +51,10 @@ export type CreateUniversityChatMutation = {
             isOnline: boolean
             lastOnlineAt: string | null
             avatarUrl: string
+            universityGroup: { id: number; title: string } | null
           }
         }>
+        universityGroup: { id: number; title: string } | null
       }
     | { __typename: "InvalidInputError"; message: string }
     | { __typename: "ObjectAlreadyExistsError"; message: string }

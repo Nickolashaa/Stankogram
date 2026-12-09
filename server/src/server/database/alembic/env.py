@@ -12,6 +12,8 @@ from server.database.models.attachments import Attachment  # noqa: F401
 from server.database.models.auth import CancelledToken, User  # noqa: F401
 from server.database.models.chats import Chat, ChatParticipant  # noqa: F401
 from server.database.models.messages import Message  # noqa: F401
+from server.database.models.queues import Queue, QueueMember  # noqa: F401
+from server.database.models.universities import UniversityGroup  # noqa: F401
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

@@ -6,6 +6,7 @@ from sqlalchemy.exc import IntegrityError
 from ...database.models.auth import User
 from ...database.models.chats import Chat, ChatParticipant
 from ...database.models.messages import Message
+from ...database.models.universities import UniversityGroup
 from ...enums.chats import ChatType
 from ..base import BasePagination, BaseService
 from ..exceptions import InvalidInput, ObjectAlreadyExists, ObjectNotFound
@@ -28,21 +29,21 @@ class ChatService(BaseService):
         if values.get("type") == ChatType.UNIVERSITY and values.get("title") is None:
             raise InvalidInput("University chat must have title")
 
-        has_group = values.get("university_group_name") is not None
+        has_group = values.get("university_group_id") is not None
         if (values.get("type") == ChatType.UNIVERSITY) != has_group:
-            raise InvalidInput(
-                "University group name must be set only for university chat"
-            )
+            raise InvalidInput("University group must be set only for university chat")
 
         stmt = insert(Chat).values(**values).returning(Chat)
 
         try:
             res = await self._execute(stmt)
         except IntegrityError as e:
-            if "uq_chats_university_group_name" in str(e.orig):
-                raise ObjectAlreadyExists(
-                    f"University group {values.get('university_group_name')} "
-                    "already exists"
+            if "uq_chats_university_group_id" in str(e.orig):
+                raise ObjectAlreadyExists("University group already has a chat")
+            if "fk_chats_university_group_id_university_groups" in str(e.orig):
+                raise ObjectNotFound(
+                    f"University group with id {values.get('university_group_id')} "
+                    "not found"
                 )
             raise
         instance = res.scalar_one()
@@ -78,32 +79,16 @@ class ChatService(BaseService):
 
         return ChatResponse.model_validate(instance)
 
-    async def set_university_group_name(
+    async def get_by_university_group_or_none(
         self,
-        id: int,
-        university_group_name: str,
-    ) -> ChatResponse:
-        chat = await self.get(id)
-        if chat.type != ChatType.UNIVERSITY:
-            raise InvalidInput("Only university chat has group name")
+        university_group_id: int,
+    ) -> ChatResponse | None:
+        stmt = select(Chat).where(Chat.university_group_id == university_group_id)
 
-        stmt = (
-            update(Chat)
-            .where(Chat.id == id)
-            .values(university_group_name=university_group_name)
-            .returning(Chat)
-        )
-
-        try:
-            res = await self._execute(stmt)
-        except IntegrityError as e:
-            if "uq_chats_university_group_name" in str(e.orig):
-                raise ObjectAlreadyExists(
-                    f"University group {university_group_name} already exists"
-                )
-            raise
-
-        instance = res.scalar_one()
+        res = await self._execute(stmt)
+        instance = res.scalar_one_or_none()
+        if instance is None:
+            return None
 
         return ChatResponse.model_validate(instance)
 
@@ -147,7 +132,11 @@ class ChatService(BaseService):
             stmt = stmt.where(
                 or_(
                     Chat.title.icontains(search_query),
-                    Chat.university_group_name.icontains(search_query),
+                    Chat.university_group_id.in_(
+                        select(UniversityGroup.id).where(
+                            UniversityGroup.title.icontains(search_query)
+                        )
+                    ),
                     Chat.id.in_(peers),
                 )
             )

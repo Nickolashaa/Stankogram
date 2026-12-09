@@ -15,6 +15,7 @@ from ....services.attachments.service import AttachmentService
 from ....services.auth import AuthService
 from ....services.auth.schemas import JWTPayload
 from ....services.chats import ChatService
+from ....services.chats.participants.schemas import ChatParticipantResponse
 from ....services.events.schemas import ChatParticipantEventSchema
 from ....services.exceptions import (
     InvalidInput,
@@ -22,6 +23,7 @@ from ....services.exceptions import (
     ObjectNotFound,
     TooManyRequests,
 )
+from ....services.queues.schemas import QueueResponse
 from ...context import AppInfo, AuthorizedAppInfo
 from ...permissions.auth import IsAdmin, IsAuthenticated
 from ...types.auth import (
@@ -39,6 +41,42 @@ from ...types.errors import (
     TooManyRequestsError,
     UnauthorizedError,
 )
+from ..queues.events import publish_queue_event
+
+
+async def _publish_university_group_change(
+    info: AuthorizedAppInfo,
+    user_id: int,
+    removed: ChatParticipantResponse | None,
+    added: ChatParticipantResponse | None,
+    queues: list[QueueResponse],
+) -> None:
+    services = info.context.services
+
+    if removed is not None:
+        peers = await services.chat_participant_service.get_list(
+            chat_id=removed.chat_id
+        )
+        await services.event_service.publish(
+            [user_id, *(peer.user_id for peer in peers)],
+            ChatParticipantEventSchema(
+                type=EventType.REMOVE_CHAT_PARTICIPANT,
+                participant=removed,
+            ),
+        )
+
+    if added is not None:
+        peers = await services.chat_participant_service.get_list(chat_id=added.chat_id)
+        await services.event_service.publish(
+            [peer.user_id for peer in peers],
+            ChatParticipantEventSchema(
+                type=EventType.ADD_CHAT_PARTICIPANT,
+                participant=added,
+            ),
+        )
+
+    for queue in queues:
+        await publish_queue_event(info, EventType.UPDATE_QUEUE, queue)
 
 
 @strawberry.type
@@ -161,16 +199,28 @@ class AuthMutation:
         self,
         info: AuthorizedAppInfo,
         input: UserIn,
-    ) -> CreatedUser | ObjectAlreadyExistsError:
+    ) -> CreatedUser | ObjectAlreadyExistsError | ObjectNotFoundError:
+        services = info.context.services
         try:
-            instance = await info.context.services.auth_service.create(
+            instance = await services.auth_service.create(
                 **input.to_create_service_params()
             )
+            _, added = await services.chat_participant_service.move_to_university_group(
+                user_id=instance.user.id,
+                old_university_group_id=None,
+                new_university_group_id=instance.user.university_group_id,
+            )
             await info.context.session.commit()
-            return CreatedUser.from_schema(instance)
         except ObjectAlreadyExists as e:
             await info.context.session.rollback()
             return ObjectAlreadyExistsError.from_service_exception(e)
+        except ObjectNotFound as e:
+            await info.context.session.rollback()
+            return ObjectNotFoundError.from_service_exception(e)
+
+        await _publish_university_group_change(info, instance.user.id, None, added, [])
+
+        return CreatedUser.from_schema(instance)
 
     @strawberry.mutation(permission_classes=[IsAuthenticated, IsAdmin])
     async def users_import(
@@ -194,18 +244,40 @@ class AuthMutation:
         id: int,
         input: UserIn,
     ) -> User | ObjectAlreadyExistsError | ObjectNotFoundError:
+        services = info.context.services
         try:
-            instance = await info.context.services.auth_service.update(
+            previous = await services.auth_service.get(id)
+            instance = await services.auth_service.update(
                 id=id, **input.to_update_service_params()
             )
+            (
+                removed,
+                added,
+            ) = await services.chat_participant_service.move_to_university_group(
+                user_id=id,
+                old_university_group_id=previous.university_group_id,
+                new_university_group_id=instance.university_group_id,
+            )
+            queues: list[QueueResponse] = []
+            if (
+                previous.university_group_id is not None
+                and previous.university_group_id != instance.university_group_id
+            ):
+                queues = await services.queue_service.remove_user(
+                    user_id=id,
+                    university_group_id=previous.university_group_id,
+                )
             await info.context.session.commit()
-            return User.from_schema(instance)
         except ObjectAlreadyExists as e:
             await info.context.session.rollback()
             return ObjectAlreadyExistsError.from_service_exception(e)
         except ObjectNotFound as e:
             await info.context.session.rollback()
             return ObjectNotFoundError.from_service_exception(e)
+
+        await _publish_university_group_change(info, id, removed, added, queues)
+
+        return User.from_schema(instance)
 
     @strawberry.mutation(permission_classes=[IsAuthenticated, IsAdmin])
     async def user_delete(
@@ -249,9 +321,13 @@ class AuthMutation:
             }
         )
 
+        queues = await services.queue_service.remove_user(user_id=id)
         await services.chat_participant_service.purge_user(id)
         await services.auth_service.delete(id)
         await info.context.session.commit()
+
+        for queue in queues:
+            await publish_queue_event(info, EventType.UPDATE_QUEUE, queue)
 
         await services.storage_service.delete(
             AttachmentService.object_keys(list(orphaned.values()))

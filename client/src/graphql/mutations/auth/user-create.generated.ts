@@ -19,6 +19,7 @@ export type UserIn = {
   patronymic?: string | null | undefined
   role: EUserRole
   surname: string
+  universityGroupId?: number | null | undefined
 }
 
 export type UserCreateMutationVariables = Exact<{
@@ -43,9 +44,11 @@ export type UserCreateMutation = {
           isOnline: boolean
           lastOnlineAt: string | null
           avatarUrl: string
+          universityGroup: { id: number; title: string } | null
         }
       }
     | { __typename: "ObjectAlreadyExistsError"; message: string }
+    | { __typename: "ObjectNotFoundError"; message: string }
 }
 
 export const UserCreateDocument = gql`
@@ -59,6 +62,9 @@ export const UserCreateDocument = gql`
         }
       }
       ... on ObjectAlreadyExistsError {
+        message
+      }
+      ... on ObjectNotFoundError {
         message
       }
     }

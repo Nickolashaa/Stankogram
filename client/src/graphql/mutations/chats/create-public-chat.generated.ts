@@ -38,7 +38,6 @@ export type CreatePublicChatMutation = {
         createdAt: string
         type: Types.EChatType
         title: string
-        universityGroupName: string | null
         avatarUrl: string | null
         participants: Array<{
           id: number
@@ -58,6 +57,7 @@ export type CreatePublicChatMutation = {
             isOnline: boolean
             lastOnlineAt: string | null
             avatarUrl: string
+            universityGroup: { id: number; title: string } | null
           }
         }>
         lastMessage: {
@@ -78,6 +78,7 @@ export type CreatePublicChatMutation = {
             isOnline: boolean
             lastOnlineAt: string | null
             avatarUrl: string
+            universityGroup: { id: number; title: string } | null
           }
           attachments: Array<{
             id: number
@@ -98,6 +99,7 @@ export type CreatePublicChatMutation = {
             user: { id: number; name: string; surname: string }
           } | null
         } | null
+        universityGroup: { id: number; title: string } | null
       }
     | { __typename: "InvalidInputError"; message: string }
     | { __typename: "ObjectAlreadyExistsError"; message: string }

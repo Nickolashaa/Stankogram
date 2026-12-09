@@ -12,6 +12,7 @@ from ....services.auth.schemas import (
 )
 from ...context import AppInfo
 from ..base import IBaseMeta, IBaseType, XlsxFile
+from ..universities import UniversityGroup
 from .enums import EUserRole
 
 
@@ -26,6 +27,15 @@ class User(IBaseType):
     is_admin: bool
     full_name: str
     last_online_at: datetime | None
+    university_group_id: strawberry.Private[int | None]
+
+    @strawberry.field
+    async def university_group(self, info: AppInfo) -> UniversityGroup | None:
+        if self.university_group_id is None:
+            return None
+        return await info.context.data_loaders.university_group_loader.load(
+            self.university_group_id
+        )
 
     @strawberry.field
     def avatar_url(self, info: AppInfo) -> str:
@@ -54,6 +64,7 @@ class User(IBaseType):
             created_at=instance.created_at,
             updated_at=instance.updated_at,
             last_online_at=instance.last_online_at,
+            university_group_id=instance.university_group_id,
         )
 
 

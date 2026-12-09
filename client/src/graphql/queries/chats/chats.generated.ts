@@ -39,7 +39,6 @@ export type ChatsQuery = {
       createdAt: string
       type: Types.EChatType
       title: string
-      universityGroupName: string | null
       avatarUrl: string | null
       participants: Array<{
         id: number
@@ -59,8 +58,10 @@ export type ChatsQuery = {
           isOnline: boolean
           lastOnlineAt: string | null
           avatarUrl: string
+          universityGroup: { id: number; title: string } | null
         }
       }>
+      universityGroup: { id: number; title: string } | null
     }>
   }
 }

@@ -1,0 +1,17 @@
+mutation DeleteQueue($queueId: Int!) {
+  deleteQueue(queueId: $queueId) {
+    __typename
+    ... on Queue {
+      ...QueueFields
+    }
+    ... on InvalidInputError {
+      message
+    }
+    ... on ObjectNotFoundError {
+      message
+    }
+    ... on ObjectAlreadyExistsError {
+      message
+    }
+  }
+}

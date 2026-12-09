@@ -12,6 +12,7 @@ from ...permissions.chats import IsChatParticipant
 from ..auth import IUser, User
 from ..base import IBaseMeta, IBaseType
 from ..messages import Message
+from ..universities import UniversityGroup
 from .enums import EChatType
 from .interfaces import IChat
 
@@ -39,8 +40,16 @@ class ChatParticipant(IBaseType, IUser, IChat):
 @strawberry.type
 class Chat(IBaseType):
     type: EChatType
-    university_group_name: str | None
+    university_group_id: strawberry.Private[int | None]
     public_title: strawberry.Private[str | None]
+
+    @strawberry.field
+    async def university_group(self, info: AppInfo) -> UniversityGroup | None:
+        if self.university_group_id is None:
+            return None
+        return await info.context.data_loaders.university_group_loader.load(
+            self.university_group_id
+        )
 
     async def _peer(self, info: AuthorizedAppInfo) -> User | None:
         loader = info.context.data_loaders.chat_participants_by_chat_id_loader
@@ -95,7 +104,7 @@ class Chat(IBaseType):
         return cls(
             id=instance.id,
             type=instance.type,
-            university_group_name=instance.university_group_name,
+            university_group_id=instance.university_group_id,
             public_title=instance.title,
             created_at=instance.created_at,
             updated_at=instance.updated_at,

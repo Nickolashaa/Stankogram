@@ -44,6 +44,7 @@ export type AddParticipantToChatMutation = {
           isOnline: boolean
           lastOnlineAt: string | null
           avatarUrl: string
+          universityGroup: { id: number; title: string } | null
         }
       }
     | { __typename: "InvalidInputError"; message: string }

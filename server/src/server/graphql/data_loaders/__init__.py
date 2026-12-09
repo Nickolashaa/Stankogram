@@ -4,6 +4,7 @@ from .auth import USER_LOADER
 from .chats import CHAT_LOADER, CHAT_PARTICIPANTS_BY_CHAT_ID_LOADER
 from .messages import LAST_MESSAGE_BY_CHAT_ID_LOADER, MESSAGE_LOADER
 from .presence import PRESENCE_LOADER
+from .universities import UNIVERSITY_GROUP_LOADER
 
 
 class DataLoaders(Schema):
@@ -14,3 +15,4 @@ class DataLoaders(Schema):
     last_message_by_chat_id_loader: LAST_MESSAGE_BY_CHAT_ID_LOADER
     message_loader: MESSAGE_LOADER
     presence_loader: PRESENCE_LOADER
+    university_group_loader: UNIVERSITY_GROUP_LOADER

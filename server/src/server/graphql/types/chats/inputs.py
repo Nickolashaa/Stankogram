@@ -66,15 +66,7 @@ class PublicChatIn:
 @strawberry.input
 class UniversityChatIn:
     title: str
-    university_group_name: str
-    participant_ids: list[int] | None
-
-    def to_service_params(self) -> ChatCreateParams:
-        return ChatCreateParams(
-            type=ChatType.UNIVERSITY,
-            title=self.title,
-            university_group_name=self.university_group_name,
-        )
+    university_group_title: str
 
 
 @strawberry.input

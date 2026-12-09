@@ -29,8 +29,8 @@ export type UpdateChatMutation = {
         createdAt: string
         type: Types.EChatType
         title: string
-        universityGroupName: string | null
         avatarUrl: string | null
+        universityGroup: { id: number; title: string } | null
       }
     | { __typename: "InvalidInputError"; message: string }
     | { __typename: "ObjectNotFoundError"; message: string }

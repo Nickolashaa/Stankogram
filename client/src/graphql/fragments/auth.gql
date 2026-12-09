@@ -11,4 +11,8 @@ fragment UserFields on User {
   isOnline
   lastOnlineAt
   avatarUrl
+  universityGroup {
+    id
+    title
+  }
 }
