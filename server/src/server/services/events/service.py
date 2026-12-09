@@ -4,12 +4,7 @@ from cryptography.fernet import Fernet
 from pydantic import TypeAdapter
 from redis.asyncio import Redis
 
-from .schemas import (
-    ChatParticipantEventSchema,
-    EventSchema,
-    MessageEventSchema,
-    QueueEventSchema,
-)
+from .schemas import AnyEventSchema, EventSchema
 
 _event_adapter: TypeAdapter[EventSchema] = TypeAdapter(EventSchema)
 
@@ -26,7 +21,7 @@ class EventService:
     async def publish(
         self,
         user_ids: Sequence[int],
-        event: MessageEventSchema | ChatParticipantEventSchema | QueueEventSchema,
+        event: AnyEventSchema,
     ) -> None:
         payload = self._fernet.encrypt(event.model_dump_json().encode())
 

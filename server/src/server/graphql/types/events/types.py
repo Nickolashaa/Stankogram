@@ -7,10 +7,12 @@ from ....services.events.schemas import (
     ChatParticipantEventSchema,
     MessageEventSchema,
     QueueEventSchema,
+    RollCallEventSchema,
 )
 from ..chats import ChatParticipant
 from ..messages import Message
 from ..queues import Queue
+from ..roll_calls import RollCall
 
 
 @strawberry.type
@@ -55,6 +57,11 @@ class DeleteQueue:
     queue: Queue
 
 
+@strawberry.type
+class UpdateRollCall:
+    roll_call: RollCall
+
+
 Event = Annotated[
     CreateMessage
     | UpdateMessage
@@ -63,14 +70,21 @@ Event = Annotated[
     | RemoveChatParticipant
     | CreateQueue
     | UpdateQueue
-    | DeleteQueue,
+    | DeleteQueue
+    | UpdateRollCall,
     strawberry.union("Event"),
 ]
 
 
 def event_from_schema(
-    instance: MessageEventSchema | ChatParticipantEventSchema | QueueEventSchema,
+    instance: MessageEventSchema
+    | ChatParticipantEventSchema
+    | QueueEventSchema
+    | RollCallEventSchema,
 ) -> Event:
+    if isinstance(instance, RollCallEventSchema):
+        return UpdateRollCall(roll_call=RollCall.from_schema(instance.roll_call))
+
     if isinstance(instance, QueueEventSchema):
         queue = Queue.from_schema(instance.queue)
 

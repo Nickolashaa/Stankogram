@@ -4,6 +4,7 @@ from collections.abc import Sequence
 import strawberry
 
 from ....config import settings
+from ....enums.chats import ChatType
 from ....enums.events import EventType
 from ....services.attachments.schemas import AttachmentResponse
 from ....services.attachments.service import AttachmentService
@@ -22,6 +23,25 @@ async def _participant_ids(info: AuthorizedAppInfo, chat_id: int) -> list[int]:
         chat_id=chat_id
     )
     return [participant.user_id for participant in participants]
+
+
+async def _ensure_can_create_roll_call(
+    info: AuthorizedAppInfo,
+    input: MessageIn,
+) -> None:
+    if input.text.strip() == "":
+        raise InvalidInput("Roll call message must have text")
+
+    chat = await info.context.services.chat_service.get(input.chat_id)
+    if chat.type == ChatType.PRIVATE:
+        raise InvalidInput("Private chat cannot have roll calls")
+
+    participant = await info.context.services.chat_participant_service.get_or_none(
+        chat_id=input.chat_id,
+        user_id=info.context.current_user.id,
+    )
+    if participant is None or not participant.is_admin:
+        raise InvalidInput("Only chat admin can create roll calls")
 
 
 async def _sync_mentions(
@@ -127,6 +147,9 @@ class MessageMutation:
             if input.text.strip() == "" and not attachments:
                 raise InvalidInput("Message cannot be empty")
 
+            if input.roll_call_deadline is not None:
+                await _ensure_can_create_roll_call(info, input)
+
             if input.reply_to_message_id is not None:
                 reply_to = await info.context.services.message_service.get_or_none(
                     input.reply_to_message_id
@@ -149,6 +172,11 @@ class MessageMutation:
                 message_id=instance.id,
                 sizes=sizes,
             )
+            if input.roll_call_deadline is not None:
+                await info.context.services.roll_call_service.create(
+                    message_id=instance.id,
+                    deadline=input.roll_call_deadline,
+                )
             participant_ids = await _participant_ids(info, instance.chat_id)
             await _sync_mentions(
                 info=info,

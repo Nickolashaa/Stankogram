@@ -1,3 +1,5 @@
+from datetime import datetime
+
 import strawberry
 
 from ....services.messages.types import MessageGetListFilters, MessageUpdateParams
@@ -18,6 +20,7 @@ class MessageIn:
     mentioned_user_ids: list[int]
     attachment_ids: list[int] = strawberry.field(default_factory=list)
     reply_to_message_id: int | None = None
+    roll_call_deadline: datetime | None = None
 
 
 @strawberry.input

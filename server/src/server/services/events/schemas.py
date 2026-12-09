@@ -7,6 +7,7 @@ from ..base import Schema
 from ..chats.participants.schemas import ChatParticipantResponse
 from ..messages.schemas import MessageResponse
 from ..queues.schemas import QueueResponse
+from ..roll_calls.schemas import RollCallResponse
 
 
 class MessageEventSchema(Schema):
@@ -38,7 +39,19 @@ class QueueEventSchema(Schema):
     queue: QueueResponse
 
 
+class RollCallEventSchema(Schema):
+    type: Literal[EventType.UPDATE_ROLL_CALL]
+    roll_call: RollCallResponse
+
+
+AnyEventSchema = (
+    MessageEventSchema
+    | ChatParticipantEventSchema
+    | QueueEventSchema
+    | RollCallEventSchema
+)
+
 EventSchema = Annotated[
-    MessageEventSchema | ChatParticipantEventSchema | QueueEventSchema,
+    AnyEventSchema,
     Field(discriminator="type"),
 ]
