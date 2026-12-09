@@ -6,6 +6,9 @@ query Messages($filters: MessageFiltersIn!, $pagination: BasePaginationIn) {
       user {
         ...UserFields
       }
+      rollCall {
+        ...RollCallFields
+      }
     }
   }
 }

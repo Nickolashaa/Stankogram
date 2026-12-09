@@ -1,0 +1,31 @@
+fragment RollCallFields on RollCall {
+  id
+  messageId
+  chatId
+  deadline
+  marks {
+    id
+    createdAt
+    user {
+      ...UserFields
+    }
+  }
+}
+
+mutation MarkRollCall($rollCallId: Int!) {
+  markRollCall(rollCallId: $rollCallId) {
+    __typename
+    ... on RollCall {
+      ...RollCallFields
+    }
+    ... on InvalidInputError {
+      message
+    }
+    ... on ObjectNotFoundError {
+      message
+    }
+    ... on ObjectAlreadyExistsError {
+      message
+    }
+  }
+}

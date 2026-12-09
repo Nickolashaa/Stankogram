@@ -1,0 +1,17 @@
+mutation UnmarkRollCall($rollCallId: Int!) {
+  unmarkRollCall(rollCallId: $rollCallId) {
+    __typename
+    ... on RollCall {
+      ...RollCallFields
+    }
+    ... on InvalidInputError {
+      message
+    }
+    ... on ObjectNotFoundError {
+      message
+    }
+    ... on ObjectAlreadyExistsError {
+      message
+    }
+  }
+}

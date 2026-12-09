@@ -114,6 +114,9 @@ onResult(({ data }) => {
     case "DeleteQueue":
       queueStore.handleDeleteQueue(event.queue)
       break
+    case "UpdateRollCall":
+      messageStore.handleUpdateRollCall(event.rollCall)
+      break
   }
 })
 </script>
