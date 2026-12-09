@@ -47,7 +47,7 @@ type Chat implements IBaseType {
   createdAt: DateTime!
   updatedAt: DateTime!
   type: EChatType!
-  universityGroupName: String
+  universityGroup: UniversityGroup
   title: String!
   avatarUrl: String
   participants: [ChatParticipant!]!
@@ -101,18 +101,26 @@ type CreateMessage {
   message: Message!
 }
 
+type CreateQueue {
+  queue: Queue!
+}
+
 type CreatedUser {
   user: User!
   password: String!
 }
 
-union CreatedUserObjectAlreadyExistsError = CreatedUser | ObjectAlreadyExistsError
+union CreatedUserObjectAlreadyExistsErrorObjectNotFoundError = CreatedUser | ObjectAlreadyExistsError | ObjectNotFoundError
 
 """Date with time (isoformat)"""
 scalar DateTime
 
 type DeleteMessage {
   message: Message!
+}
+
+type DeleteQueue {
+  queue: Queue!
 }
 
 enum EAttachmentKind {
@@ -132,7 +140,7 @@ enum EUserRole {
   TEACHER
 }
 
-union Event = CreateMessage | UpdateMessage | DeleteMessage | AddChatParticipant | RemoveChatParticipant
+union Event = CreateMessage | UpdateMessage | DeleteMessage | AddChatParticipant | RemoveChatParticipant | CreateQueue | UpdateQueue | DeleteQueue
 
 interface IAppError {
   message: String!
@@ -215,7 +223,7 @@ type Mutation {
   login(input: UserCredentialsIn!): JWTsObjectNotFoundErrorTooManyRequestsError!
   refresh: JWTsUnauthorizedErrorObjectNotFoundError!
   logout: Void
-  userCreate(input: UserIn!): CreatedUserObjectAlreadyExistsError!
+  userCreate(input: UserIn!): CreatedUserObjectAlreadyExistsErrorObjectNotFoundError!
   usersImport(file: Upload!): UsersImportReportInvalidInputError!
   userUpdate(id: Int!, input: UserIn!): UserObjectAlreadyExistsErrorObjectNotFoundError!
   userDelete(id: Int!): Void
@@ -227,7 +235,6 @@ type Mutation {
   createPublicChat(input: PublicChatIn!): ChatInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError!
   createUniversityChat(input: UniversityChatIn!): ChatInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError!
   updateChat(chatId: Int!, input: ChatUpdateIn!): ChatInvalidInputErrorObjectNotFoundError!
-  setChatUniversityGroupName(chatId: Int!, universityGroupName: String!): ChatInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError!
   chatAvatarUpdate(chatId: Int!, file: Upload!): ChatInvalidInputErrorObjectNotFoundError!
   chatAvatarDelete(chatId: Int!): ChatInvalidInputErrorObjectNotFoundError!
   addParticipantToChat(input: ChatParticipantIn!): ChatParticipantObjectNotFoundErrorObjectAlreadyExistsErrorInvalidInputError!
@@ -239,6 +246,13 @@ type Mutation {
   updateMessage(messageId: Int!, input: MessageUpdateIn!): MessageObjectNotFoundError!
   deleteMessage(messageId: Int!): MessageObjectNotFoundError!
   hideNotification(id: Int!): ObjectNotFoundError
+  createQueue(universityGroupId: Int!, title: String!): QueueInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError!
+  updateQueue(queueId: Int!, title: String!): QueueInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError!
+  deleteQueue(queueId: Int!): QueueInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError!
+  moveQueueMember(queueId: Int!, userId: Int!, position: Int!): QueueInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError!
+  joinQueue(queueId: Int!): QueueInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError!
+  leaveQueue(queueId: Int!): QueueInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError!
+  updateUniversityGroup(id: Int!, title: String!): UniversityGroupObjectNotFoundErrorObjectAlreadyExistsError!
 }
 
 type Notification implements IBaseType & IMessage {
@@ -282,7 +296,28 @@ type Query {
   messages(filters: MessageFiltersIn!, pagination: BasePaginationIn = null): MessagesMeta!
   messagePosition(messageId: Int!): Int!
   meNotifications(pagination: BasePaginationIn = null): NotificationsMeta!
+  queues(universityGroupId: Int!): [Queue!]!
+  universityGroups: [UniversityGroup!]!
   health: Int!
+}
+
+type Queue implements IBaseType {
+  id: Int!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  universityGroupId: Int!
+  title: String!
+  members: [QueueMember!]!
+}
+
+union QueueInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError = Queue | InvalidInputError | ObjectNotFoundError | ObjectAlreadyExistsError
+
+type QueueMember implements IBaseType & IUser {
+  id: Int!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  user: User!
+  position: Int!
 }
 
 type RemoveChatParticipant {
@@ -304,12 +339,24 @@ type UnauthorizedError implements IAppError {
 
 input UniversityChatIn {
   title: String!
-  universityGroupName: String!
-  participantIds: [Int!]
+  universityGroupTitle: String!
 }
+
+type UniversityGroup implements IBaseType {
+  id: Int!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  title: String!
+}
+
+union UniversityGroupObjectNotFoundErrorObjectAlreadyExistsError = UniversityGroup | ObjectNotFoundError | ObjectAlreadyExistsError
 
 type UpdateMessage {
   message: Message!
+}
+
+type UpdateQueue {
+  queue: Queue!
 }
 
 """Represents a file upload."""
@@ -327,6 +374,7 @@ type User implements IBaseType {
   isAdmin: Boolean!
   fullName: String!
   lastOnlineAt: DateTime
+  universityGroup: UniversityGroup
   avatarUrl: String!
   isOnline: Boolean!
 }
@@ -349,6 +397,7 @@ input UserIn {
   email: String!
   role: EUserRole!
   isAdmin: Boolean!
+  universityGroupId: Int
 }
 
 union UserInvalidInputError = User | InvalidInputError
