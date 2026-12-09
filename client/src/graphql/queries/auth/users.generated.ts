@@ -44,6 +44,7 @@ export type UsersQuery = {
       isOnline: boolean
       lastOnlineAt: string | null
       avatarUrl: string
+      universityGroup: { id: number; title: string } | null
     }>
   }
 }

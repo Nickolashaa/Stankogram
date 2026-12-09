@@ -44,6 +44,7 @@ export type UpdateChatParticipantPermissionsMutation = {
           isOnline: boolean
           lastOnlineAt: string | null
           avatarUrl: string
+          universityGroup: { id: number; title: string } | null
         }
       }
     | { __typename: "ObjectNotFoundError"; message: string }

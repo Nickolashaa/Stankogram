@@ -53,6 +53,7 @@ export type MessagesQuery = {
         isOnline: boolean
         lastOnlineAt: string | null
         avatarUrl: string
+        universityGroup: { id: number; title: string } | null
       }
       attachments: Array<{
         id: number

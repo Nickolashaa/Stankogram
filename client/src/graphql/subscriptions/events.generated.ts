@@ -11,6 +11,7 @@ import {
   MessageFieldsFragmentDoc,
 } from "../fragments/messages.generated"
 import { UserFieldsFragmentDoc } from "../fragments/auth.generated"
+import { QueueFieldsFragmentDoc } from "../queries/queues/queues.generated"
 import * as VueApolloComposable from "@vue/apollo-composable"
 import * as VueCompositionApi from "vue"
 export type ReactiveFunction<TParam> = () => TParam
@@ -43,6 +44,7 @@ export type EventsSubscription = {
             isOnline: boolean
             lastOnlineAt: string | null
             avatarUrl: string
+            universityGroup: { id: number; title: string } | null
           }
         }
       }
@@ -66,6 +68,7 @@ export type EventsSubscription = {
             isOnline: boolean
             lastOnlineAt: string | null
             avatarUrl: string
+            universityGroup: { id: number; title: string } | null
           }
           chat: { id: number }
           attachments: Array<{
@@ -88,7 +91,35 @@ export type EventsSubscription = {
           } | null
         }
       }
+    | {
+        __typename: "CreateQueue"
+        queue: {
+          id: number
+          universityGroupId: number
+          title: string
+          members: Array<{
+            id: number
+            position: number
+            user: {
+              id: number
+              createdAt: string
+              updatedAt: string
+              name: string
+              surname: string
+              patronymic: string | null
+              email: string
+              role: Types.EUserRole
+              isAdmin: boolean
+              isOnline: boolean
+              lastOnlineAt: string | null
+              avatarUrl: string
+              universityGroup: { id: number; title: string } | null
+            }
+          }>
+        }
+      }
     | { __typename: "DeleteMessage"; message: { id: number; chat: { id: number } } }
+    | { __typename: "DeleteQueue"; queue: { id: number; universityGroupId: number } }
     | {
         __typename: "RemoveChatParticipant"
         chatId: number
@@ -114,6 +145,7 @@ export type EventsSubscription = {
             isOnline: boolean
             lastOnlineAt: string | null
             avatarUrl: string
+            universityGroup: { id: number; title: string } | null
           }
           chat: { id: number }
           attachments: Array<{
@@ -134,6 +166,33 @@ export type EventsSubscription = {
             text: string
             user: { id: number; name: string; surname: string }
           } | null
+        }
+      }
+    | {
+        __typename: "UpdateQueue"
+        queue: {
+          id: number
+          universityGroupId: number
+          title: string
+          members: Array<{
+            id: number
+            position: number
+            user: {
+              id: number
+              createdAt: string
+              updatedAt: string
+              name: string
+              surname: string
+              patronymic: string | null
+              email: string
+              role: Types.EUserRole
+              isAdmin: boolean
+              isOnline: boolean
+              lastOnlineAt: string | null
+              avatarUrl: string
+              universityGroup: { id: number; title: string } | null
+            }
+          }>
         }
       }
 }
@@ -193,10 +252,27 @@ export const EventsDocument = gql`
           }
         }
       }
+      ... on CreateQueue {
+        queue {
+          ...QueueFields
+        }
+      }
+      ... on UpdateQueue {
+        queue {
+          ...QueueFields
+        }
+      }
+      ... on DeleteQueue {
+        queue {
+          id
+          universityGroupId
+        }
+      }
     }
   }
   ${MessageFieldsFragmentDoc}
   ${UserFieldsFragmentDoc}
+  ${QueueFieldsFragmentDoc}
 `
 
 /**

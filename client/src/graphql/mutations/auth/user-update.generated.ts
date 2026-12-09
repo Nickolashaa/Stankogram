@@ -19,6 +19,7 @@ export type UserIn = {
   patronymic?: string | null | undefined
   role: EUserRole
   surname: string
+  universityGroupId?: number | null | undefined
 }
 
 export type UserUpdateMutationVariables = Exact<{
@@ -44,6 +45,7 @@ export type UserUpdateMutation = {
         isOnline: boolean
         lastOnlineAt: string | null
         avatarUrl: string
+        universityGroup: { id: number; title: string } | null
       }
 }
 

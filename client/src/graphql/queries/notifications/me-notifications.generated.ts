@@ -54,14 +54,15 @@ export type MeNotificationsQuery = {
           isOnline: boolean
           lastOnlineAt: string | null
           avatarUrl: string
+          universityGroup: { id: number; title: string } | null
         }
         chat: {
           id: number
           createdAt: string
           type: Types.EChatType
           title: string
-          universityGroupName: string | null
           avatarUrl: string | null
+          universityGroup: { id: number; title: string } | null
         }
         attachments: Array<{
           id: number

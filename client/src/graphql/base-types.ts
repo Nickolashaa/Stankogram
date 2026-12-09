@@ -72,7 +72,7 @@ export type Chat = IBaseType & {
   participants: Array<ChatParticipant>
   title: Scalars["String"]["output"]
   type: EChatType
-  universityGroupName?: Maybe<Scalars["String"]["output"]>
+  universityGroup?: Maybe<UniversityGroup>
   updatedAt: Scalars["DateTime"]["output"]
 }
 
@@ -131,17 +131,28 @@ export type CreateMessage = {
   message: Message
 }
 
+export type CreateQueue = {
+  __typename?: "CreateQueue"
+  queue: Queue
+}
+
 export type CreatedUser = {
   __typename?: "CreatedUser"
   password: Scalars["String"]["output"]
   user: User
 }
 
-export type CreatedUserObjectAlreadyExistsError = CreatedUser | ObjectAlreadyExistsError
+export type CreatedUserObjectAlreadyExistsErrorObjectNotFoundError =
+  CreatedUser | ObjectAlreadyExistsError | ObjectNotFoundError
 
 export type DeleteMessage = {
   __typename?: "DeleteMessage"
   message: Message
+}
+
+export type DeleteQueue = {
+  __typename?: "DeleteQueue"
+  queue: Queue
 }
 
 export enum EAttachmentKind {
@@ -162,7 +173,14 @@ export enum EUserRole {
 }
 
 export type Event =
-  AddChatParticipant | CreateMessage | DeleteMessage | RemoveChatParticipant | UpdateMessage
+  | AddChatParticipant
+  | CreateMessage
+  | CreateQueue
+  | DeleteMessage
+  | DeleteQueue
+  | RemoveChatParticipant
+  | UpdateMessage
+  | UpdateQueue
 
 export type IAppError = {
   message: Scalars["String"]["output"]
@@ -258,22 +276,28 @@ export type Mutation = {
   createMessage: MessageInvalidInputErrorObjectNotFoundError
   createPrivateChat: ChatInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError
   createPublicChat: ChatInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError
+  createQueue: QueueInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError
   createUniversityChat: ChatInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError
   deleteMessage: MessageObjectNotFoundError
+  deleteQueue: QueueInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError
   hideNotification?: Maybe<ObjectNotFoundError>
+  joinQueue: QueueInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError
   leaveChat: ChatInvalidInputErrorObjectNotFoundError
+  leaveQueue: QueueInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError
   login: JwTsObjectNotFoundErrorTooManyRequestsError
   logout?: Maybe<Scalars["Void"]["output"]>
   markChatRead: ChatParticipantObjectNotFoundError
+  moveQueueMember: QueueInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError
   refresh: JwTsUnauthorizedErrorObjectNotFoundError
   removeParticipantFromChat?: Maybe<Scalars["Void"]["output"]>
-  setChatUniversityGroupName: ChatInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError
   updateChat: ChatInvalidInputErrorObjectNotFoundError
   updateChatParticipantPermissions: ChatParticipantObjectNotFoundError
   updateMessage: MessageObjectNotFoundError
+  updateQueue: QueueInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError
+  updateUniversityGroup: UniversityGroupObjectNotFoundErrorObjectAlreadyExistsError
   userAvatarDelete: User
   userAvatarUpdate: UserInvalidInputError
-  userCreate: CreatedUserObjectAlreadyExistsError
+  userCreate: CreatedUserObjectAlreadyExistsErrorObjectNotFoundError
   userDelete?: Maybe<Scalars["Void"]["output"]>
   userResetPasswordConfirm?: Maybe<ObjectNotFoundErrorTooManyRequestsError>
   userResetPasswordRequest?: Maybe<TooManyRequestsError>
@@ -310,6 +334,11 @@ export type MutationCreatePublicChatArgs = {
   input: PublicChatIn
 }
 
+export type MutationCreateQueueArgs = {
+  title: Scalars["String"]["input"]
+  universityGroupId: Scalars["Int"]["input"]
+}
+
 export type MutationCreateUniversityChatArgs = {
   input: UniversityChatIn
 }
@@ -318,12 +347,24 @@ export type MutationDeleteMessageArgs = {
   messageId: Scalars["Int"]["input"]
 }
 
+export type MutationDeleteQueueArgs = {
+  queueId: Scalars["Int"]["input"]
+}
+
 export type MutationHideNotificationArgs = {
   id: Scalars["Int"]["input"]
 }
 
+export type MutationJoinQueueArgs = {
+  queueId: Scalars["Int"]["input"]
+}
+
 export type MutationLeaveChatArgs = {
   chatId: Scalars["Int"]["input"]
+}
+
+export type MutationLeaveQueueArgs = {
+  queueId: Scalars["Int"]["input"]
 }
 
 export type MutationLoginArgs = {
@@ -334,14 +375,15 @@ export type MutationMarkChatReadArgs = {
   chatId: Scalars["Int"]["input"]
 }
 
-export type MutationRemoveParticipantFromChatArgs = {
-  chatId: Scalars["Int"]["input"]
+export type MutationMoveQueueMemberArgs = {
+  position: Scalars["Int"]["input"]
+  queueId: Scalars["Int"]["input"]
   userId: Scalars["Int"]["input"]
 }
 
-export type MutationSetChatUniversityGroupNameArgs = {
+export type MutationRemoveParticipantFromChatArgs = {
   chatId: Scalars["Int"]["input"]
-  universityGroupName: Scalars["String"]["input"]
+  userId: Scalars["Int"]["input"]
 }
 
 export type MutationUpdateChatArgs = {
@@ -356,6 +398,16 @@ export type MutationUpdateChatParticipantPermissionsArgs = {
 export type MutationUpdateMessageArgs = {
   input: MessageUpdateIn
   messageId: Scalars["Int"]["input"]
+}
+
+export type MutationUpdateQueueArgs = {
+  queueId: Scalars["Int"]["input"]
+  title: Scalars["String"]["input"]
+}
+
+export type MutationUpdateUniversityGroupArgs = {
+  id: Scalars["Int"]["input"]
+  title: Scalars["String"]["input"]
 }
 
 export type MutationUserAvatarUpdateArgs = {
@@ -434,6 +486,8 @@ export type Query = {
   meNotifications: NotificationsMeta
   messagePosition: Scalars["Int"]["output"]
   messages: MessagesMeta
+  queues: Array<Queue>
+  universityGroups: Array<UniversityGroup>
   users: UsersMeta
   usersImportTemplate: XlsxFile
 }
@@ -461,10 +515,37 @@ export type QueryMessagesArgs = {
   pagination?: InputMaybe<BasePaginationIn>
 }
 
+export type QueryQueuesArgs = {
+  universityGroupId: Scalars["Int"]["input"]
+}
+
 export type QueryUsersArgs = {
   filters?: InputMaybe<UserFiltersIn>
   pagination?: InputMaybe<BasePaginationIn>
 }
+
+export type Queue = IBaseType & {
+  __typename?: "Queue"
+  createdAt: Scalars["DateTime"]["output"]
+  id: Scalars["Int"]["output"]
+  members: Array<QueueMember>
+  title: Scalars["String"]["output"]
+  universityGroupId: Scalars["Int"]["output"]
+  updatedAt: Scalars["DateTime"]["output"]
+}
+
+export type QueueInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError =
+  InvalidInputError | ObjectAlreadyExistsError | ObjectNotFoundError | Queue
+
+export type QueueMember = IBaseType &
+  IUser & {
+    __typename?: "QueueMember"
+    createdAt: Scalars["DateTime"]["output"]
+    id: Scalars["Int"]["output"]
+    position: Scalars["Int"]["output"]
+    updatedAt: Scalars["DateTime"]["output"]
+    user: User
+  }
 
 export type RemoveChatParticipant = {
   __typename?: "RemoveChatParticipant"
@@ -488,14 +569,29 @@ export type UnauthorizedError = IAppError & {
 }
 
 export type UniversityChatIn = {
-  participantIds?: InputMaybe<Array<Scalars["Int"]["input"]>>
   title: Scalars["String"]["input"]
-  universityGroupName: Scalars["String"]["input"]
+  universityGroupTitle: Scalars["String"]["input"]
 }
+
+export type UniversityGroup = IBaseType & {
+  __typename?: "UniversityGroup"
+  createdAt: Scalars["DateTime"]["output"]
+  id: Scalars["Int"]["output"]
+  title: Scalars["String"]["output"]
+  updatedAt: Scalars["DateTime"]["output"]
+}
+
+export type UniversityGroupObjectNotFoundErrorObjectAlreadyExistsError =
+  ObjectAlreadyExistsError | ObjectNotFoundError | UniversityGroup
 
 export type UpdateMessage = {
   __typename?: "UpdateMessage"
   message: Message
+}
+
+export type UpdateQueue = {
+  __typename?: "UpdateQueue"
+  queue: Queue
 }
 
 export type User = IBaseType & {
@@ -512,6 +608,7 @@ export type User = IBaseType & {
   patronymic?: Maybe<Scalars["String"]["output"]>
   role: EUserRole
   surname: Scalars["String"]["output"]
+  universityGroup?: Maybe<UniversityGroup>
   updatedAt: Scalars["DateTime"]["output"]
 }
 
@@ -533,6 +630,7 @@ export type UserIn = {
   patronymic?: InputMaybe<Scalars["String"]["input"]>
   role: EUserRole
   surname: Scalars["String"]["input"]
+  universityGroupId?: InputMaybe<Scalars["Int"]["input"]>
 }
 
 export type UserInvalidInputError = InvalidInputError | User

@@ -31,6 +31,7 @@ export type MeQuery = {
         isOnline: boolean
         lastOnlineAt: string | null
         avatarUrl: string
+        universityGroup: { id: number; title: string } | null
       }
 }
 

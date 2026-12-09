@@ -19,6 +19,7 @@ export type UserFieldsFragment = {
   isOnline: boolean
   lastOnlineAt: string | null
   avatarUrl: string
+  universityGroup: { id: number; title: string } | null
 }
 
 export const UserFieldsFragmentDoc = gql`
@@ -35,5 +36,9 @@ export const UserFieldsFragmentDoc = gql`
     isOnline
     lastOnlineAt
     avatarUrl
+    universityGroup {
+      id
+      title
+    }
   }
 `
