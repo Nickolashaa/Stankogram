@@ -5,6 +5,7 @@ import { useTitle } from "@vueuse/core"
 import { useAuthStore } from "@/stores/auth"
 import { useChatStore } from "@/stores/chats"
 import { useMessageStore } from "@/stores/messages"
+import { useQueueStore } from "@/stores/queues"
 import {
   useEventsSubscription,
   type EventsSubscription,
@@ -29,6 +30,7 @@ const isChatsRoute = computed(() => route.path.startsWith("/chats"))
 const authStore = useAuthStore()
 const chatStore = useChatStore()
 const messageStore = useMessageStore()
+const queueStore = useQueueStore()
 
 onMounted(() => {
   if (chatStore.chats.length === 0) {
@@ -104,6 +106,13 @@ onResult(({ data }) => {
       break
     case "RemoveChatParticipant":
       handleRemoveParticipant(event.chatId, event.participant.user.id)
+      break
+    case "CreateQueue":
+    case "UpdateQueue":
+      queueStore.handleUpsertQueue(event.queue)
+      break
+    case "DeleteQueue":
+      queueStore.handleDeleteQueue(event.queue)
       break
   }
 })

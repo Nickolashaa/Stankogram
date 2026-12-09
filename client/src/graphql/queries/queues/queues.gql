@@ -1,0 +1,18 @@
+fragment QueueFields on Queue {
+  id
+  universityGroupId
+  title
+  members {
+    id
+    position
+    user {
+      ...UserFields
+    }
+  }
+}
+
+query Queues($universityGroupId: Int!) {
+  queues(universityGroupId: $universityGroupId) {
+    ...QueueFields
+  }
+}

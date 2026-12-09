@@ -60,9 +60,7 @@ watch(searchQuery, async (value) => {
 })
 
 const searchResults = computed(() =>
-  users.value.filter(
-    (user) => (props.university || user.id !== currentUser.value?.id) && !isSelected(user),
-  ),
+  users.value.filter((user) => user.id !== currentUser.value?.id && !isSelected(user)),
 )
 
 const canSubmit = computed(
@@ -100,7 +98,6 @@ async function handleSubmit() {
       const chatId = await chatStore.createUniversityChat(
         title.value.trim() || trimmedGroupName,
         trimmedGroupName,
-        participantIds,
       )
       notify.success("Учебная группа создана")
       emit("created", chatId)
@@ -153,10 +150,13 @@ async function handleSubmit() {
         </template>
         <Input v-else v-model="title" placeholder="Название группы" />
 
-        <div class="flex min-h-0 flex-1 flex-col gap-3">
+        <span v-if="university" class="text-sm text-second">
+          Студенты попадают в чат группы автоматически, когда группа указана в их профиле
+        </span>
+
+        <div v-else class="flex min-h-0 flex-1 flex-col gap-3">
           <span class="text-xs font-semibold tracking-wider text-second uppercase">
-            {{ university ? "Студенты" : "Участники"
-            }}{{ selectedUsers.length > 0 ? ` (${selectedUsers.length})` : "" }}
+            Участники{{ selectedUsers.length > 0 ? ` (${selectedUsers.length})` : "" }}
           </span>
 
           <div v-if="selectedUsers.length > 0" class="flex flex-wrap gap-2">

@@ -7,7 +7,7 @@ import { useAuthStore } from "@/stores/auth"
 import { CreatePrivateChatDocument } from "@/graphql/mutations/chats/create-private-chat.generated"
 import { CreatePublicChatDocument } from "@/graphql/mutations/chats/create-public-chat.generated"
 import { CreateUniversityChatDocument } from "@/graphql/mutations/chats/create-university-chat.generated"
-import { SetChatUniversityGroupNameDocument } from "@/graphql/mutations/chats/set-chat-university-group-name.generated"
+import { UpdateUniversityGroupDocument } from "@/graphql/mutations/universities/update-university-group.generated"
 import { UpdateChatDocument } from "@/graphql/mutations/chats/update-chat.generated"
 import { AddParticipantToChatDocument } from "@/graphql/mutations/chats/add-participant-to-chat.generated"
 import { RemoveParticipantFromChatDocument } from "@/graphql/mutations/chats/remove-participant-from-chat.generated"
@@ -57,11 +57,8 @@ export function hasUnreadMessages(chat: ChatSummary, currentUserId: number): boo
 
 export function universityChatErrorText(error: unknown): string | null {
   const message = error instanceof Error ? error.message : ""
-  if (message.startsWith("University group")) {
+  if (message.startsWith("University group") && message.endsWith("already exists")) {
     return "Группа с таким названием уже существует"
-  }
-  if (message === "User is already in a university group") {
-    return "Студент уже состоит в другой учебной группе"
   }
   return null
 }
@@ -245,12 +242,11 @@ export const useChatStore = defineStore("chats", () => {
 
   async function createUniversityChat(
     title: string,
-    universityGroupName: string,
-    participantIds: number[],
+    universityGroupTitle: string,
   ): Promise<number> {
     const { data } = await apolloClient.mutate({
       mutation: CreateUniversityChatDocument,
-      variables: { input: { title, universityGroupName, participantIds } },
+      variables: { input: { title, universityGroupTitle } },
     })
 
     const result = data?.createUniversityChat
@@ -264,19 +260,26 @@ export const useChatStore = defineStore("chats", () => {
     throw new Error(result?.message ?? "Failed to create university chat")
   }
 
-  async function setUniversityGroupName(chatId: number, universityGroupName: string) {
+  async function updateUniversityGroup(universityGroupId: number, title: string) {
     const { data } = await apolloClient.mutate({
-      mutation: SetChatUniversityGroupNameDocument,
-      variables: { chatId, universityGroupName },
+      mutation: UpdateUniversityGroupDocument,
+      variables: { id: universityGroupId, title },
     })
 
-    const result = data?.setChatUniversityGroupName
+    const result = data?.updateUniversityGroup
 
-    if (result?.__typename !== "Chat") {
-      throw new Error(result?.message ?? "Failed to update university group name")
+    if (result?.__typename !== "UniversityGroup") {
+      throw new Error(result?.message ?? "Failed to update university group")
     }
 
-    patchChat(chatId, { universityGroupName: result.universityGroupName })
+    const universityGroup = { id: result.id, title: result.title }
+    for (const list of [chats, adminChats]) {
+      for (const chat of list.value) {
+        if (chat.universityGroup?.id === universityGroupId) {
+          patchChatIn(list, chat.id, { universityGroup })
+        }
+      }
+    }
   }
 
   async function updateChatTitle(chatId: number, title: string) {
@@ -505,7 +508,7 @@ export const useChatStore = defineStore("chats", () => {
     removeParticipant,
     leaveChat,
     createUniversityChat,
-    setUniversityGroupName,
+    updateUniversityGroup,
     setParticipantPermissions,
     markChatRead,
     handleAddParticipant,

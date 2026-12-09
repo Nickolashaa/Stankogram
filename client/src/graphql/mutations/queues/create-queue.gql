@@ -1,0 +1,17 @@
+mutation CreateQueue($universityGroupId: Int!, $title: String!) {
+  createQueue(universityGroupId: $universityGroupId, title: $title) {
+    __typename
+    ... on Queue {
+      ...QueueFields
+    }
+    ... on InvalidInputError {
+      message
+    }
+    ... on ObjectNotFoundError {
+      message
+    }
+    ... on ObjectAlreadyExistsError {
+      message
+    }
+  }
+}

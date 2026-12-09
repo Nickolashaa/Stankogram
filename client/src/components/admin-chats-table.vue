@@ -85,7 +85,7 @@ function adminNames(chat: ChatSummary) {
         >
           <td class="px-5 py-3 text-second">{{ chat.id }}</td>
           <td v-if="isUniversity" class="px-5 py-3 font-medium text-main">
-            {{ chat.universityGroupName }}
+            {{ chat.universityGroup?.title }}
           </td>
           <td class="px-5 py-3 text-main">{{ chat.title }}</td>
           <td class="px-5 py-3 text-main">{{ chat.participants.length }}</td>
@@ -108,7 +108,7 @@ function adminNames(chat: ChatSummary) {
       @close="closeContextMenu"
     >
       <span class="truncate px-3 pt-1.5 pb-2 text-xs font-semibold text-second">
-        {{ contextMenu.chat.universityGroupName ?? contextMenu.chat.title }}
+        {{ contextMenu.chat.universityGroup?.title ?? contextMenu.chat.title }}
       </span>
 
       <button
@@ -120,11 +120,12 @@ function adminNames(chat: ChatSummary) {
       </button>
 
       <button
+        v-if="!isUniversity"
         type="button"
         class="press cursor-pointer rounded-input px-3 py-2 text-left text-sm text-main hover:bg-main/6"
         @click="runAction('addParticipants')"
       >
-        {{ isUniversity ? "Добавить студентов" : "Добавить участников" }}
+        Добавить участников
       </button>
 
       <button

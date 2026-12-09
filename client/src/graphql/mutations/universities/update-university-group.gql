@@ -1,0 +1,15 @@
+mutation UpdateUniversityGroup($id: Int!, $title: String!) {
+  updateUniversityGroup(id: $id, title: $title) {
+    __typename
+    ... on UniversityGroup {
+      id
+      title
+    }
+    ... on ObjectNotFoundError {
+      message
+    }
+    ... on ObjectAlreadyExistsError {
+      message
+    }
+  }
+}

@@ -11,12 +11,17 @@ import {
   type UsersImportMutation,
 } from "@/graphql/mutations/auth/users-import.generated"
 import { UsersImportTemplateDocument } from "@/graphql/queries/auth/users-import-template.generated"
+import {
+  UniversityGroupsDocument,
+  type UniversityGroupsQuery,
+} from "@/graphql/queries/universities/university-groups.generated"
 import type { UserFieldsFragment } from "@/graphql/fragments/auth.generated"
 import type { UserFiltersIn, UserIn } from "@/graphql/base-types"
 
 export const useUserStore = defineStore("users", () => {
   const users = ref<UserFieldsFragment[]>([])
   const totalCount = ref(0)
+  const universityGroups = ref<UniversityGroupsQuery["universityGroups"]>([])
 
   async function fetchUsers(
     filters: UserFiltersIn,
@@ -58,6 +63,15 @@ export const useUserStore = defineStore("users", () => {
     }
   }
 
+  async function fetchUniversityGroups() {
+    const { data } = await apolloClient.query({
+      query: UniversityGroupsDocument,
+      fetchPolicy: "network-only",
+    })
+
+    universityGroups.value = data.universityGroups
+  }
+
   async function fetchImportTemplate() {
     const { data } = await apolloClient.query({
       query: UsersImportTemplateDocument,
@@ -87,7 +101,9 @@ export const useUserStore = defineStore("users", () => {
   return {
     users,
     totalCount,
+    universityGroups,
     fetchUsers,
+    fetchUniversityGroups,
     createUser,
     updateUser,
     deleteUser,

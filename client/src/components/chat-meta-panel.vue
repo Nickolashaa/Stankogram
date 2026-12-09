@@ -16,6 +16,7 @@ import Avatar from "@/components/avatar.vue"
 import AvatarPicker from "@/components/avatar-picker.vue"
 import AddParticipantsDialog from "@/components/add-participants-dialog.vue"
 import ContextMenu from "@/components/context-menu.vue"
+import UniversityQueues from "@/components/university-queues.vue"
 
 const props = withDefaults(
   defineProps<{
@@ -70,12 +71,14 @@ const canManageParticipants = computed(
   () => isCurrentUserAdmin.value && (props.manage || !isUniversity.value),
 )
 
+const canChangeParticipants = computed(() => isCurrentUserAdmin.value && !isUniversity.value)
+
 const editingGroupName = ref(false)
 const groupNameDraft = ref("")
 const savingGroupName = ref(false)
 
 function startEditGroupName() {
-  groupNameDraft.value = props.chat.universityGroupName ?? ""
+  groupNameDraft.value = props.chat.universityGroup?.title ?? ""
   editingGroupName.value = true
 }
 
@@ -84,15 +87,16 @@ function cancelEditGroupName() {
 }
 
 async function saveGroupName() {
+  const universityGroup = props.chat.universityGroup
   const value = groupNameDraft.value.trim()
-  if (value === "" || value === props.chat.universityGroupName) {
+  if (!universityGroup || value === "" || value === universityGroup.title) {
     editingGroupName.value = false
     return
   }
 
   savingGroupName.value = true
   try {
-    await chatStore.setUniversityGroupName(props.chat.id, value)
+    await chatStore.updateUniversityGroup(universityGroup.id, value)
     editingGroupName.value = false
   } catch (error) {
     notify.error(universityChatErrorText(error) ?? "Не удалось обновить название группы")
@@ -362,7 +366,7 @@ watch(
         </template>
         <template v-else>
           <span class="min-w-0 flex-1 truncate text-[15px] font-medium text-main">
-            {{ chat.universityGroupName }}
+            {{ chat.universityGroup?.title }}
           </span>
           <Button
             v-if="manage"
@@ -376,13 +380,20 @@ watch(
       </div>
     </div>
 
+    <UniversityQueues
+      v-if="chat.universityGroup"
+      :university-group-id="chat.universityGroup.id"
+      :can-manage="isCurrentUserAdmin"
+      :can-join="currentParticipant !== null"
+    />
+
     <div class="flex flex-col gap-3 px-4 py-5 lg:px-6">
       <div class="flex items-center justify-between gap-2">
         <span class="text-xs font-semibold tracking-wider text-second uppercase">
           Участники ({{ chat.participants.length }})
         </span>
         <button
-          v-if="canManageParticipants"
+          v-if="canChangeParticipants"
           type="button"
           class="press flex cursor-pointer items-center gap-1 rounded-full bg-accent/12 px-2.5 py-1 text-xs font-medium text-accent hover:bg-accent/20"
           @click="addParticipantsOpen = true"
@@ -492,6 +503,7 @@ watch(
       </button>
 
       <button
+        v-if="canChangeParticipants"
         type="button"
         class="press cursor-pointer rounded-input px-3 py-2 text-left text-sm text-red-600 hover:bg-red-500/12 dark:text-red-400"
         @click="handleMenuRemove"

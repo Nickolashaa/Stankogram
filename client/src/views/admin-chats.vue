@@ -86,13 +86,18 @@ function handleCreated(chatId: number) {
 const addParticipantsChat = ref<ChatSummary | null>(null)
 
 async function renameGroup(chat: ChatSummary) {
-  const value = window.prompt("Новое название группы", chat.universityGroupName ?? "")?.trim()
-  if (value === undefined || value === "" || value === chat.universityGroupName) {
+  const universityGroup = chat.universityGroup
+  if (universityGroup === null || universityGroup === undefined) {
+    return
+  }
+
+  const value = window.prompt("Новое название группы", universityGroup.title)?.trim()
+  if (value === undefined || value === "" || value === universityGroup.title) {
     return
   }
 
   try {
-    await chatStore.setUniversityGroupName(chat.id, value)
+    await chatStore.updateUniversityGroup(universityGroup.id, value)
     notify.success("Название группы обновлено")
   } catch (error) {
     notify.error(universityChatErrorText(error) ?? "Не удалось обновить название группы")

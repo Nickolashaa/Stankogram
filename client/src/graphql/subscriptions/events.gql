@@ -52,5 +52,21 @@ subscription Events {
         }
       }
     }
+    ... on CreateQueue {
+      queue {
+        ...QueueFields
+      }
+    }
+    ... on UpdateQueue {
+      queue {
+        ...QueueFields
+      }
+    }
+    ... on DeleteQueue {
+      queue {
+        id
+        universityGroupId
+      }
+    }
   }
 }

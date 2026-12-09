@@ -1,0 +1,6 @@
+query UniversityGroups {
+  universityGroups {
+    id
+    title
+  }
+}

@@ -10,5 +10,8 @@ mutation UserCreate($input: UserIn!) {
     ... on ObjectAlreadyExistsError {
       message
     }
+    ... on ObjectNotFoundError {
+      message
+    }
   }
 }
