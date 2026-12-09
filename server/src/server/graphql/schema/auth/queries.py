@@ -46,5 +46,5 @@ class AuthQuery:
         info: AuthorizedAppInfo,
     ) -> XlsxFile:
         return XlsxFile.from_schema(
-            info.context.services.auth_service.build_import_template()
+            await info.context.services.auth_service.build_import_template()
         )

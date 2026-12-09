@@ -235,6 +235,26 @@ class AuthMutation:
         except InvalidInput as e:
             return InvalidInputError.from_service_exception(e)
 
+        services = info.context.services
+        added: list[ChatParticipantResponse] = []
+        for user in report.users:
+            (
+                _,
+                participant,
+            ) = await services.chat_participant_service.move_to_university_group(
+                user_id=user.id,
+                old_university_group_id=None,
+                new_university_group_id=user.university_group_id,
+            )
+            if participant is not None:
+                added.append(participant)
+        await info.context.session.commit()
+
+        for participant in added:
+            await _publish_university_group_change(
+                info, participant.user_id, None, participant, []
+            )
+
         return UsersImportReport.from_schema(report)
 
     @strawberry.mutation(permission_classes=[IsAuthenticated, IsAdmin])

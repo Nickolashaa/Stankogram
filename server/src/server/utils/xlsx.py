@@ -182,16 +182,16 @@ def add_text_sheet(
     return sheet
 
 
-def add_column_choices(
+def _add_validation(
     sheet: Worksheet,
     column: int,
-    choices: Sequence[str],
+    formula: str,
     rows: int,
-    prompt: str | None = None,
+    prompt: str | None,
 ) -> None:
     validation = DataValidation(
         type="list",
-        formula1='"' + ",".join(choices) + '"',
+        formula1=formula,
         allow_blank=True,
         showInputMessage=prompt is not None,
         prompt=prompt,
@@ -200,6 +200,34 @@ def add_column_choices(
 
     letter = get_column_letter(column)
     validation.add(f"{letter}2:{letter}{rows + 1}")
+
+
+def add_column_choices(
+    sheet: Worksheet,
+    column: int,
+    choices: Sequence[str],
+    rows: int,
+    prompt: str | None = None,
+) -> None:
+    _add_validation(sheet, column, '"' + ",".join(choices) + '"', rows, prompt)
+
+
+def add_column_sheet_choices(
+    workbook: Workbook,
+    sheet: Worksheet,
+    column: int,
+    title: str,
+    choices: Sequence[str],
+    rows: int,
+    prompt: str | None = None,
+) -> None:
+    source = _create_sheet(workbook, title)
+    source.sheet_state = "hidden"
+    for number, choice in enumerate(choices, start=1):
+        cell = source.cell(row=number, column=1, value=choice)
+        cell.data_type = "s"
+
+    _add_validation(sheet, column, f"'{title}'!$A$1:$A${len(choices)}", rows, prompt)
 
 
 def apply_code_style(cell: Cell) -> None:

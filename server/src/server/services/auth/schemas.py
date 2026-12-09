@@ -57,6 +57,7 @@ class UserImportRowSchema(Schema):
     patronymic: str | None
     email: str
     role: str
+    university_group: str | None
 
 
 class UserImportResultSchema(Schema):
@@ -64,6 +65,7 @@ class UserImportResultSchema(Schema):
     is_success: bool
     reason: str | None
     password: str | None = None
+    user: UserResponse | None = None
 
 
 class CreatedUserSchema(Schema):
@@ -72,6 +74,7 @@ class CreatedUserSchema(Schema):
 
 
 class UsersImportReportSchema(Schema):
+    users: list[UserResponse]
     file: XlsxFileSchema
     total: int
     succeeded: int

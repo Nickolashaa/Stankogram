@@ -15,10 +15,12 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from ...config import settings
 from ...database.models.auth import CancelledToken, User
+from ...database.models.universities import UniversityGroup
 from ...enums.users import UserRole
 from ...utils.smtp import send_email
 from ...utils.xlsx import (
     add_column_choices,
+    add_column_sheet_choices,
     add_fields_sheet,
     add_table_sheet,
     add_text_sheet,
@@ -71,7 +73,7 @@ _EMAIL_ADAPTER = TypeAdapter(EmailStr)
 _IMPORT_TEMPLATE_FILENAME = "Шаблон импорта сотрудников.xlsx"
 _IMPORT_REPORT_FILENAME = "Результат импорта сотрудников.xlsx"
 
-_IMPORT_HEADERS = ("Имя", "Фамилия", "Отчество", "Почта", "Роль")
+_IMPORT_HEADERS = ("Имя", "Фамилия", "Отчество", "Почта", "Роль", "Группа")
 _IMPORT_RESULT_HEADERS = ("Результат", "Пароль", "Причина")
 _IMPORT_SUCCESS = "ОК"
 _IMPORT_FAILURE = "Ошибка"
@@ -91,6 +93,7 @@ _IMPORT_HEADER_HINTS = {
     "Отчество": "если есть",
     "Почта": "ivanov@example.ru",
     "Роль": _IMPORT_ROLE_HINT,
+    "Группа": "если есть",
 }
 _IMPORT_DISPLAY_HEADERS = tuple(
     title
@@ -102,14 +105,18 @@ _IMPORT_DISPLAY_HEADERS = tuple(
 _IMPORT_SHEET_TITLE = "Сотрудники"
 _IMPORT_SUMMARY_SHEET_TITLE = "Итоги"
 _IMPORT_GUIDE_SHEET_TITLE = "Инструкция"
+_IMPORT_GROUPS_SHEET_TITLE = "Группы"
 
-_IMPORT_TEMPLATE_WIDTHS = (22, 22, 26, 34, 34)
+_IMPORT_TEMPLATE_WIDTHS = (22, 22, 26, 34, 34, 26)
 
 _IMPORT_GUIDE_LINES = (
     f"Заполните лист «{_IMPORT_SHEET_TITLE}», начиная со второй строки.",
     "Имя, Фамилия, Почта и Роль обязательны, Отчество можно оставить пустым.",
     "Почта должна быть корректной и не должна повторяться.",
     f"Роль выбирается из списка в ячейке: {_IMPORT_ROLE_HINT}.",
+    "Группу можно не указывать. Если указана, она выбирается из списка в ячейке "
+    "и должна совпадать с названием существующей учебной группы — сотрудник "
+    "сразу попадёт в её чат.",
     "Строки без данных пропускаются.",
     f"За один раз можно загрузить не больше {settings.USERS_IMPORT_MAX_ROWS} строк.",
     "В ответ вернётся тот же файл с колонками «Результат», «Пароль» и «Причина».",
@@ -461,6 +468,7 @@ class AuthService(BaseService):
             ("Фамилия", row.surname),
             ("Отчество", row.patronymic or ""),
             ("Почта", row.email),
+            ("Группа", row.university_group or ""),
         ):
             if len(value) > settings.USERS_IMPORT_MAX_VALUE_LEN:
                 return f"{label} длиннее {settings.USERS_IMPORT_MAX_VALUE_LEN} символов"
@@ -527,7 +535,7 @@ class AuthService(BaseService):
                         "строк с сотрудниками"
                     )
 
-                name, surname, patronymic, email, role = cells
+                name, surname, patronymic, email, role, university_group = cells
                 rows.append(
                     UserImportRowSchema(
                         name=name,
@@ -535,6 +543,7 @@ class AuthService(BaseService):
                         patronymic=patronymic or None,
                         email=email,
                         role=role,
+                        university_group=university_group or None,
                     )
                 )
         finally:
@@ -576,6 +585,7 @@ class AuthService(BaseService):
                     result.row.patronymic or "",
                     result.row.email,
                     result.row.role,
+                    result.row.university_group or "",
                     _IMPORT_SUCCESS if result.is_success else _IMPORT_FAILURE,
                     result.password or "",
                     result.reason or "",
@@ -609,8 +619,12 @@ class AuthService(BaseService):
 
         return to_bytes(workbook)
 
-    @staticmethod
-    def build_import_template() -> XlsxFileSchema:
+    async def build_import_template(self) -> XlsxFileSchema:
+        res = await self._execute(
+            select(UniversityGroup.title).order_by(UniversityGroup.title)
+        )
+        university_groups = list(res.scalars().all())
+
         workbook = create_workbook()
 
         sheet = add_table_sheet(
@@ -621,7 +635,7 @@ class AuthService(BaseService):
         )
         add_column_choices(
             sheet,
-            column=len(_IMPORT_HEADERS),
+            column=_IMPORT_HEADERS.index("Роль") + 1,
             choices=list(_IMPORT_ROLE_LABELS.values()),
             rows=settings.USERS_IMPORT_MAX_ROWS,
             prompt=f"Допустимые значения: {_IMPORT_ROLE_HINT}",
@@ -632,6 +646,16 @@ class AuthService(BaseService):
             heading="Импорт сотрудников",
             lines=_IMPORT_GUIDE_LINES,
         )
+        if university_groups:
+            add_column_sheet_choices(
+                workbook,
+                sheet,
+                column=_IMPORT_HEADERS.index("Группа") + 1,
+                title=_IMPORT_GROUPS_SHEET_TITLE,
+                choices=university_groups,
+                rows=settings.USERS_IMPORT_MAX_ROWS,
+                prompt="Выберите учебную группу из списка или оставьте пустым",
+            )
 
         return XlsxFileSchema(
             filename=_IMPORT_TEMPLATE_FILENAME,
@@ -646,6 +670,7 @@ class AuthService(BaseService):
         succeeded = sum(1 for result in results if result.is_success)
 
         return UsersImportReportSchema(
+            users=[result.user for result in results if result.user is not None],
             file=XlsxFileSchema(
                 filename=_IMPORT_REPORT_FILENAME,
                 content=self._build_import_report(results),
@@ -664,24 +689,38 @@ class AuthService(BaseService):
 
         return {email.casefold() for email in res.scalars().all()}
 
+    async def _get_university_group_ids(self) -> dict[str, int]:
+        res = await self._execute(select(UniversityGroup.id, UniversityGroup.title))
+
+        return {title.casefold(): id for id, title in res.all()}
+
     async def _create_import_user(
         self,
         row: UserImportRowSchema,
         password: str,
-    ) -> None:
+        university_group_id: int | None,
+    ) -> UserResponse:
         hashed_password = await asyncio.to_thread(self._hash_password, password)
 
-        stmt = insert(User).values(
-            name=row.name,
-            surname=row.surname,
-            patronymic=row.patronymic,
-            email=row.email,
-            hashed_password=hashed_password,
-            role=self._parse_import_role(row.role),
+        stmt = (
+            insert(User)
+            .values(
+                name=row.name,
+                surname=row.surname,
+                patronymic=row.patronymic,
+                email=row.email,
+                hashed_password=hashed_password,
+                role=self._parse_import_role(row.role),
+                university_group_id=university_group_id,
+            )
+            .returning(User)
         )
 
-        await self._execute(stmt)
+        res = await self._execute(stmt)
+        instance = UserResponse.model_validate(res.scalar_one())
         await self._session.commit()
+
+        return instance
 
     async def _register_import_rows(
         self,
@@ -707,6 +746,7 @@ class AuthService(BaseService):
             results.append(self._import_failure(row, reason))
 
         existing = await self._get_existing_emails(sorted(emails))
+        university_group_ids = await self._get_university_group_ids()
 
         for index in pending:
             row = results[index].row
@@ -717,9 +757,22 @@ class AuthService(BaseService):
                 )
                 continue
 
+            university_group_id: int | None = None
+            if row.university_group is not None:
+                university_group_id = university_group_ids.get(
+                    row.university_group.casefold()
+                )
+                if university_group_id is None:
+                    results[index] = self._import_failure(
+                        row, "Учебная группа не найдена"
+                    )
+                    continue
+
             password = self._generate_password()
             try:
-                await self._create_import_user(row, password)
+                user = await self._create_import_user(
+                    row, password, university_group_id
+                )
             except IntegrityError:
                 await self._rollback_quietly()
                 results[index] = self._import_failure(
@@ -738,6 +791,7 @@ class AuthService(BaseService):
                 is_success=True,
                 reason=None,
                 password=password,
+                user=user,
             )
 
         return results
