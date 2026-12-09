@@ -10,6 +10,7 @@ from .password_reset import PasswordResetService
 from .presence import PresenceService
 from .queues import QueueService
 from .rate_limit import RateLimitService
+from .roll_calls import RollCallService
 from .storage import StorageService
 from .universities import UniversityGroupService
 
@@ -26,5 +27,6 @@ class Services(Schema):
     presence_service: PresenceService
     queue_service: QueueService
     rate_limit_service: RateLimitService
+    roll_call_service: RollCallService
     storage_service: StorageService
     university_group_service: UniversityGroupService

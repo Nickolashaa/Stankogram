@@ -140,7 +140,7 @@ enum EUserRole {
   TEACHER
 }
 
-union Event = CreateMessage | UpdateMessage | DeleteMessage | AddChatParticipant | RemoveChatParticipant | CreateQueue | UpdateQueue | DeleteQueue
+union Event = CreateMessage | UpdateMessage | DeleteMessage | AddChatParticipant | RemoveChatParticipant | CreateQueue | UpdateQueue | DeleteQueue | UpdateRollCall
 
 interface IAppError {
   message: String!
@@ -190,6 +190,7 @@ type Message implements IBaseType & IUser & IChat {
   text: String!
   replyTo: Message
   attachments: [Attachment!]!
+  rollCall: RollCall
 }
 
 input MessageFiltersIn {
@@ -202,6 +203,7 @@ input MessageIn {
   mentionedUserIds: [Int!]!
   attachmentIds: [Int!]! = []
   replyToMessageId: Int = null
+  rollCallDeadline: DateTime = null
 }
 
 union MessageInvalidInputErrorObjectNotFoundError = Message | InvalidInputError | ObjectNotFoundError
@@ -252,6 +254,8 @@ type Mutation {
   moveQueueMember(queueId: Int!, userId: Int!, position: Int!): QueueInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError!
   joinQueue(queueId: Int!): QueueInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError!
   leaveQueue(queueId: Int!): QueueInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError!
+  markRollCall(rollCallId: Int!): RollCallInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError!
+  unmarkRollCall(rollCallId: Int!): RollCallInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError!
   updateUniversityGroup(id: Int!, title: String!): UniversityGroupObjectNotFoundErrorObjectAlreadyExistsError!
 }
 
@@ -325,6 +329,25 @@ type RemoveChatParticipant {
   participant: ChatParticipant!
 }
 
+type RollCall implements IBaseType {
+  id: Int!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  messageId: Int!
+  chatId: Int!
+  deadline: DateTime!
+  marks: [RollCallMark!]!
+}
+
+union RollCallInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError = RollCall | InvalidInputError | ObjectNotFoundError | ObjectAlreadyExistsError
+
+type RollCallMark implements IBaseType & IUser {
+  id: Int!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  user: User!
+}
+
 type Subscription {
   events: Event!
 }
@@ -357,6 +380,10 @@ type UpdateMessage {
 
 type UpdateQueue {
   queue: Queue!
+}
+
+type UpdateRollCall {
+  rollCall: RollCall!
 }
 
 """Represents a file upload."""

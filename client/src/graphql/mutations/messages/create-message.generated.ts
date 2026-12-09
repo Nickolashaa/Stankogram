@@ -23,6 +23,7 @@ export type MessageIn = {
   chatId: number
   mentionedUserIds: Array<number>
   replyToMessageId?: number | null | undefined
+  rollCallDeadline?: string | null | undefined
   text: string
 }
 

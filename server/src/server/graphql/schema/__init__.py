@@ -12,6 +12,7 @@ from .notifications.mutations import NotificationMutation
 from .notifications.queries import NotificationQuery
 from .queues.mutations import QueueMutation
 from .queues.queries import QueueQuery
+from .roll_calls.mutations import RollCallMutation
 from .universities.mutations import UniversityGroupMutation
 from .universities.queries import UniversityGroupQuery
 
@@ -38,6 +39,7 @@ class Mutation(
     MessageMutation,
     NotificationMutation,
     QueueMutation,
+    RollCallMutation,
     UniversityGroupMutation,
 ):
     pass

@@ -11,6 +11,7 @@ import {
   MessageFieldsFragmentDoc,
 } from "../../fragments/messages.generated"
 import { UserFieldsFragmentDoc } from "../../fragments/auth.generated"
+import { RollCallFieldsFragmentDoc } from "../../mutations/roll-calls/mark-roll-call.generated"
 import * as VueApolloComposable from "@vue/apollo-composable"
 import * as VueCompositionApi from "vue"
 export type ReactiveFunction<TParam> = () => TParam
@@ -55,6 +56,31 @@ export type MessagesQuery = {
         avatarUrl: string
         universityGroup: { id: number; title: string } | null
       }
+      rollCall: {
+        id: number
+        messageId: number
+        chatId: number
+        deadline: string
+        marks: Array<{
+          id: number
+          createdAt: string
+          user: {
+            id: number
+            createdAt: string
+            updatedAt: string
+            name: string
+            surname: string
+            patronymic: string | null
+            email: string
+            role: Types.EUserRole
+            isAdmin: boolean
+            isOnline: boolean
+            lastOnlineAt: string | null
+            avatarUrl: string
+            universityGroup: { id: number; title: string } | null
+          }
+        }>
+      } | null
       attachments: Array<{
         id: number
         kind: Types.EAttachmentKind
@@ -86,11 +112,15 @@ export const MessagesDocument = gql`
         user {
           ...UserFields
         }
+        rollCall {
+          ...RollCallFields
+        }
       }
     }
   }
   ${MessageFieldsFragmentDoc}
   ${UserFieldsFragmentDoc}
+  ${RollCallFieldsFragmentDoc}
 `
 
 /**

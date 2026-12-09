@@ -8,6 +8,7 @@ from ..attachments import Attachment
 from ..auth import IUser
 from ..base import IBaseMeta, IBaseType
 from ..chats import IChat
+from ..roll_calls import RollCall
 
 
 @strawberry.type
@@ -27,6 +28,12 @@ class Message(IBaseType, IUser, IChat):
     @strawberry.field
     async def attachments(self, info: AppInfo) -> list[Attachment]:
         return await info.context.data_loaders.attachments_by_message_id_loader.load(
+            self.id
+        )
+
+    @strawberry.field
+    async def roll_call(self, info: AppInfo) -> RollCall | None:
+        return await info.context.data_loaders.roll_call_by_message_id_loader.load(
             self.id
         )
 

@@ -7,11 +7,19 @@ import { DeleteMessageDocument } from "@/graphql/mutations/messages/delete-messa
 import { CreateAttachmentUploadDocument } from "@/graphql/mutations/attachments/create-attachment-upload.generated"
 import { MessagesDocument } from "@/graphql/queries/messages/messages.generated"
 import { MessagePositionDocument } from "@/graphql/queries/messages/message-position.generated"
+import {
+  MarkRollCallDocument,
+  type RollCallFieldsFragment,
+} from "@/graphql/mutations/roll-calls/mark-roll-call.generated"
+import { UnmarkRollCallDocument } from "@/graphql/mutations/roll-calls/unmark-roll-call.generated"
 import type { MessageFieldsFragment } from "@/graphql/fragments/messages.generated"
 import type { UserFieldsFragment } from "@/graphql/fragments/auth.generated"
 import { probeMedia } from "@/lib/media"
 
-export type MessageItem = MessageFieldsFragment & { user: UserFieldsFragment }
+export type MessageItem = MessageFieldsFragment & {
+  user: UserFieldsFragment
+  rollCall?: RollCallFieldsFragment | null
+}
 
 async function putFile(url: string, body: Blob, contentType: string) {
   const response = await fetch(url, {
@@ -107,6 +115,7 @@ export const useMessageStore = defineStore("messages", () => {
     mentionedUserIds: number[],
     replyToMessageId: number | null = null,
     attachmentIds: number[] = [],
+    rollCallDeadline: string | null = null,
   ) {
     if (chatId.value === null) {
       return
@@ -115,7 +124,14 @@ export const useMessageStore = defineStore("messages", () => {
     const { data } = await apolloClient.mutate({
       mutation: CreateMessageDocument,
       variables: {
-        input: { chatId: chatId.value, text, mentionedUserIds, replyToMessageId, attachmentIds },
+        input: {
+          chatId: chatId.value,
+          text,
+          mentionedUserIds,
+          replyToMessageId,
+          attachmentIds,
+          rollCallDeadline,
+        },
       },
     })
 
@@ -144,6 +160,44 @@ export const useMessageStore = defineStore("messages", () => {
     if (data === undefined || data === null || data.deleteMessage.__typename !== "Message") {
       throw new Error(data?.deleteMessage.message ?? "Failed to delete message")
     }
+  }
+
+  function handleUpdateRollCall(rollCall: RollCallFieldsFragment) {
+    if (chatId.value === null || rollCall.chatId !== chatId.value) {
+      return
+    }
+
+    messages.value = messages.value.map((item) =>
+      item.id === rollCall.messageId ? { ...item, rollCall } : item,
+    )
+  }
+
+  async function markRollCall(rollCallId: number) {
+    const { data } = await apolloClient.mutate({
+      mutation: MarkRollCallDocument,
+      variables: { rollCallId },
+    })
+
+    const result = data?.markRollCall
+    if (result?.__typename !== "RollCall") {
+      throw new Error(result?.message ?? "Failed to mark roll call")
+    }
+
+    handleUpdateRollCall(result)
+  }
+
+  async function unmarkRollCall(rollCallId: number) {
+    const { data } = await apolloClient.mutate({
+      mutation: UnmarkRollCallDocument,
+      variables: { rollCallId },
+    })
+
+    const result = data?.unmarkRollCall
+    if (result?.__typename !== "RollCall") {
+      throw new Error(result?.message ?? "Failed to unmark roll call")
+    }
+
+    handleUpdateRollCall(result)
   }
 
   function handleCreateMessage(message: MessageItem & { chat: { id: number } }) {
@@ -191,8 +245,11 @@ export const useMessageStore = defineStore("messages", () => {
     sendMessage,
     updateMessage,
     deleteMessage,
+    markRollCall,
+    unmarkRollCall,
     handleCreateMessage,
     handleUpdateMessage,
     handleDeleteMessage,
+    handleUpdateRollCall,
   }
 })

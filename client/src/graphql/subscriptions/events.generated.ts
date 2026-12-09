@@ -11,6 +11,7 @@ import {
   MessageFieldsFragmentDoc,
 } from "../fragments/messages.generated"
 import { UserFieldsFragmentDoc } from "../fragments/auth.generated"
+import { RollCallFieldsFragmentDoc } from "../mutations/roll-calls/mark-roll-call.generated"
 import { QueueFieldsFragmentDoc } from "../queries/queues/queues.generated"
 import * as VueApolloComposable from "@vue/apollo-composable"
 import * as VueCompositionApi from "vue"
@@ -70,6 +71,31 @@ export type EventsSubscription = {
             avatarUrl: string
             universityGroup: { id: number; title: string } | null
           }
+          rollCall: {
+            id: number
+            messageId: number
+            chatId: number
+            deadline: string
+            marks: Array<{
+              id: number
+              createdAt: string
+              user: {
+                id: number
+                createdAt: string
+                updatedAt: string
+                name: string
+                surname: string
+                patronymic: string | null
+                email: string
+                role: Types.EUserRole
+                isAdmin: boolean
+                isOnline: boolean
+                lastOnlineAt: string | null
+                avatarUrl: string
+                universityGroup: { id: number; title: string } | null
+              }
+            }>
+          } | null
           chat: { id: number }
           attachments: Array<{
             id: number
@@ -195,6 +221,34 @@ export type EventsSubscription = {
           }>
         }
       }
+    | {
+        __typename: "UpdateRollCall"
+        rollCall: {
+          id: number
+          messageId: number
+          chatId: number
+          deadline: string
+          marks: Array<{
+            id: number
+            createdAt: string
+            user: {
+              id: number
+              createdAt: string
+              updatedAt: string
+              name: string
+              surname: string
+              patronymic: string | null
+              email: string
+              role: Types.EUserRole
+              isAdmin: boolean
+              isOnline: boolean
+              lastOnlineAt: string | null
+              avatarUrl: string
+              universityGroup: { id: number; title: string } | null
+            }
+          }>
+        }
+      }
 }
 
 export const EventsDocument = gql`
@@ -206,6 +260,9 @@ export const EventsDocument = gql`
           ...MessageFields
           user {
             ...UserFields
+          }
+          rollCall {
+            ...RollCallFields
           }
           chat {
             id
@@ -268,10 +325,16 @@ export const EventsDocument = gql`
           universityGroupId
         }
       }
+      ... on UpdateRollCall {
+        rollCall {
+          ...RollCallFields
+        }
+      }
     }
   }
   ${MessageFieldsFragmentDoc}
   ${UserFieldsFragmentDoc}
+  ${RollCallFieldsFragmentDoc}
   ${QueueFieldsFragmentDoc}
 `
 

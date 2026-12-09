@@ -48,6 +48,7 @@ import ContextMenu from "@/components/context-menu.vue"
 import MediaGrid from "@/components/media-grid.vue"
 import AttachmentFiles from "@/components/attachment-files.vue"
 import MediaViewer from "@/components/media-viewer.vue"
+import RollCallCard from "@/components/roll-call-card.vue"
 
 const EmojiPicker = defineAsyncComponent(() => import("@/components/emoji-picker.vue"))
 
@@ -131,6 +132,41 @@ const isCurrentUserChatAdmin = computed(() => {
   }
   return participantsByUserId.value.get(userId)?.isAdmin === true
 })
+
+const canCreateRollCall = computed(() => {
+  const userId = currentUser.value?.id
+  if (userId === undefined || props.chat == null || props.chat.type === EChatType.Private) {
+    return false
+  }
+  return participantsByUserId.value.get(userId)?.isAdmin === true
+})
+
+const ROLL_CALL_DEFAULT_MINUTES = 15
+
+const rollCallDeadline = ref<string | null>(null)
+
+function toLocalInputValue(date: Date) {
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000)
+  return local.toISOString().slice(0, 16)
+}
+
+function startRollCall() {
+  attachMenuOpen.value = false
+  rollCallDeadline.value = toLocalInputValue(
+    new Date(Date.now() + ROLL_CALL_DEFAULT_MINUTES * 60000),
+  )
+  nextTick(() => composerEl.value?.focus())
+}
+
+function cancelRollCall() {
+  rollCallDeadline.value = null
+}
+
+const rollCallDeadlineDate = computed(() =>
+  rollCallDeadline.value === null || rollCallDeadline.value === ""
+    ? null
+    : new Date(rollCallDeadline.value),
+)
 
 function canEditMessage(message: MessageItem) {
   return message.user.id === currentUser.value?.id
@@ -307,7 +343,9 @@ const canSubmit = computed(
   () =>
     !sending.value &&
     !isUploading.value &&
-    (text.value.trim() !== "" || readyAttachmentIds.value.length > 0),
+    (rollCallDeadline.value === null
+      ? text.value.trim() !== "" || readyAttachmentIds.value.length > 0
+      : text.value.trim() !== "" && rollCallDeadlineDate.value !== null),
 )
 
 function dropPending(localId: number) {
@@ -679,16 +717,22 @@ async function handleSubmit() {
       collectMentionedUserIds(value),
       replyingTo.value?.id ?? null,
       readyAttachmentIds.value,
+      rollCallDeadlineDate.value?.toISOString() ?? null,
     )
     clearPending()
     cancelReply()
+    cancelRollCall()
     text.value = ""
     mentionDismissed.value = false
     draftStore.setDraft(props.chatId, "")
     await nextTick()
     resizeComposer()
-  } catch {
-    notify.error("Не удалось отправить сообщение")
+  } catch (error) {
+    notify.error(
+      error instanceof Error && error.message === "Roll call deadline must be in the future"
+        ? "Дедлайн переклички должен быть в будущем"
+        : "Не удалось отправить сообщение",
+    )
   } finally {
     sending.value = false
   }
@@ -868,6 +912,13 @@ async function handleSubmit() {
                       <template v-else>{{ segment.value }}</template>
                     </template>
                   </div>
+
+                  <RollCallCard
+                    v-if="row.message.rollCall"
+                    :roll-call="row.message.rollCall"
+                    :participants="participants"
+                    :current-user-id="currentUser?.id"
+                  />
                 </div>
               </Transition>
 
@@ -920,6 +971,31 @@ async function handleSubmit() {
         title="Отменить ответ"
         aria-label="Отменить ответ"
         @click="cancelReply"
+      >
+        <NavIcon name="cancel" :size="14" />
+      </button>
+    </div>
+
+    <div
+      v-if="rollCallDeadline !== null && !isMuted"
+      class="glass hairline-t flex shrink-0 flex-wrap items-center gap-2.5 px-3 py-2 lg:px-5"
+    >
+      <NavIcon name="save" :size="16" class="text-accent" />
+      <span class="text-xs font-semibold text-accent">Перекличка до</span>
+      <input
+        v-model="rollCallDeadline"
+        type="datetime-local"
+        class="glass-field hairline h-8 rounded-input px-2 text-xs text-main outline-none focus-glow"
+      />
+      <span class="min-w-0 flex-1 truncate text-xs text-second">
+        Текст сообщения станет вопросом переклички
+      </span>
+      <button
+        type="button"
+        class="press flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-second hover:bg-main/6 hover:text-main"
+        title="Убрать перекличку"
+        aria-label="Убрать перекличку"
+        @click="cancelRollCall"
       >
         <NavIcon name="cancel" :size="14" />
       </button>
@@ -1013,7 +1089,7 @@ async function handleSubmit() {
         ref="composerEl"
         :value="text"
         rows="1"
-        placeholder="Сообщение..."
+        :placeholder="rollCallDeadline !== null ? 'Вопрос переклички...' : 'Сообщение...'"
         name="message"
         autocomplete="off"
         autocapitalize="sentences"
@@ -1047,6 +1123,15 @@ async function handleSubmit() {
         >
           <NavIcon name="file" :size="16" class="text-second" />
           Файл
+        </button>
+        <button
+          v-if="canCreateRollCall"
+          type="button"
+          class="press flex cursor-pointer items-center gap-2.5 rounded-input px-2.5 py-2 text-left text-sm text-main hover:bg-main/6"
+          @click="startRollCall"
+        >
+          <NavIcon name="save" :size="16" class="text-second" />
+          Перекличка
         </button>
       </div>
 

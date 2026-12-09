@@ -14,6 +14,7 @@ from ..dependencies.password_reset import get_password_reset_service
 from ..dependencies.presence import get_presence_service
 from ..dependencies.queues import get_queue_service
 from ..dependencies.rate_limit import get_rate_limit_service
+from ..dependencies.roll_calls import get_roll_call_service
 from ..dependencies.session import get_session
 from ..dependencies.storage import get_storage_service
 from ..dependencies.universities import get_university_group_service
@@ -30,6 +31,7 @@ from ..services.password_reset import PasswordResetService
 from ..services.presence import PresenceService
 from ..services.queues import QueueService
 from ..services.rate_limit import RateLimitService
+from ..services.roll_calls import RollCallService
 from ..services.storage import StorageService
 from ..services.universities import UniversityGroupService
 from .context import AuthorizedContext, Context
@@ -45,6 +47,7 @@ from .data_loaders.messages import (
     build_messages_loader,
 )
 from .data_loaders.presence import build_presence_loader
+from .data_loaders.roll_calls import build_roll_call_by_message_id_loader
 from .data_loaders.universities import build_university_groups_loader
 
 
@@ -75,6 +78,7 @@ async def context_getter(
     presence_service: PresenceService = Depends(get_presence_service),
     queue_service: QueueService = Depends(get_queue_service),
     rate_limit_service: RateLimitService = Depends(get_rate_limit_service),
+    roll_call_service: RollCallService = Depends(get_roll_call_service),
     storage_service: StorageService = Depends(get_storage_service),
     university_group_service: UniversityGroupService = Depends(
         get_university_group_service
@@ -95,6 +99,7 @@ async def context_getter(
             presence_service=presence_service,
             queue_service=queue_service,
             rate_limit_service=rate_limit_service,
+            roll_call_service=roll_call_service,
             storage_service=storage_service,
             university_group_service=university_group_service,
         ),
@@ -112,6 +117,9 @@ async def context_getter(
             ),
             message_loader=build_messages_loader(message_service),
             presence_loader=build_presence_loader(presence_service),
+            roll_call_by_message_id_loader=build_roll_call_by_message_id_loader(
+                roll_call_service
+            ),
             university_group_loader=build_university_groups_loader(
                 university_group_service
             ),
