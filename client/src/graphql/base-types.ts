@@ -181,6 +181,7 @@ export type Event =
   | RemoveChatParticipant
   | UpdateMessage
   | UpdateQueue
+  | UpdateRollCall
 
 export type IAppError = {
   message: Scalars["String"]["output"]
@@ -234,6 +235,7 @@ export type Message = IBaseType &
     createdAt: Scalars["DateTime"]["output"]
     id: Scalars["Int"]["output"]
     replyTo?: Maybe<Message>
+    rollCall?: Maybe<RollCall>
     text: Scalars["String"]["output"]
     updatedAt: Scalars["DateTime"]["output"]
     user: User
@@ -248,6 +250,7 @@ export type MessageIn = {
   chatId: Scalars["Int"]["input"]
   mentionedUserIds: Array<Scalars["Int"]["input"]>
   replyToMessageId?: InputMaybe<Scalars["Int"]["input"]>
+  rollCallDeadline?: InputMaybe<Scalars["DateTime"]["input"]>
   text: Scalars["String"]["input"]
 }
 
@@ -287,9 +290,11 @@ export type Mutation = {
   login: JwTsObjectNotFoundErrorTooManyRequestsError
   logout?: Maybe<Scalars["Void"]["output"]>
   markChatRead: ChatParticipantObjectNotFoundError
+  markRollCall: RollCallInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError
   moveQueueMember: QueueInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError
   refresh: JwTsUnauthorizedErrorObjectNotFoundError
   removeParticipantFromChat?: Maybe<Scalars["Void"]["output"]>
+  unmarkRollCall: RollCallInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError
   updateChat: ChatInvalidInputErrorObjectNotFoundError
   updateChatParticipantPermissions: ChatParticipantObjectNotFoundError
   updateMessage: MessageObjectNotFoundError
@@ -375,6 +380,10 @@ export type MutationMarkChatReadArgs = {
   chatId: Scalars["Int"]["input"]
 }
 
+export type MutationMarkRollCallArgs = {
+  rollCallId: Scalars["Int"]["input"]
+}
+
 export type MutationMoveQueueMemberArgs = {
   position: Scalars["Int"]["input"]
   queueId: Scalars["Int"]["input"]
@@ -384,6 +393,10 @@ export type MutationMoveQueueMemberArgs = {
 export type MutationRemoveParticipantFromChatArgs = {
   chatId: Scalars["Int"]["input"]
   userId: Scalars["Int"]["input"]
+}
+
+export type MutationUnmarkRollCallArgs = {
+  rollCallId: Scalars["Int"]["input"]
 }
 
 export type MutationUpdateChatArgs = {
@@ -553,6 +566,29 @@ export type RemoveChatParticipant = {
   participant: ChatParticipant
 }
 
+export type RollCall = IBaseType & {
+  __typename?: "RollCall"
+  chatId: Scalars["Int"]["output"]
+  createdAt: Scalars["DateTime"]["output"]
+  deadline: Scalars["DateTime"]["output"]
+  id: Scalars["Int"]["output"]
+  marks: Array<RollCallMark>
+  messageId: Scalars["Int"]["output"]
+  updatedAt: Scalars["DateTime"]["output"]
+}
+
+export type RollCallInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError =
+  InvalidInputError | ObjectAlreadyExistsError | ObjectNotFoundError | RollCall
+
+export type RollCallMark = IBaseType &
+  IUser & {
+    __typename?: "RollCallMark"
+    createdAt: Scalars["DateTime"]["output"]
+    id: Scalars["Int"]["output"]
+    updatedAt: Scalars["DateTime"]["output"]
+    user: User
+  }
+
 export type Subscription = {
   __typename?: "Subscription"
   events: Event
@@ -592,6 +628,11 @@ export type UpdateMessage = {
 export type UpdateQueue = {
   __typename?: "UpdateQueue"
   queue: Queue
+}
+
+export type UpdateRollCall = {
+  __typename?: "UpdateRollCall"
+  rollCall: RollCall
 }
 
 export type User = IBaseType & {
