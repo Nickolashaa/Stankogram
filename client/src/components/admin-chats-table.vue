@@ -79,7 +79,7 @@ function adminNames(chat: ChatSummary) {
         <tr
           v-for="chat in props.chats"
           :key="chat.id"
-          class="hairline-b cursor-pointer transition-colors duration-200 last:border-0 hover:bg-main/5"
+          class="hairline-b cursor-pointer transition-colors duration-150 last:border-0 hover:bg-main/5"
           @click="emit('open', chat)"
           @contextmenu="openContextMenu($event, chat)"
         >

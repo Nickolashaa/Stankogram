@@ -280,7 +280,7 @@ watch(
             <input
               v-model="titleDraft"
               autofocus
-              class="glass-field hairline h-10 min-w-0 flex-1 rounded-input px-3 text-[15px] font-semibold text-main outline-none transition-[border-color,box-shadow] duration-200 focus-glow"
+              class="glass-field hairline h-10 min-w-0 flex-1 rounded-input px-3 text-[15px] font-semibold text-main outline-none transition-[border-color,box-shadow] duration-150 focus-glow"
               @keyup.enter="saveTitle"
               @keyup.esc="cancelEditTitle"
             />
@@ -343,7 +343,7 @@ watch(
           <input
             v-model="groupNameDraft"
             autofocus
-            class="glass-field hairline h-10 min-w-0 flex-1 rounded-input px-3 text-[15px] font-medium text-main outline-none transition-[border-color,box-shadow] duration-200 focus-glow"
+            class="glass-field hairline h-10 min-w-0 flex-1 rounded-input px-3 text-[15px] font-medium text-main outline-none transition-[border-color,box-shadow] duration-150 focus-glow"
             @keyup.enter="saveGroupName"
             @keyup.esc="cancelEditGroupName"
           />
@@ -407,7 +407,7 @@ watch(
         <div
           v-for="participant in chat.participants"
           :key="participant.id"
-          class="flex items-center gap-3 rounded-card px-2.5 py-2.5 transition-colors duration-200"
+          class="flex items-center gap-3 rounded-card px-2.5 py-2.5 transition-colors duration-150"
           :class="canManageParticipants ? 'cursor-context-menu hover:bg-main/5' : ''"
           @contextmenu="handleContextMenu($event, participant)"
         >

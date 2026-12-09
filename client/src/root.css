@@ -36,10 +36,10 @@
   --ease-spring: cubic-bezier(0.34, 1.42, 0.64, 1);
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 
-  --animate-appear: appear 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
-  --animate-pop: pop 0.3s cubic-bezier(0.34, 1.42, 0.64, 1) both;
-  --animate-rise: rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
-  --animate-slide-up: slide-up 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-appear: appear 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-pop: pop 0.2s cubic-bezier(0.34, 1.42, 0.64, 1) both;
+  --animate-rise: rise 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-slide-up: slide-up 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-drift: drift 22s ease-in-out infinite;
 }
 
@@ -503,8 +503,8 @@
 
 .msg-enter-active {
   transition:
-    opacity 0.18s linear,
-    transform 0.42s var(--ease-spring);
+    opacity 0.12s linear,
+    transform 0.26s var(--ease-spring);
 }
 
 .msg-enter-from {
@@ -513,15 +513,15 @@
 }
 
 .msg-move {
-  transition: transform 0.4s var(--ease-out-soft);
+  transition: transform 0.24s var(--ease-out-soft);
 }
 
 .msg-leave-active {
   position: absolute;
   pointer-events: none;
   transition:
-    opacity 0.16s ease-in,
-    transform 0.2s ease-in;
+    opacity 0.1s ease-in,
+    transform 0.13s ease-in;
 }
 
 .msg-leave-to {
@@ -531,8 +531,8 @@
 
 .row-enter-active {
   transition:
-    opacity 0.18s linear,
-    transform 0.38s var(--ease-spring);
+    opacity 0.12s linear,
+    transform 0.24s var(--ease-spring);
 }
 
 .row-enter-from {
@@ -541,15 +541,15 @@
 }
 
 .row-move {
-  transition: transform 0.36s var(--ease-out-soft);
+  transition: transform 0.22s var(--ease-out-soft);
 }
 
 .row-leave-active {
   position: absolute;
   pointer-events: none;
   transition:
-    opacity 0.16s ease-in,
-    transform 0.2s ease-in;
+    opacity 0.1s ease-in,
+    transform 0.13s ease-in;
 }
 
 .row-leave-to {
@@ -560,8 +560,8 @@
 .swap-enter-active,
 .swap-leave-active {
   transition:
-    opacity 0.13s linear,
-    transform 0.22s var(--ease-out-soft);
+    opacity 0.09s linear,
+    transform 0.14s var(--ease-out-soft);
 }
 
 .swap-enter-from,
@@ -572,7 +572,7 @@
 
 .fade-enter-active,
 .fade-leave-active {
-  transition: opacity 0.16s linear;
+  transition: opacity 0.1s linear;
 }
 
 .fade-enter-from,
@@ -606,8 +606,8 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   transition:
-    background-color 0.2s ease,
-    color 0.2s ease;
+    background-color 0.14s ease,
+    color 0.14s ease;
 }
 
 body::before {
@@ -755,12 +755,12 @@ main {
 
 @utility press {
   transition:
-    transform 0.2s var(--ease-spring),
-    background-color 0.18s ease,
-    color 0.18s ease,
-    box-shadow 0.25s ease,
-    border-color 0.18s ease,
-    opacity 0.18s ease;
+    transform 0.14s var(--ease-spring),
+    background-color 0.12s ease,
+    color 0.12s ease,
+    box-shadow 0.16s ease,
+    border-color 0.12s ease,
+    opacity 0.12s ease;
 
   &:active:not(:disabled) {
     transform: scale(0.96);

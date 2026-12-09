@@ -87,7 +87,7 @@ function launch() {
 
   if (props.period === "evening") {
     if (sunsetGroup.value) {
-      sunsetGroup.value.style.transition = "transform 0.9s cubic-bezier(0.45, 0, 0.7, 1)"
+      sunsetGroup.value.style.transition = "transform 0.6s cubic-bezier(0.45, 0, 0.7, 1)"
       sunsetGroup.value.style.transform = "translateY(48px)"
     }
     return
@@ -96,7 +96,7 @@ function launch() {
   const escaping = props.period === "night" ? moonGroup.value : sunSvg.value
   if (escaping) {
     escaping.style.transition =
-      "transform 0.7s cubic-bezier(0.5, -0.3, 0.85, 0.3), opacity 0.5s ease-in 0.2s"
+      "transform 0.45s cubic-bezier(0.5, -0.3, 0.85, 0.3), opacity 0.32s ease-in 0.13s"
     escaping.style.transform = "translateY(-220px) scale(0.4)"
     escaping.style.opacity = "0"
   }

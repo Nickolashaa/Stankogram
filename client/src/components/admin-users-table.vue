@@ -79,7 +79,7 @@ function handleDelete() {
         <tr
           v-for="user in props.users"
           :key="user.id"
-          class="hairline-b cursor-pointer transition-colors duration-200 last:border-0 hover:bg-main/5"
+          class="hairline-b cursor-pointer transition-colors duration-150 last:border-0 hover:bg-main/5"
           @click="emit('open', user)"
           @contextmenu="openContextMenu($event, user)"
         >

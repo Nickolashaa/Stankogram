@@ -77,7 +77,7 @@ function openThemePicker() {
             @click="navigate"
           >
             <span
-              class="flex h-9 w-9 shrink-0 items-center justify-center rounded-input transition-all duration-300"
+              class="flex h-9 w-9 shrink-0 items-center justify-center rounded-input transition-all duration-200"
               :class="
                 isActive ? 'accent-surface glow-accent text-bg' : 'chip-idle group-hover:text-main'
               "
@@ -157,7 +157,7 @@ function openThemePicker() {
         @click="navigate"
       >
         <span
-          class="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-input transition-all duration-300"
+          class="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-input transition-all duration-200"
           :class="isActive ? 'accent-surface glow-accent text-bg' : 'text-second'"
         >
           <NavIcon :name="item.icon" :size="18" />

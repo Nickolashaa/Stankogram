@@ -745,7 +745,7 @@ async function handleSubmit() {
           v-for="row in rows"
           :key="row.key"
           v-bind="row.kind === 'message' ? { 'data-message-id': row.message.id } : {}"
-          class="group flex flex-col gap-1 rounded-card transition-colors duration-500"
+          class="group flex flex-col gap-1 rounded-card transition-colors duration-300"
           :class="
             row.kind === 'day'
               ? 'items-center py-2'
@@ -807,7 +807,7 @@ async function handleSubmit() {
                 </div>
                 <div
                   v-else
-                  class="max-w-[min(28rem,85%)] rounded-card transition-transform duration-200"
+                  class="max-w-[min(28rem,85%)] rounded-card transition-transform duration-150"
                   :class="[
                     isEmojiBubble(row.message)
                       ? 'px-1 py-0.5 text-5xl leading-tight'
@@ -1020,7 +1020,7 @@ async function handleSubmit() {
         autocorrect="on"
         spellcheck="true"
         :enterkeyhint="sendsOnEnter ? 'send' : 'enter'"
-        class="glass-field hairline box-border max-h-40 min-h-12 min-w-0 flex-1 resize-none overflow-y-auto rounded-card px-4 py-3 font-sans text-[15px] leading-6 text-main outline-none transition-[border-color,box-shadow] duration-200 placeholder:overflow-hidden placeholder:text-ellipsis placeholder:whitespace-nowrap placeholder:text-second/80 focus-glow"
+        class="glass-field hairline box-border max-h-40 min-h-12 min-w-0 flex-1 resize-none overflow-y-auto rounded-card px-4 py-3 font-sans text-[15px] leading-6 text-main outline-none transition-[border-color,box-shadow] duration-150 placeholder:overflow-hidden placeholder:text-ellipsis placeholder:whitespace-nowrap placeholder:text-second/80 focus-glow"
         @input="handleComposerInput"
         @paste="handlePaste"
         @keydown="handleComposerKeydown"

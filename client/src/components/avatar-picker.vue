@@ -78,7 +78,7 @@ async function handleDelete() {
         @failed="missing = true"
       />
       <span
-        class="absolute inset-0 flex items-center justify-center rounded-full bg-black/45 text-white transition-opacity duration-200"
+        class="absolute inset-0 flex items-center justify-center rounded-full bg-black/45 text-white transition-opacity duration-150"
         :class="busy ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'"
       >
         <span
@@ -91,7 +91,7 @@ async function handleDelete() {
     <button
       v-if="!missing && !busy"
       type="button"
-      class="absolute -top-1 -right-1 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-card text-second opacity-0 shadow ring-1 ring-main/10 transition-opacity duration-200 group-hover:opacity-100 hover:text-red-600 pointer-coarse:opacity-100 dark:hover:text-red-400"
+      class="absolute -top-1 -right-1 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-card text-second opacity-0 shadow ring-1 ring-main/10 transition-opacity duration-150 group-hover:opacity-100 hover:text-red-600 pointer-coarse:opacity-100 dark:hover:text-red-400"
       aria-label="Удалить фото"
       title="Удалить фото"
       @click="handleDelete"

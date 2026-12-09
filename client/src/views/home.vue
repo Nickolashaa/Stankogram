@@ -57,11 +57,11 @@ function handleSunClick() {
         @click="handleSunClick"
       >
         <div
-          class="absolute inset-0 rounded-full bg-accent/25 blur-2xl transition-opacity duration-700"
+          class="absolute inset-0 rounded-full bg-accent/25 blur-2xl transition-opacity duration-450"
           :class="isSunLaunched ? 'opacity-0' : 'opacity-100'"
         ></div>
         <div
-          class="glass hairline absolute inset-2 rounded-full transition-opacity duration-700"
+          class="glass hairline absolute inset-2 rounded-full transition-opacity duration-450"
           :class="isSunLaunched ? 'opacity-0' : 'opacity-100'"
         ></div>
         <div class="relative h-20 w-20">
@@ -103,8 +103,8 @@ function handleSunClick() {
       <div
         v-for="(mention, index) in mentions"
         :key="mention.id"
-        class="glass hairline shadow-card group flex animate-rise cursor-pointer items-start gap-4 rounded-card px-5 py-4 text-left transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-float"
-        :style="{ animationDelay: `${index * 80}ms` }"
+        class="glass hairline shadow-card group flex animate-rise cursor-pointer items-start gap-4 rounded-card px-5 py-4 text-left transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-float"
+        :style="{ animationDelay: `${index * 50}ms` }"
         @click="openMention(mention.message.chat.id, mention.message.id)"
       >
         <span
@@ -140,7 +140,7 @@ function handleSunClick() {
 <style scoped>
 .animate-sad-face-in {
   opacity: 0;
-  animation: sad-face-in 0.4s ease-out 0.7s forwards;
+  animation: sad-face-in 0.25s ease-out 0.45s forwards;
 }
 
 @keyframes sad-face-in {
