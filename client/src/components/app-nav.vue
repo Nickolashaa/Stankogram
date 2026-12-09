@@ -36,7 +36,7 @@ const navItems = computed(() => {
   ]
 
   if (user.value?.isAdmin) {
-    items.push({ to: "/admin", label: "Админка", icon: "admin" })
+    items.push({ to: "/admin", label: "Админ панель", icon: "admin" })
   }
 
   return items
