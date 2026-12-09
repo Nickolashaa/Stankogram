@@ -71,6 +71,7 @@ function handleDelete() {
           <th class="px-5 py-3 font-medium">ФИО</th>
           <th class="px-5 py-3 font-medium">Email</th>
           <th class="px-5 py-3 font-medium">Роль</th>
+          <th class="px-5 py-3 font-medium">Группа</th>
           <th class="px-5 py-3 font-medium">Админ</th>
         </tr>
       </thead>
@@ -88,10 +89,11 @@ function handleDelete() {
           <td class="px-5 py-3 text-main">
             <Badge variant="role" :label="roleLabels[user.role]" />
           </td>
+          <td class="px-5 py-3 text-main">{{ user.universityGroup?.title ?? "—" }}</td>
           <td class="px-5 py-3 text-main">{{ user.isAdmin ? "Да" : "Нет" }}</td>
         </tr>
         <tr v-if="props.users.length === 0">
-          <td colspan="5" class="px-5 py-8 text-center text-sm text-second">
+          <td colspan="6" class="px-5 py-8 text-center text-sm text-second">
             Пользователи не найдены
           </td>
         </tr>
