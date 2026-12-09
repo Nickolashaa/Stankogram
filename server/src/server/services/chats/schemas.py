@@ -5,4 +5,4 @@ from ..base import BaseResponse
 class ChatResponse(BaseResponse):
     type: ChatType
     title: str | None
-    university_group_name: str | None
+    university_group_id: int | None

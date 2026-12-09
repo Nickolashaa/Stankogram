@@ -1,13 +1,14 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import DateTime, func
+from sqlalchemy import DateTime, ForeignKey, func
 from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import expression
 
 from ...enums.users import UserRole
 from ..connection import Base
+from .universities import UniversityGroup
 
 
 class CancelledToken(Base):
@@ -33,6 +34,10 @@ class User(Base):
 
     last_online_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
+    )
+
+    university_group_id: Mapped[int | None] = mapped_column(
+        ForeignKey(UniversityGroup.id, ondelete="SET NULL"),
     )
 
     @hybrid_property

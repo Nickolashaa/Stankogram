@@ -4,7 +4,7 @@ from sqlalchemy import Select, delete, insert, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ....database.models.chats import Chat, ChatParticipant
+from ....database.models.chats import ChatParticipant
 from ....enums.chats import ChatType
 from ...base import BasePagination, BaseService
 from ...exceptions import InvalidInput, ObjectAlreadyExists, ObjectNotFound
@@ -36,11 +36,6 @@ class ChatParticipantService(BaseService):
                 raise InvalidInput(
                     "You cannot change the participants of a private chat"
                 )
-
-        if chat.type == ChatType.UNIVERSITY and await self.is_in_university_chat(
-            values.get("user_id")
-        ):
-            raise ObjectAlreadyExists("User is already in a university group")
 
         stmt = insert(ChatParticipant).values(**values).returning(ChatParticipant)
 
@@ -230,20 +225,34 @@ class ChatParticipantService(BaseService):
             return None
         return ChatParticipantResponse.model_validate(instance)
 
-    async def is_in_university_chat(self, user_id: int) -> bool:
-        stmt = (
-            select(ChatParticipant.id)
-            .join(Chat, Chat.id == ChatParticipant.chat_id)
-            .where(
-                ChatParticipant.user_id == user_id,
-                Chat.type == ChatType.UNIVERSITY,
+    async def move_to_university_group(
+        self,
+        user_id: int,
+        old_university_group_id: int | None,
+        new_university_group_id: int | None,
+    ) -> tuple[ChatParticipantResponse | None, ChatParticipantResponse | None]:
+        if old_university_group_id == new_university_group_id:
+            return None, None
+
+        removed: ChatParticipantResponse | None = None
+        if old_university_group_id is not None:
+            old_chat = await self._chat_service.get_by_university_group_or_none(
+                old_university_group_id
             )
-            .limit(1)
-        )
+            if old_chat is not None:
+                removed = await self.get_or_none(chat_id=old_chat.id, user_id=user_id)
+                if removed is not None:
+                    await self.delete(chat_id=old_chat.id, user_id=user_id)
 
-        res = await self._execute(stmt)
+        added: ChatParticipantResponse | None = None
+        if new_university_group_id is not None:
+            new_chat = await self._chat_service.get_by_university_group_or_none(
+                new_university_group_id
+            )
+            if new_chat is not None:
+                added = await self.create(chat_id=new_chat.id, user_id=user_id)
 
-        return res.scalar_one_or_none() is not None
+        return removed, added
 
     async def is_private_chat_exists(
         self,

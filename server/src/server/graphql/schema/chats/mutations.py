@@ -19,6 +19,7 @@ from ....services.exceptions import InvalidInput, ObjectAlreadyExists, ObjectNot
 from ...context import AuthorizedAppInfo
 from ...permissions.auth import IsAdmin, IsAuthenticated
 from ...permissions.chats import (
+    CanChangeChatParticipants,
     CanManageChatParticipants,
     IsChatAdmin,
     IsChatParticipant,
@@ -157,27 +158,15 @@ class ChatMutation:
         input: UniversityChatIn,
     ) -> Chat | InvalidInputError | ObjectNotFoundError | ObjectAlreadyExistsError:
         try:
-            instance = await info.context.services.chat_service.create(
-                **input.to_service_params()
+            group = await info.context.services.university_group_service.create(
+                input.university_group_title
             )
-            participants: list[ChatParticipantResponse] = []
-            for participant_id in input.participant_ids or []:
-                participants.append(
-                    await info.context.services.chat_participant_service.create(
-                        chat_id=instance.id,
-                        user_id=participant_id,
-                    )
-                )
+            instance = await info.context.services.chat_service.create(
+                type=ChatType.UNIVERSITY,
+                title=input.title,
+                university_group_id=group.id,
+            )
             await info.context.session.commit()
-
-            for participant in participants:
-                await info.context.services.event_service.publish(
-                    [participant.user_id],
-                    ChatParticipantEventSchema(
-                        type=EventType.ADD_CHAT_PARTICIPANT,
-                        participant=participant,
-                    ),
-                )
 
             return Chat.from_schema(instance)
         except InvalidInput as e:
@@ -209,31 +198,6 @@ class ChatMutation:
         except ObjectNotFound as e:
             await info.context.session.rollback()
             return ObjectNotFoundError.from_service_exception(e)
-
-    @strawberry.mutation(permission_classes=[IsAuthenticated, IsAdmin])
-    async def set_chat_university_group_name(
-        self,
-        info: AuthorizedAppInfo,
-        chat_id: int,
-        university_group_name: str,
-    ) -> Chat | InvalidInputError | ObjectNotFoundError | ObjectAlreadyExistsError:
-        try:
-            instance = (
-                await info.context.services.chat_service.set_university_group_name(
-                    id=chat_id, university_group_name=university_group_name
-                )
-            )
-            await info.context.session.commit()
-            return Chat.from_schema(instance)
-        except InvalidInput as e:
-            await info.context.session.rollback()
-            return InvalidInputError.from_service_exception(e)
-        except ObjectNotFound as e:
-            await info.context.session.rollback()
-            return ObjectNotFoundError.from_service_exception(e)
-        except ObjectAlreadyExists as e:
-            await info.context.session.rollback()
-            return ObjectAlreadyExistsError.from_service_exception(e)
 
     @strawberry.mutation(permission_classes=[IsAuthenticated, IsChatAdmin])
     async def chat_avatar_update(
@@ -284,7 +248,11 @@ class ChatMutation:
         return Chat.from_schema(instance)
 
     @strawberry.mutation(
-        permission_classes=[IsAuthenticated, CanManageChatParticipants]
+        permission_classes=[
+            IsAuthenticated,
+            CanChangeChatParticipants,
+            CanManageChatParticipants,
+        ]
     )
     async def add_participant_to_chat(
         self,
@@ -322,7 +290,11 @@ class ChatMutation:
         return ChatParticipant.from_schema(instance)
 
     @strawberry.mutation(
-        permission_classes=[IsAuthenticated, CanManageChatParticipants]
+        permission_classes=[
+            IsAuthenticated,
+            CanChangeChatParticipants,
+            CanManageChatParticipants,
+        ]
     )
     async def remove_participant_from_chat(
         self,

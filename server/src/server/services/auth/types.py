@@ -11,6 +11,7 @@ class UserCreateParams(TypedDict):
     email: Required[str]
     role: Required[UserRole]
     is_admin: NotRequired[bool]
+    university_group_id: NotRequired[int | None]
 
 
 class UserUpdateParams(TypedDict):
@@ -20,6 +21,7 @@ class UserUpdateParams(TypedDict):
     email: NotRequired[str]
     role: NotRequired[UserRole]
     is_admin: NotRequired[bool]
+    university_group_id: NotRequired[int | None]
     last_online_at: NotRequired[datetime]
 
 
@@ -33,3 +35,4 @@ class UserGetListFilters(TypedDict):
     role: NotRequired[UserRole]
     is_admin: NotRequired[bool]
     ids: NotRequired[Sequence[int]]
+    university_group_id: NotRequired[int]

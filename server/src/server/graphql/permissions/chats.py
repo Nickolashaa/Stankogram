@@ -64,6 +64,27 @@ class CanManageChatParticipants(IsChatAdmin):
         return await super().has_permission(source, info, **kwargs)
 
 
+class CanChangeChatParticipants(BasePermission):
+    message = "Chat participants cannot be changed"
+
+    async def has_permission(
+        self, source: Any, info: AuthorizedAppInfo, **kwargs: Any
+    ) -> bool:
+        explicit_chat_id = kwargs.get("chat_id")
+        chat_id: int = (
+            explicit_chat_id
+            if explicit_chat_id is not None
+            else kwargs["input"].chat_id
+        )
+
+        try:
+            chat = await info.context.services.chat_service.get(chat_id)
+        except ObjectNotFound:
+            return False
+
+        return chat.type != ChatType.UNIVERSITY
+
+
 class IsChatParticipant(BasePermission):
     message = "User is not chat participant"
 

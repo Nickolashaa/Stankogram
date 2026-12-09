@@ -8,8 +8,10 @@ from .messages import MessageService
 from .notifications import NotificationService
 from .password_reset import PasswordResetService
 from .presence import PresenceService
+from .queues import QueueService
 from .rate_limit import RateLimitService
 from .storage import StorageService
+from .universities import UniversityGroupService
 
 
 class Services(Schema):
@@ -22,5 +24,7 @@ class Services(Schema):
     event_service: EventService
     password_reset_service: PasswordResetService
     presence_service: PresenceService
+    queue_service: QueueService
     rate_limit_service: RateLimitService
     storage_service: StorageService
+    university_group_service: UniversityGroupService

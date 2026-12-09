@@ -7,6 +7,7 @@ from sqlalchemy.sql import expression
 from ...enums.chats import ChatType
 from ..connection import Base
 from .auth import User
+from .universities import UniversityGroup
 
 
 class Chat(Base):
@@ -14,12 +15,15 @@ class Chat(Base):
 
     type: Mapped[ChatType]
     title: Mapped[str | None]
-    university_group_name: Mapped[str | None] = mapped_column(unique=True)
+    university_group_id: Mapped[int | None] = mapped_column(
+        ForeignKey(UniversityGroup.id, ondelete="CASCADE"),
+        unique=True,
+    )
 
     __table_args__ = (
         CheckConstraint(
-            "(type = 'UNIVERSITY') = (university_group_name IS NOT NULL)",
-            name="ck_chats_university_group_name",
+            "(type = 'UNIVERSITY') = (university_group_id IS NOT NULL)",
+            name="ck_chats_university_group_id",
         ),
     )
 

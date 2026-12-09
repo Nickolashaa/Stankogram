@@ -48,6 +48,7 @@ class UserResponse(BaseResponse):
     is_admin: bool
     full_name: str
     last_online_at: datetime | None
+    university_group_id: int | None
 
 
 class UserImportRowSchema(Schema):

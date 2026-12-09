@@ -10,6 +10,10 @@ from .messages.mutations import MessageMutation
 from .messages.queries import MessageQuery
 from .notifications.mutations import NotificationMutation
 from .notifications.queries import NotificationQuery
+from .queues.mutations import QueueMutation
+from .queues.queries import QueueQuery
+from .universities.mutations import UniversityGroupMutation
+from .universities.queries import UniversityGroupQuery
 
 
 @strawberry.type
@@ -18,6 +22,8 @@ class Query(
     ChatQuery,
     MessageQuery,
     NotificationQuery,
+    QueueQuery,
+    UniversityGroupQuery,
 ):
     @strawberry.field
     async def health() -> int:
@@ -31,6 +37,8 @@ class Mutation(
     ChatMutation,
     MessageMutation,
     NotificationMutation,
+    QueueMutation,
+    UniversityGroupMutation,
 ):
     pass
 

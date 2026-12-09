@@ -6,6 +6,7 @@ from ...enums.events import EventType
 from ..base import Schema
 from ..chats.participants.schemas import ChatParticipantResponse
 from ..messages.schemas import MessageResponse
+from ..queues.schemas import QueueResponse
 
 
 class MessageEventSchema(Schema):
@@ -25,7 +26,19 @@ class ChatParticipantEventSchema(Schema):
     participant: ChatParticipantResponse
 
 
+QueueEventType = Literal[
+    EventType.CREATE_QUEUE,
+    EventType.UPDATE_QUEUE,
+    EventType.DELETE_QUEUE,
+]
+
+
+class QueueEventSchema(Schema):
+    type: QueueEventType
+    queue: QueueResponse
+
+
 EventSchema = Annotated[
-    MessageEventSchema | ChatParticipantEventSchema,
+    MessageEventSchema | ChatParticipantEventSchema | QueueEventSchema,
     Field(discriminator="type"),
 ]
