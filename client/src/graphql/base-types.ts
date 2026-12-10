@@ -145,6 +145,8 @@ export type CreatedUser = {
 export type CreatedUserObjectAlreadyExistsErrorObjectNotFoundError =
   CreatedUser | ObjectAlreadyExistsError | ObjectNotFoundError
 
+export type CreatedUserObjectNotFoundError = CreatedUser | ObjectNotFoundError
+
 export type DeleteMessage = {
   __typename?: "DeleteMessage"
   message: Message
@@ -305,6 +307,7 @@ export type Mutation = {
   userBlock: UserObjectNotFoundErrorInvalidInputError
   userCreate: CreatedUserObjectAlreadyExistsErrorObjectNotFoundError
   userDelete?: Maybe<Scalars["Void"]["output"]>
+  userResetPassword: CreatedUserObjectNotFoundError
   userResetPasswordConfirm?: Maybe<ObjectNotFoundErrorTooManyRequestsError>
   userResetPasswordRequest?: Maybe<TooManyRequestsError>
   userUnblock: UserObjectNotFoundErrorInvalidInputError
@@ -438,6 +441,10 @@ export type MutationUserCreateArgs = {
 }
 
 export type MutationUserDeleteArgs = {
+  id: Scalars["Int"]["input"]
+}
+
+export type MutationUserResetPasswordArgs = {
   id: Scalars["Int"]["input"]
 }
 

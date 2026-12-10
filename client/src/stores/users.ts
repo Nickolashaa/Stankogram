@@ -7,6 +7,7 @@ import { UserUpdateDocument } from "@/graphql/mutations/auth/user-update.generat
 import { UserDeleteDocument } from "@/graphql/mutations/auth/user-delete.generated"
 import { UserBlockDocument } from "@/graphql/mutations/auth/user-block.generated"
 import { UserUnblockDocument } from "@/graphql/mutations/auth/user-unblock.generated"
+import { UserResetPasswordDocument } from "@/graphql/mutations/auth/user-reset-password.generated"
 import { UsersDocument } from "@/graphql/queries/auth/users.generated"
 import {
   UsersImportDocument,
@@ -126,6 +127,23 @@ export const useUserStore = defineStore("users", () => {
     return data.userUnblock
   }
 
+  async function resetUserPassword(id: number) {
+    const { data } = await apolloClient.mutate({
+      mutation: UserResetPasswordDocument,
+      variables: { id },
+    })
+
+    if (
+      data === undefined ||
+      data === null ||
+      data.userResetPassword.__typename !== "CreatedUser"
+    ) {
+      throw new Error(data?.userResetPassword.message ?? "Failed to reset password")
+    }
+
+    return data.userResetPassword
+  }
+
   return {
     users,
     totalCount,
@@ -137,6 +155,7 @@ export const useUserStore = defineStore("users", () => {
     deleteUser,
     blockUser,
     unblockUser,
+    resetUserPassword,
     fetchImportTemplate,
     importUsers,
   }

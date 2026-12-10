@@ -121,7 +121,8 @@ _IMPORT_GUIDE_LINES = (
     f"За один раз можно загрузить не больше {settings.USERS_IMPORT_MAX_ROWS} строк.",
     "В ответ вернётся тот же файл с колонками «Результат», «Пароль» и «Причина».",
     "Пароли показываются один раз — сохраните файл и передайте их сотрудникам.",
-    "Забытый пароль восстанавливается через «Забыли пароль?» на странице входа.",
+    "Забытый пароль восстанавливается через «Забыли пароль?» на странице входа "
+    "или сбрасывается администратором в карточке сотрудника.",
 )
 
 
@@ -443,6 +444,28 @@ class AuthService(BaseService):
                 email=user.email,
                 password=new_password,
             ),
+        )
+
+    async def reset_password(
+        self,
+        id: int,
+    ) -> CreatedUserSchema:
+        await self.get(id)
+
+        password = self._generate_password()
+        hashed_password = await asyncio.to_thread(self._hash_password, password)
+
+        stmt = (
+            update(User)
+            .where(User.id == id)
+            .values(hashed_password=hashed_password)
+            .returning(User)
+        )
+        res = await self._execute(stmt)
+
+        return CreatedUserSchema(
+            user=UserResponse.model_validate(res.scalar_one()),
+            password=password,
         )
 
     async def get_from_token(

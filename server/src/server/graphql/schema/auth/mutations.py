@@ -388,6 +388,21 @@ class AuthMutation:
             )
 
     @strawberry.mutation(permission_classes=[IsAuthenticated, IsAdmin])
+    async def user_reset_password(
+        self,
+        info: AuthorizedAppInfo,
+        id: int,
+    ) -> CreatedUser | ObjectNotFoundError:
+        try:
+            instance = await info.context.services.auth_service.reset_password(id)
+            await info.context.session.commit()
+        except ObjectNotFound as e:
+            await info.context.session.rollback()
+            return ObjectNotFoundError.from_service_exception(e)
+
+        return CreatedUser.from_schema(instance)
+
+    @strawberry.mutation(permission_classes=[IsAuthenticated, IsAdmin])
     async def user_block(
         self,
         info: AuthorizedAppInfo,
