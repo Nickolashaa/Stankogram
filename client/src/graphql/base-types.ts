@@ -220,8 +220,8 @@ export type JwTs = {
   refreshToken: Scalars["String"]["output"]
 }
 
-export type JwTsObjectNotFoundErrorTooManyRequestsError =
-  JwTs | ObjectNotFoundError | TooManyRequestsError
+export type JwTsObjectNotFoundErrorUnauthorizedErrorTooManyRequestsError =
+  JwTs | ObjectNotFoundError | TooManyRequestsError | UnauthorizedError
 
 export type JwTsUnauthorizedErrorObjectNotFoundError =
   JwTs | ObjectNotFoundError | UnauthorizedError
@@ -287,7 +287,7 @@ export type Mutation = {
   joinQueue: QueueInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError
   leaveChat: ChatInvalidInputErrorObjectNotFoundError
   leaveQueue: QueueInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError
-  login: JwTsObjectNotFoundErrorTooManyRequestsError
+  login: JwTsObjectNotFoundErrorUnauthorizedErrorTooManyRequestsError
   logout?: Maybe<Scalars["Void"]["output"]>
   markChatRead: ChatParticipantObjectNotFoundError
   markRollCall: RollCallInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError
@@ -302,10 +302,12 @@ export type Mutation = {
   updateUniversityGroup: UniversityGroupObjectNotFoundErrorObjectAlreadyExistsError
   userAvatarDelete: User
   userAvatarUpdate: UserInvalidInputError
+  userBlock: UserObjectNotFoundErrorInvalidInputError
   userCreate: CreatedUserObjectAlreadyExistsErrorObjectNotFoundError
   userDelete?: Maybe<Scalars["Void"]["output"]>
   userResetPasswordConfirm?: Maybe<ObjectNotFoundErrorTooManyRequestsError>
   userResetPasswordRequest?: Maybe<TooManyRequestsError>
+  userUnblock: UserObjectNotFoundErrorInvalidInputError
   userUpdate: UserObjectAlreadyExistsErrorObjectNotFoundError
   usersImport: UsersImportReportInvalidInputError
 }
@@ -427,6 +429,10 @@ export type MutationUserAvatarUpdateArgs = {
   file: Scalars["Upload"]["input"]
 }
 
+export type MutationUserBlockArgs = {
+  id: Scalars["Int"]["input"]
+}
+
 export type MutationUserCreateArgs = {
   input: UserIn
 }
@@ -442,6 +448,10 @@ export type MutationUserResetPasswordConfirmArgs = {
 
 export type MutationUserResetPasswordRequestArgs = {
   email: Scalars["String"]["input"]
+}
+
+export type MutationUserUnblockArgs = {
+  id: Scalars["Int"]["input"]
 }
 
 export type MutationUserUpdateArgs = {
@@ -643,6 +653,7 @@ export type User = IBaseType & {
   fullName: Scalars["String"]["output"]
   id: Scalars["Int"]["output"]
   isAdmin: Scalars["Boolean"]["output"]
+  isBlocked: Scalars["Boolean"]["output"]
   isOnline: Scalars["Boolean"]["output"]
   lastOnlineAt?: Maybe<Scalars["DateTime"]["output"]>
   name: Scalars["String"]["output"]
@@ -660,6 +671,7 @@ export type UserCredentialsIn = {
 
 export type UserFiltersIn = {
   isAdmin?: InputMaybe<Scalars["Boolean"]["input"]>
+  isBlocked?: InputMaybe<Scalars["Boolean"]["input"]>
   role?: InputMaybe<EUserRole>
   searchQuery?: InputMaybe<Scalars["String"]["input"]>
 }
@@ -680,6 +692,9 @@ export type UserObjectAlreadyExistsErrorObjectNotFoundError =
   ObjectAlreadyExistsError | ObjectNotFoundError | User
 
 export type UserObjectNotFoundError = ObjectNotFoundError | User
+
+export type UserObjectNotFoundErrorInvalidInputError =
+  InvalidInputError | ObjectNotFoundError | User
 
 export type UsersImportReport = {
   __typename?: "UsersImportReport"

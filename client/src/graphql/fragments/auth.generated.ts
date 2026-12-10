@@ -16,6 +16,7 @@ export type UserFieldsFragment = {
   email: string
   role: Types.EUserRole
   isAdmin: boolean
+  isBlocked: boolean
   isOnline: boolean
   lastOnlineAt: string | null
   avatarUrl: string
@@ -33,6 +34,7 @@ export const UserFieldsFragmentDoc = gql`
     email
     role
     isAdmin
+    isBlocked
     isOnline
     lastOnlineAt
     avatarUrl

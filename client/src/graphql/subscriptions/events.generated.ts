@@ -42,6 +42,7 @@ export type EventsSubscription = {
             email: string
             role: Types.EUserRole
             isAdmin: boolean
+            isBlocked: boolean
             isOnline: boolean
             lastOnlineAt: string | null
             avatarUrl: string
@@ -66,6 +67,7 @@ export type EventsSubscription = {
             email: string
             role: Types.EUserRole
             isAdmin: boolean
+            isBlocked: boolean
             isOnline: boolean
             lastOnlineAt: string | null
             avatarUrl: string
@@ -89,6 +91,7 @@ export type EventsSubscription = {
                 email: string
                 role: Types.EUserRole
                 isAdmin: boolean
+                isBlocked: boolean
                 isOnline: boolean
                 lastOnlineAt: string | null
                 avatarUrl: string
@@ -136,6 +139,7 @@ export type EventsSubscription = {
               email: string
               role: Types.EUserRole
               isAdmin: boolean
+              isBlocked: boolean
               isOnline: boolean
               lastOnlineAt: string | null
               avatarUrl: string
@@ -168,6 +172,7 @@ export type EventsSubscription = {
             email: string
             role: Types.EUserRole
             isAdmin: boolean
+            isBlocked: boolean
             isOnline: boolean
             lastOnlineAt: string | null
             avatarUrl: string
@@ -213,6 +218,7 @@ export type EventsSubscription = {
               email: string
               role: Types.EUserRole
               isAdmin: boolean
+              isBlocked: boolean
               isOnline: boolean
               lastOnlineAt: string | null
               avatarUrl: string
@@ -241,6 +247,7 @@ export type EventsSubscription = {
               email: string
               role: Types.EUserRole
               isAdmin: boolean
+              isBlocked: boolean
               isOnline: boolean
               lastOnlineAt: string | null
               avatarUrl: string
