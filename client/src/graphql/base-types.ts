@@ -686,6 +686,7 @@ export type UserFiltersIn = {
   isBlocked?: InputMaybe<Scalars["Boolean"]["input"]>
   role?: InputMaybe<EUserRole>
   searchQuery?: InputMaybe<Scalars["String"]["input"]>
+  universityGroupId?: InputMaybe<Scalars["Int"]["input"]>
 }
 
 export type UserIn = {
