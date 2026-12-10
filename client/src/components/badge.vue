@@ -12,6 +12,7 @@ const iconByVariant: Partial<Record<BadgeVariant, IconName>> = {
   developer: "code",
   "chat-admin": "crown",
   muted: "mute",
+  blocked: "lock",
 }
 
 const colorClasses: Record<BadgeVariant, string> = {
@@ -20,6 +21,7 @@ const colorClasses: Record<BadgeVariant, string> = {
   "chat-admin":
     "bg-blue-500/12 text-blue-600 ring-1 ring-blue-500/25 ring-inset dark:text-blue-400",
   muted: "bg-red-500/12 text-red-600 ring-1 ring-red-500/25 ring-inset dark:text-red-400",
+  blocked: "bg-red-500/12 text-red-600 ring-1 ring-red-500/25 ring-inset dark:text-red-400",
 }
 
 const icon = computed(() => iconByVariant[props.variant])

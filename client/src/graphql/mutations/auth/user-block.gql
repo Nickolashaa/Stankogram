@@ -1,0 +1,14 @@
+mutation UserBlock($id: Int!) {
+  userBlock(id: $id) {
+    __typename
+    ... on User {
+      ...UserFields
+    }
+    ... on ObjectNotFoundError {
+      message
+    }
+    ... on InvalidInputError {
+      message
+    }
+  }
+}

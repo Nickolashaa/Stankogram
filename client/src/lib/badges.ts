@@ -1,7 +1,7 @@
 import { EUserRole } from "@/graphql/base-types"
 import { roleLabels } from "@/lib/roles"
 
-export type BadgeVariant = "role" | "developer" | "chat-admin" | "muted"
+export type BadgeVariant = "role" | "developer" | "chat-admin" | "muted" | "blocked"
 
 export type Badge = {
   label: string
@@ -11,6 +11,7 @@ export type Badge = {
 type BadgeUser = {
   role: EUserRole
   isAdmin: boolean
+  isBlocked?: boolean
 }
 
 type BadgeParticipant = {
@@ -23,6 +24,10 @@ export function userBadges(user: BadgeUser): Badge[] {
 
   if (user.isAdmin) {
     badges.push({ label: "Разработчик", variant: "developer" })
+  }
+
+  if (user.isBlocked === true) {
+    badges.push({ label: "Заблокирован", variant: "blocked" })
   }
 
   return badges

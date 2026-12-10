@@ -5,6 +5,8 @@ import { mutateWithFile } from "@/api/upload"
 import { UserCreateDocument } from "@/graphql/mutations/auth/user-create.generated"
 import { UserUpdateDocument } from "@/graphql/mutations/auth/user-update.generated"
 import { UserDeleteDocument } from "@/graphql/mutations/auth/user-delete.generated"
+import { UserBlockDocument } from "@/graphql/mutations/auth/user-block.generated"
+import { UserUnblockDocument } from "@/graphql/mutations/auth/user-unblock.generated"
 import { UsersDocument } from "@/graphql/queries/auth/users.generated"
 import {
   UsersImportDocument,
@@ -98,6 +100,32 @@ export const useUserStore = defineStore("users", () => {
     })
   }
 
+  async function blockUser(id: number) {
+    const { data } = await apolloClient.mutate({
+      mutation: UserBlockDocument,
+      variables: { id },
+    })
+
+    if (data === undefined || data === null || data.userBlock.__typename !== "User") {
+      throw new Error(data?.userBlock.message ?? "Failed to block user")
+    }
+
+    return data.userBlock
+  }
+
+  async function unblockUser(id: number) {
+    const { data } = await apolloClient.mutate({
+      mutation: UserUnblockDocument,
+      variables: { id },
+    })
+
+    if (data === undefined || data === null || data.userUnblock.__typename !== "User") {
+      throw new Error(data?.userUnblock.message ?? "Failed to unblock user")
+    }
+
+    return data.userUnblock
+  }
+
   return {
     users,
     totalCount,
@@ -107,6 +135,8 @@ export const useUserStore = defineStore("users", () => {
     createUser,
     updateUser,
     deleteUser,
+    blockUser,
+    unblockUser,
     fetchImportTemplate,
     importUsers,
   }

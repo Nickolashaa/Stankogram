@@ -23,6 +23,7 @@ const { users, totalCount } = storeToRefs(userStore)
 const searchQuery = ref("")
 const roleFilter = ref<"" | EUserRole>("")
 const isAdminFilter = ref<"" | "true" | "false">("")
+const isBlockedFilter = ref<"" | "true" | "false">("")
 
 const loading = ref(false)
 
@@ -30,6 +31,7 @@ const filterQuery = computed(() => ({
   searchQuery: searchQuery.value.trim() === "" ? undefined : searchQuery.value.trim(),
   role: roleFilter.value === "" ? undefined : roleFilter.value,
   isAdmin: isAdminFilter.value === "" ? undefined : isAdminFilter.value === "true",
+  isBlocked: isBlockedFilter.value === "" ? undefined : isBlockedFilter.value === "true",
 }))
 
 async function fetchUsers() {
@@ -105,7 +107,13 @@ async function handleImported() {
 }
 
 async function handleDelete(user: UserFieldsFragment) {
-  if (!window.confirm(`Удалить пользователя ${fullName(user)}?`)) {
+  if (
+    !window.confirm(
+      `Удалить пользователя ${fullName(user)}?\n\n` +
+        "Все его сообщения и файлы будут удалены безвозвратно. " +
+        "Чтобы только закрыть доступ, используйте блокировку.",
+    )
+  ) {
     return
   }
 
@@ -119,6 +127,39 @@ async function handleDelete(user: UserFieldsFragment) {
   }
 
   notify.success("Пользователь удалён")
+  await fetchUsers()
+}
+
+async function handleToggleBlock(user: UserFieldsFragment) {
+  const name = fullName(user)
+  if (
+    !user.isBlocked &&
+    !window.confirm(
+      `Заблокировать пользователя ${name}?\n\n` +
+        "Он не сможет войти, а текущие сессии перестанут работать. " +
+        "Сообщения и участие в чатах сохранятся.",
+    )
+  ) {
+    return
+  }
+
+  try {
+    const updated = user.isBlocked
+      ? await userStore.unblockUser(user.id)
+      : await userStore.blockUser(user.id)
+    if (cardUser.value?.id === updated.id) {
+      cardUser.value = updated
+    }
+  } catch (error) {
+    notify.error(
+      error instanceof Error && error.message !== ""
+        ? error.message
+        : "Не удалось изменить статус пользователя",
+    )
+    return
+  }
+
+  notify.success(user.isBlocked ? `${name} разблокирован` : `${name} заблокирован`)
   await fetchUsers()
 }
 </script>
@@ -141,6 +182,7 @@ async function handleDelete(user: UserFieldsFragment) {
       v-model:search="searchQuery"
       v-model:role="roleFilter"
       v-model:is-admin="isAdminFilter"
+      v-model:is-blocked="isBlockedFilter"
     />
 
     <AdminUsersTable
@@ -148,6 +190,7 @@ async function handleDelete(user: UserFieldsFragment) {
       @open="cardUser = $event"
       @edit="openEditDialog"
       @delete="handleDelete"
+      @toggle-block="handleToggleBlock"
     />
 
     <AdminUserCardDialog
@@ -155,6 +198,7 @@ async function handleDelete(user: UserFieldsFragment) {
       @close="cardUser = null"
       @edit="openEditDialog"
       @delete="handleDelete"
+      @toggle-block="handleToggleBlock"
     />
 
     <UserCredentialsDialog

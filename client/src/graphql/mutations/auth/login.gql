@@ -7,6 +7,9 @@ mutation Login($input: UserCredentialsIn!) {
     ... on ObjectNotFoundError {
       message
     }
+    ... on UnauthorizedError {
+      message
+    }
     ... on TooManyRequestsError {
       message
     }
