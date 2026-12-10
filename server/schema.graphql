@@ -3,6 +3,15 @@ type AddChatParticipant {
   participant: ChatParticipant!
 }
 
+type AdminStats {
+  users: UsersStats!
+  chats: ChatsStats!
+  messages: MessagesStats!
+  attachments: AttachmentsStats!
+  messagesByDay: [DayCount!]!
+  topChats: [ChatActivity!]!
+}
+
 type Attachment implements IBaseType {
   id: Int!
   createdAt: DateTime!
@@ -37,6 +46,11 @@ input AttachmentUploadIn {
 
 union AttachmentUploadInvalidInputErrorObjectNotFoundError = AttachmentUpload | InvalidInputError | ObjectNotFoundError
 
+type AttachmentsStats {
+  count: Int!
+  totalSize: Float!
+}
+
 input BasePaginationIn {
   limit: Int
   offset: Int
@@ -52,6 +66,14 @@ type Chat implements IBaseType {
   avatarUrl: String
   participants: [ChatParticipant!]!
   lastMessage: Message
+}
+
+type ChatActivity {
+  chatId: Int!
+  type: EChatType!
+  title: String!
+  universityGroupTitle: String
+  messages: Int!
 }
 
 input ChatFiltersIn {
@@ -97,6 +119,12 @@ type ChatsMeta implements IBaseMeta {
 
 union ChatsMetaUnauthorizedError = ChatsMeta | UnauthorizedError
 
+type ChatsStats {
+  public: Int!
+  university: Int!
+  private: Int!
+}
+
 type CreateMessage {
   message: Message!
 }
@@ -114,8 +142,16 @@ union CreatedUserObjectAlreadyExistsErrorObjectNotFoundError = CreatedUser | Obj
 
 union CreatedUserObjectNotFoundError = CreatedUser | ObjectNotFoundError
 
+"""Date (isoformat)"""
+scalar Date
+
 """Date with time (isoformat)"""
 scalar DateTime
+
+type DayCount {
+  date: Date!
+  count: Int!
+}
 
 type DeleteMessage {
   message: Message!
@@ -222,6 +258,13 @@ type MessagesMeta implements IBaseMeta {
   messages: [Message!]!
 }
 
+type MessagesStats {
+  total: Int!
+  today: Int!
+  week: Int!
+  activeUsersWeek: Int!
+}
+
 type Mutation {
   createAttachmentUpload(input: AttachmentUploadIn!): AttachmentUploadInvalidInputErrorObjectNotFoundError!
   login(input: UserCredentialsIn!): JWTsObjectNotFoundErrorUnauthorizedErrorTooManyRequestsError!
@@ -307,6 +350,7 @@ type Query {
   messagePosition(messageId: Int!): Int!
   meNotifications(pagination: BasePaginationIn = null): NotificationsMeta!
   queues(universityGroupId: Int!): [Queue!]!
+  adminStats(timezone: String! = "UTC", days: Int! = 14): AdminStats!
   universityGroups: [UniversityGroup!]!
   health: Int!
 }
@@ -456,6 +500,15 @@ union UsersImportReportInvalidInputError = UsersImportReport | InvalidInputError
 type UsersMeta implements IBaseMeta {
   count: Int!
   users: [User!]!
+}
+
+type UsersStats {
+  total: Int!
+  students: Int!
+  teachers: Int!
+  blocked: Int!
+  withoutGroup: Int!
+  online: Int!
 }
 
 """Represents NULL values"""
