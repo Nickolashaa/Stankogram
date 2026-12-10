@@ -177,7 +177,7 @@ type JWTs {
   refreshToken: String!
 }
 
-union JWTsObjectNotFoundErrorTooManyRequestsError = JWTs | ObjectNotFoundError | TooManyRequestsError
+union JWTsObjectNotFoundErrorUnauthorizedErrorTooManyRequestsError = JWTs | ObjectNotFoundError | UnauthorizedError | TooManyRequestsError
 
 union JWTsUnauthorizedErrorObjectNotFoundError = JWTs | UnauthorizedError | ObjectNotFoundError
 
@@ -222,13 +222,15 @@ type MessagesMeta implements IBaseMeta {
 
 type Mutation {
   createAttachmentUpload(input: AttachmentUploadIn!): AttachmentUploadInvalidInputErrorObjectNotFoundError!
-  login(input: UserCredentialsIn!): JWTsObjectNotFoundErrorTooManyRequestsError!
+  login(input: UserCredentialsIn!): JWTsObjectNotFoundErrorUnauthorizedErrorTooManyRequestsError!
   refresh: JWTsUnauthorizedErrorObjectNotFoundError!
   logout: Void
   userCreate(input: UserIn!): CreatedUserObjectAlreadyExistsErrorObjectNotFoundError!
   usersImport(file: Upload!): UsersImportReportInvalidInputError!
   userUpdate(id: Int!, input: UserIn!): UserObjectAlreadyExistsErrorObjectNotFoundError!
   userDelete(id: Int!): Void
+  userBlock(id: Int!): UserObjectNotFoundErrorInvalidInputError!
+  userUnblock(id: Int!): UserObjectNotFoundErrorInvalidInputError!
   userAvatarUpdate(file: Upload!): UserInvalidInputError!
   userAvatarDelete: User!
   userResetPasswordRequest(email: String!): TooManyRequestsError
@@ -399,6 +401,7 @@ type User implements IBaseType {
   email: String!
   role: EUserRole!
   isAdmin: Boolean!
+  isBlocked: Boolean!
   fullName: String!
   lastOnlineAt: DateTime
   universityGroup: UniversityGroup
@@ -415,6 +418,7 @@ input UserFiltersIn {
   searchQuery: String
   role: EUserRole
   isAdmin: Boolean
+  isBlocked: Boolean
 }
 
 input UserIn {
@@ -432,6 +436,8 @@ union UserInvalidInputError = User | InvalidInputError
 union UserObjectAlreadyExistsErrorObjectNotFoundError = User | ObjectAlreadyExistsError | ObjectNotFoundError
 
 union UserObjectNotFoundError = User | ObjectNotFoundError
+
+union UserObjectNotFoundErrorInvalidInputError = User | ObjectNotFoundError | InvalidInputError
 
 type UsersImportReport {
   file: XlsxFile!
