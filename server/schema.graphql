@@ -423,6 +423,7 @@ input UserFiltersIn {
   role: EUserRole
   isAdmin: Boolean
   isBlocked: Boolean
+  universityGroupId: Int
 }
 
 input UserIn {

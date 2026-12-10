@@ -22,6 +22,7 @@ export type UserFiltersIn = {
   isBlocked?: boolean | null | undefined
   role?: EUserRole | null | undefined
   searchQuery?: string | null | undefined
+  universityGroupId?: number | null | undefined
 }
 
 export type UsersQueryVariables = Exact<{

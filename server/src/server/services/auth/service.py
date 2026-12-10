@@ -290,8 +290,13 @@ class AuthService(BaseService):
         if (ids := filters.get("ids")) is not None:
             stmt = stmt.where(User.id.in_(ids))
 
-        if (university_group_id := filters.get("university_group_id")) is not None:
-            stmt = stmt.where(User.university_group_id == university_group_id)
+        if "university_group_id" in filters:
+            university_group_id = filters["university_group_id"]
+            stmt = stmt.where(
+                User.university_group_id.is_(None)
+                if university_group_id is None
+                else User.university_group_id == university_group_id
+            )
 
         return stmt
 
