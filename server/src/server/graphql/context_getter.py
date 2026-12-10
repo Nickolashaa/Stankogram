@@ -16,6 +16,7 @@ from ..dependencies.queues import get_queue_service
 from ..dependencies.rate_limit import get_rate_limit_service
 from ..dependencies.roll_calls import get_roll_call_service
 from ..dependencies.session import get_session
+from ..dependencies.stats import get_stats_service
 from ..dependencies.storage import get_storage_service
 from ..dependencies.universities import get_university_group_service
 from ..services import Services
@@ -32,6 +33,7 @@ from ..services.presence import PresenceService
 from ..services.queues import QueueService
 from ..services.rate_limit import RateLimitService
 from ..services.roll_calls import RollCallService
+from ..services.stats import StatsService
 from ..services.storage import StorageService
 from ..services.universities import UniversityGroupService
 from .context import AuthorizedContext, Context
@@ -79,6 +81,7 @@ async def context_getter(
     queue_service: QueueService = Depends(get_queue_service),
     rate_limit_service: RateLimitService = Depends(get_rate_limit_service),
     roll_call_service: RollCallService = Depends(get_roll_call_service),
+    stats_service: StatsService = Depends(get_stats_service),
     storage_service: StorageService = Depends(get_storage_service),
     university_group_service: UniversityGroupService = Depends(
         get_university_group_service
@@ -100,6 +103,7 @@ async def context_getter(
             queue_service=queue_service,
             rate_limit_service=rate_limit_service,
             roll_call_service=roll_call_service,
+            stats_service=stats_service,
             storage_service=storage_service,
             university_group_service=university_group_service,
         ),

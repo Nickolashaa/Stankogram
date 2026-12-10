@@ -1,0 +1,38 @@
+query AdminStats($timezone: String!, $days: Int!) {
+  adminStats(timezone: $timezone, days: $days) {
+    users {
+      total
+      students
+      teachers
+      blocked
+      withoutGroup
+      online
+    }
+    chats {
+      public
+      university
+      private
+    }
+    messages {
+      total
+      today
+      week
+      activeUsersWeek
+    }
+    attachments {
+      count
+      totalSize
+    }
+    messagesByDay {
+      date
+      count
+    }
+    topChats {
+      chatId
+      type
+      title
+      universityGroupTitle
+      messages
+    }
+  }
+}
