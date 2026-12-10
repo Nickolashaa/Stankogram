@@ -37,4 +37,4 @@ class UserGetListFilters(TypedDict):
     is_admin: NotRequired[bool]
     is_blocked: NotRequired[bool]
     ids: NotRequired[Sequence[int]]
-    university_group_id: NotRequired[int]
+    university_group_id: NotRequired[int | None]
