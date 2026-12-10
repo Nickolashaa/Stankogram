@@ -112,6 +112,8 @@ type CreatedUser {
 
 union CreatedUserObjectAlreadyExistsErrorObjectNotFoundError = CreatedUser | ObjectAlreadyExistsError | ObjectNotFoundError
 
+union CreatedUserObjectNotFoundError = CreatedUser | ObjectNotFoundError
+
 """Date with time (isoformat)"""
 scalar DateTime
 
@@ -229,6 +231,7 @@ type Mutation {
   usersImport(file: Upload!): UsersImportReportInvalidInputError!
   userUpdate(id: Int!, input: UserIn!): UserObjectAlreadyExistsErrorObjectNotFoundError!
   userDelete(id: Int!): Void
+  userResetPassword(id: Int!): CreatedUserObjectNotFoundError!
   userBlock(id: Int!): UserObjectNotFoundErrorInvalidInputError!
   userUnblock(id: Int!): UserObjectNotFoundErrorInvalidInputError!
   userAvatarUpdate(file: Upload!): UserInvalidInputError!
