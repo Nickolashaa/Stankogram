@@ -7,6 +7,8 @@ export type Scalars = {
   Boolean: { input: boolean; output: boolean }
   Int: { input: number; output: number }
   Float: { input: number; output: number }
+  /** Date (isoformat) */
+  Date: { input: string; output: string }
   /** Date with time (isoformat) */
   DateTime: { input: string; output: string }
   /** Represents a file upload. */
@@ -19,6 +21,16 @@ export type AddChatParticipant = {
   __typename?: "AddChatParticipant"
   chatId: Scalars["Int"]["output"]
   participant: ChatParticipant
+}
+
+export type AdminStats = {
+  __typename?: "AdminStats"
+  attachments: AttachmentsStats
+  chats: ChatsStats
+  messages: MessagesStats
+  messagesByDay: Array<DayCount>
+  topChats: Array<ChatActivity>
+  users: UsersStats
 }
 
 export type Attachment = IBaseType & {
@@ -58,6 +70,12 @@ export type AttachmentUploadIn = {
 export type AttachmentUploadInvalidInputErrorObjectNotFoundError =
   AttachmentUpload | InvalidInputError | ObjectNotFoundError
 
+export type AttachmentsStats = {
+  __typename?: "AttachmentsStats"
+  count: Scalars["Int"]["output"]
+  totalSize: Scalars["Float"]["output"]
+}
+
 export type BasePaginationIn = {
   limit?: InputMaybe<Scalars["Int"]["input"]>
   offset?: InputMaybe<Scalars["Int"]["input"]>
@@ -74,6 +92,15 @@ export type Chat = IBaseType & {
   type: EChatType
   universityGroup?: Maybe<UniversityGroup>
   updatedAt: Scalars["DateTime"]["output"]
+}
+
+export type ChatActivity = {
+  __typename?: "ChatActivity"
+  chatId: Scalars["Int"]["output"]
+  messages: Scalars["Int"]["output"]
+  title: Scalars["String"]["output"]
+  type: EChatType
+  universityGroupTitle?: Maybe<Scalars["String"]["output"]>
 }
 
 export type ChatFiltersIn = {
@@ -126,6 +153,13 @@ export type ChatsMeta = IBaseMeta & {
 
 export type ChatsMetaUnauthorizedError = ChatsMeta | UnauthorizedError
 
+export type ChatsStats = {
+  __typename?: "ChatsStats"
+  private: Scalars["Int"]["output"]
+  public: Scalars["Int"]["output"]
+  university: Scalars["Int"]["output"]
+}
+
 export type CreateMessage = {
   __typename?: "CreateMessage"
   message: Message
@@ -146,6 +180,12 @@ export type CreatedUserObjectAlreadyExistsErrorObjectNotFoundError =
   CreatedUser | ObjectAlreadyExistsError | ObjectNotFoundError
 
 export type CreatedUserObjectNotFoundError = CreatedUser | ObjectNotFoundError
+
+export type DayCount = {
+  __typename?: "DayCount"
+  count: Scalars["Int"]["output"]
+  date: Scalars["Date"]["output"]
+}
 
 export type DeleteMessage = {
   __typename?: "DeleteMessage"
@@ -270,6 +310,14 @@ export type MessagesMeta = IBaseMeta & {
   __typename?: "MessagesMeta"
   count: Scalars["Int"]["output"]
   messages: Array<Message>
+}
+
+export type MessagesStats = {
+  __typename?: "MessagesStats"
+  activeUsersWeek: Scalars["Int"]["output"]
+  today: Scalars["Int"]["output"]
+  total: Scalars["Int"]["output"]
+  week: Scalars["Int"]["output"]
 }
 
 export type Mutation = {
@@ -514,6 +562,7 @@ export type PublicChatIn = {
 
 export type Query = {
   __typename?: "Query"
+  adminStats: AdminStats
   chats: ChatsMeta
   health: Scalars["Int"]["output"]
   me: UserObjectNotFoundError
@@ -525,6 +574,11 @@ export type Query = {
   universityGroups: Array<UniversityGroup>
   users: UsersMeta
   usersImportTemplate: XlsxFile
+}
+
+export type QueryAdminStatsArgs = {
+  days?: Scalars["Int"]["input"]
+  timezone?: Scalars["String"]["input"]
 }
 
 export type QueryChatsArgs = {
@@ -723,6 +777,16 @@ export type UsersMeta = IBaseMeta & {
   __typename?: "UsersMeta"
   count: Scalars["Int"]["output"]
   users: Array<User>
+}
+
+export type UsersStats = {
+  __typename?: "UsersStats"
+  blocked: Scalars["Int"]["output"]
+  online: Scalars["Int"]["output"]
+  students: Scalars["Int"]["output"]
+  teachers: Scalars["Int"]["output"]
+  total: Scalars["Int"]["output"]
+  withoutGroup: Scalars["Int"]["output"]
 }
 
 export type XlsxFile = {
