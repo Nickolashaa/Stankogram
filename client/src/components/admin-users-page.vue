@@ -55,7 +55,7 @@ watch(filterQuery, fetchUsers)
 
 onMounted(fetchUsers)
 
-const credentials = ref<{ email: string; password: string } | null>(null)
+const credentials = ref<{ email: string; password: string; title: string } | null>(null)
 
 const dialogOpen = ref(false)
 const dialogMode = ref<"create" | "edit">("create")
@@ -86,7 +86,11 @@ async function handleSubmit(data: UserIn) {
   try {
     if (dialogMode.value === "create") {
       const created = await userStore.createUser(data)
-      credentials.value = { email: created.user.email, password: created.password }
+      credentials.value = {
+        email: created.user.email,
+        password: created.password,
+        title: "Пользователь создан",
+      }
     } else if (editingUser.value !== null) {
       await userStore.updateUser(editingUser.value.id, data)
       notify.success("Данные пользователя обновлены")
@@ -128,6 +132,29 @@ async function handleDelete(user: UserFieldsFragment) {
 
   notify.success("Пользователь удалён")
   await fetchUsers()
+}
+
+async function handleResetPassword(user: UserFieldsFragment) {
+  if (
+    !window.confirm(
+      `Сбросить пароль пользователя ${fullName(user)}?\n\n` +
+        "Старый пароль перестанет подходить, новый будет показан один раз.",
+    )
+  ) {
+    return
+  }
+
+  try {
+    const result = await userStore.resetUserPassword(user.id)
+    cardUser.value = null
+    credentials.value = {
+      email: result.user.email,
+      password: result.password,
+      title: "Пароль сброшен",
+    }
+  } catch {
+    notify.error("Не удалось сбросить пароль")
+  }
 }
 
 async function handleToggleBlock(user: UserFieldsFragment) {
@@ -191,6 +218,7 @@ async function handleToggleBlock(user: UserFieldsFragment) {
       @edit="openEditDialog"
       @delete="handleDelete"
       @toggle-block="handleToggleBlock"
+      @reset-password="handleResetPassword"
     />
 
     <AdminUserCardDialog
@@ -199,12 +227,14 @@ async function handleToggleBlock(user: UserFieldsFragment) {
       @edit="openEditDialog"
       @delete="handleDelete"
       @toggle-block="handleToggleBlock"
+      @reset-password="handleResetPassword"
     />
 
     <UserCredentialsDialog
       :open="credentials !== null"
       :email="credentials?.email ?? ''"
       :password="credentials?.password ?? ''"
+      :title="credentials?.title"
       @close="credentials = null"
     />
 

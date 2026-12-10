@@ -4,11 +4,15 @@ import Button from "@/components/button.vue"
 import { buildInviteText } from "@/lib/invite"
 import { notify } from "@/lib/notify"
 
-const props = defineProps<{
-  open: boolean
-  email: string
-  password: string
-}>()
+const props = withDefaults(
+  defineProps<{
+    open: boolean
+    email: string
+    password: string
+    title?: string
+  }>(),
+  { title: "Пользователь создан" },
+)
 
 const emit = defineEmits<{
   close: []
@@ -32,7 +36,7 @@ async function copyInvite() {
       <div
         class="glass-strong hairline shadow-float flex w-full max-w-md animate-pop flex-col gap-4 rounded-card p-5 sm:p-8"
       >
-        <h2 class="m-0 text-xl font-semibold tracking-tight text-main">Пользователь создан</h2>
+        <h2 class="m-0 text-xl font-semibold tracking-tight text-main">{{ title }}</h2>
 
         <p class="m-0 text-sm text-second">
           Пароль показывается один раз. Кнопка ниже копирует готовое приглашение со ссылкой на сайт

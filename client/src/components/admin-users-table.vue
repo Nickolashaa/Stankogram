@@ -15,6 +15,7 @@ const emit = defineEmits<{
   edit: [user: UserFieldsFragment]
   delete: [user: UserFieldsFragment]
   toggleBlock: [user: UserFieldsFragment]
+  resetPassword: [user: UserFieldsFragment]
 }>()
 
 type UserContextMenu = {
@@ -51,6 +52,14 @@ function handleEdit() {
   closeContextMenu()
   if (user !== undefined) {
     emit("edit", user)
+  }
+}
+
+function handleResetPassword() {
+  const user = contextMenu.value?.user
+  closeContextMenu()
+  if (user !== undefined) {
+    emit("resetPassword", user)
   }
 }
 
@@ -139,6 +148,14 @@ function handleDelete() {
         @click="handleEdit"
       >
         Редактировать
+      </button>
+
+      <button
+        type="button"
+        class="press cursor-pointer rounded-input px-3 py-2 text-left text-sm text-main hover:bg-main/6"
+        @click="handleResetPassword"
+      >
+        Сбросить пароль
       </button>
 
       <button
