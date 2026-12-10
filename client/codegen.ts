@@ -1,6 +1,7 @@
 import type { CodegenConfig } from "@graphql-codegen/cli"
 
 const scalars = {
+  Date: { input: "string", output: "string" },
   DateTime: { input: "string", output: "string" },
   Void: { input: "null", output: "null" },
   Upload: { input: "File", output: "File" },

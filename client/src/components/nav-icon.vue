@@ -35,6 +35,8 @@ export type IconName =
   | "lock"
   | "unlock"
   | "key"
+  | "chart"
+  | "refresh"
 
 const props = withDefaults(
   defineProps<{
@@ -171,6 +173,18 @@ const props = withDefaults(
     <template v-else-if="name === 'unlock'">
       <rect x="4" y="11" width="16" height="10" rx="2" />
       <path d="M8 11V7a4 4 0 0 1 7.75-1.4" />
+    </template>
+
+    <template v-else-if="name === 'refresh'">
+      <path d="M20 11a8 8 0 1 0-2.3 5.7" />
+      <polyline points="20 4 20 11 13 11" />
+    </template>
+
+    <template v-else-if="name === 'chart'">
+      <line x1="4" y1="20" x2="20" y2="20" />
+      <line x1="7" y1="16" x2="7" y2="11" />
+      <line x1="12" y1="16" x2="12" y2="5" />
+      <line x1="17" y1="16" x2="17" y2="9" />
     </template>
 
     <template v-else-if="name === 'key'">
