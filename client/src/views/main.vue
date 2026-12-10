@@ -40,9 +40,14 @@ onMounted(() => {
 
 function handleRemoveParticipant(chatId: number, userId: number) {
   const isSelf = userId === authStore.user?.id
-  const isPrivate = chatStore.chats.find((chat) => chat.id === chatId)?.type === EChatType.Private
+  const chatType = chatStore.chats.find((chat) => chat.id === chatId)?.type
+  const isPrivate = chatType === EChatType.Private
 
   chatStore.handleRemoveParticipant(chatId, userId)
+
+  if (isSelf && chatType === EChatType.University) {
+    void authStore.fetchUser()
+  }
 
   if ((!isSelf && !isPrivate) || Number(route.params.chatId) !== chatId) {
     return

@@ -156,6 +156,7 @@ export const useAuthStore = defineStore("auth", () => {
     user,
     accessToken,
     ensureUser,
+    fetchUser,
     refresh,
   }
 })
