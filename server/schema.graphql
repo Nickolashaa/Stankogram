@@ -241,6 +241,7 @@ type Mutation {
   createPrivateChat(input: PrivateChatIn!): ChatInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError!
   createPublicChat(input: PublicChatIn!): ChatInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError!
   createUniversityChat(input: UniversityChatIn!): ChatInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError!
+  deleteChat(chatId: Int!): ChatInvalidInputErrorObjectNotFoundError!
   updateChat(chatId: Int!, input: ChatUpdateIn!): ChatInvalidInputErrorObjectNotFoundError!
   chatAvatarUpdate(chatId: Int!, file: Upload!): ChatInvalidInputErrorObjectNotFoundError!
   chatAvatarDelete(chatId: Int!): ChatInvalidInputErrorObjectNotFoundError!

@@ -1,6 +1,6 @@
 from typing import Unpack
 
-from sqlalchemy import Select, insert, select, update
+from sqlalchemy import Select, delete, insert, select, update
 from sqlalchemy.exc import IntegrityError
 
 from ...database.models.universities import UniversityGroup
@@ -47,6 +47,13 @@ class UniversityGroupService(BaseService):
             raise ObjectAlreadyExists(f"University group {title} already exists")
 
         return UniversityGroupResponse.model_validate(res.scalar_one())
+
+    async def delete(self, id: int) -> None:
+        await self.get(id)
+
+        stmt = delete(UniversityGroup).where(UniversityGroup.id == id)
+
+        await self._execute(stmt)
 
     @staticmethod
     def _apply_filters(

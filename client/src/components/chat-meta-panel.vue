@@ -30,7 +30,7 @@ const props = withDefaults(
   },
 )
 
-const emit = defineEmits<{ left: []; close: [] }>()
+const emit = defineEmits<{ left: []; close: []; delete: [] }>()
 
 const variantClasses = {
   sidebar: "glass h-full xl:w-84 xl:shrink-0 xl:hairline-l",
@@ -456,6 +456,17 @@ watch(
       >
         <NavIcon name="logout" :size="16" />
         Выйти из чата
+      </button>
+    </div>
+
+    <div v-if="manage" class="hairline-t mt-auto px-4 py-4 lg:px-6">
+      <button
+        type="button"
+        class="press flex w-full cursor-pointer items-center justify-center gap-2 rounded-input bg-red-500/10 px-4 py-3 text-sm font-medium text-red-600 ring-1 ring-red-500/20 ring-inset hover:bg-red-500/18 dark:text-red-400"
+        @click="emit('delete')"
+      >
+        <NavIcon name="delete" :size="16" />
+        {{ isUniversity ? "Удалить группу" : "Удалить чат" }}
       </button>
     </div>
 

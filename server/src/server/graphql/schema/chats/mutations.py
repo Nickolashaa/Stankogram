@@ -179,6 +179,50 @@ class ChatMutation:
             await info.context.session.rollback()
             return ObjectAlreadyExistsError.from_service_exception(e)
 
+    @strawberry.mutation(permission_classes=[IsAuthenticated, IsAdmin])
+    async def delete_chat(
+        self,
+        info: AuthorizedAppInfo,
+        chat_id: int,
+    ) -> Chat | InvalidInputError | ObjectNotFoundError:
+        services = info.context.services
+
+        try:
+            instance = await services.chat_service.get(chat_id)
+        except ObjectNotFound as e:
+            return ObjectNotFoundError.from_service_exception(e)
+
+        if instance.type == ChatType.PRIVATE:
+            return InvalidInputError(message="Private chat cannot be deleted")
+
+        participants = await services.chat_participant_service.get_list(chat_id=chat_id)
+        attachments = await services.attachment_service.get_list(chat_id=chat_id)
+
+        try:
+            if instance.university_group_id is not None:
+                await services.university_group_service.delete(
+                    instance.university_group_id
+                )
+            else:
+                await services.chat_service.delete(chat_id)
+            await info.context.session.commit()
+        except ObjectNotFound as e:
+            await info.context.session.rollback()
+            return ObjectNotFoundError.from_service_exception(e)
+
+        await _delete_chat_objects(info, chat_id, attachments)
+
+        for participant in participants:
+            await services.event_service.publish(
+                [participant.user_id],
+                ChatParticipantEventSchema(
+                    type=EventType.REMOVE_CHAT_PARTICIPANT,
+                    participant=participant,
+                ),
+            )
+
+        return Chat.from_schema(instance)
+
     @strawberry.mutation(permission_classes=[IsAuthenticated, IsChatAdmin])
     async def update_chat(
         self,

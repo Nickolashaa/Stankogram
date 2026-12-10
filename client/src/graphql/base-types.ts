@@ -283,6 +283,7 @@ export type Mutation = {
   createPublicChat: ChatInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError
   createQueue: QueueInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError
   createUniversityChat: ChatInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError
+  deleteChat: ChatInvalidInputErrorObjectNotFoundError
   deleteMessage: MessageObjectNotFoundError
   deleteQueue: QueueInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError
   hideNotification?: Maybe<ObjectNotFoundError>
@@ -351,6 +352,10 @@ export type MutationCreateQueueArgs = {
 
 export type MutationCreateUniversityChatArgs = {
   input: UniversityChatIn
+}
+
+export type MutationDeleteChatArgs = {
+  chatId: Scalars["Int"]["input"]
 }
 
 export type MutationDeleteMessageArgs = {

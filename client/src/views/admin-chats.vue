@@ -103,6 +103,30 @@ async function renameGroup(chat: ChatSummary) {
     notify.error(universityChatErrorText(error) ?? "Не удалось обновить название группы")
   }
 }
+
+async function deleteChat(chat: ChatSummary) {
+  const message = isUniversity.value
+    ? `Удалить учебную группу «${chat.universityGroup?.title ?? chat.title}»?\n\n` +
+      "Будут безвозвратно удалены чат группы со всеми сообщениями и файлами, а также очереди. " +
+      "Студенты останутся в системе, но без учебной группы."
+    : `Удалить чат «${chat.title}»?\n\n` + "Все сообщения и файлы чата будут удалены безвозвратно."
+
+  if (!window.confirm(message)) {
+    return
+  }
+
+  try {
+    await chatStore.deleteChat(chat.id)
+  } catch {
+    notify.error(isUniversity.value ? "Не удалось удалить группу" : "Не удалось удалить чат")
+    return
+  }
+
+  notify.success(isUniversity.value ? "Учебная группа удалена" : "Чат удалён")
+  if (activeChatId.value === chat.id) {
+    closeChat()
+  }
+}
 </script>
 
 <template>
@@ -132,6 +156,7 @@ async function renameGroup(chat: ChatSummary) {
       @open="openChat"
       @add-participants="addParticipantsChat = $event"
       @rename-group="renameGroup"
+      @delete="deleteChat"
     />
 
     <Modal :open="activeChat !== null" @close="closeChat">
@@ -142,6 +167,7 @@ async function renameGroup(chat: ChatSummary) {
         manage
         variant="dialog"
         @close="closeChat"
+        @delete="deleteChat(activeChat)"
       />
     </Modal>
 

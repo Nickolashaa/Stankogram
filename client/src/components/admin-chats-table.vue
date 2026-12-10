@@ -14,6 +14,7 @@ const emit = defineEmits<{
   open: [chat: ChatSummary]
   addParticipants: [chat: ChatSummary]
   renameGroup: [chat: ChatSummary]
+  delete: [chat: ChatSummary]
 }>()
 
 const isUniversity = computed(() => props.type === EChatType.University)
@@ -39,7 +40,7 @@ function openContextMenu(event: MouseEvent, chat: ChatSummary) {
   }
 }
 
-function runAction(action: "open" | "addParticipants" | "renameGroup") {
+function runAction(action: "open" | "addParticipants" | "renameGroup" | "delete") {
   const chat = contextMenu.value?.chat
   closeContextMenu()
   if (chat === undefined) {
@@ -49,6 +50,8 @@ function runAction(action: "open" | "addParticipants" | "renameGroup") {
     emit("open", chat)
   } else if (action === "addParticipants") {
     emit("addParticipants", chat)
+  } else if (action === "delete") {
+    emit("delete", chat)
   } else {
     emit("renameGroup", chat)
   }
@@ -135,6 +138,13 @@ function adminNames(chat: ChatSummary) {
         @click="runAction('renameGroup')"
       >
         Изменить название группы
+      </button>
+      <button
+        type="button"
+        class="press cursor-pointer rounded-input px-3 py-2 text-left text-sm text-red-600 hover:bg-red-500/12 dark:text-red-400"
+        @click="runAction('delete')"
+      >
+        {{ isUniversity ? "Удалить группу" : "Удалить чат" }}
       </button>
     </ContextMenu>
   </div>
