@@ -50,6 +50,7 @@ export type CreateMessageMutation = {
           email: string
           role: Types.EUserRole
           isAdmin: boolean
+          isBlocked: boolean
           isOnline: boolean
           lastOnlineAt: string | null
           avatarUrl: string

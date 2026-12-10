@@ -31,6 +31,9 @@ class User(Base):
     is_admin: Mapped[bool] = mapped_column(
         server_default=expression.false(),
     )
+    is_blocked: Mapped[bool] = mapped_column(
+        server_default=expression.false(),
+    )
 
     last_online_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),

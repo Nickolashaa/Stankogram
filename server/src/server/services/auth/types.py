@@ -23,6 +23,7 @@ class UserUpdateParams(TypedDict):
     is_admin: NotRequired[bool]
     university_group_id: NotRequired[int | None]
     last_online_at: NotRequired[datetime]
+    is_blocked: NotRequired[bool]
 
 
 class UserCredentials(TypedDict):
@@ -34,5 +35,6 @@ class UserGetListFilters(TypedDict):
     search_query: NotRequired[str]
     role: NotRequired[UserRole]
     is_admin: NotRequired[bool]
+    is_blocked: NotRequired[bool]
     ids: NotRequired[Sequence[int]]
     university_group_id: NotRequired[int]

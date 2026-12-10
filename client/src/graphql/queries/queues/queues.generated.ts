@@ -29,6 +29,7 @@ export type QueueFieldsFragment = {
       email: string
       role: Types.EUserRole
       isAdmin: boolean
+      isBlocked: boolean
       isOnline: boolean
       lastOnlineAt: string | null
       avatarUrl: string
@@ -59,6 +60,7 @@ export type QueuesQuery = {
         email: string
         role: Types.EUserRole
         isAdmin: boolean
+        isBlocked: boolean
         isOnline: boolean
         lastOnlineAt: string | null
         avatarUrl: string

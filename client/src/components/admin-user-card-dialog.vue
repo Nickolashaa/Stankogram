@@ -17,6 +17,7 @@ const emit = defineEmits<{
   close: []
   edit: [user: UserFieldsFragment]
   delete: [user: UserFieldsFragment]
+  toggleBlock: [user: UserFieldsFragment]
 }>()
 </script>
 
@@ -70,11 +71,23 @@ const emit = defineEmits<{
         <dd class="m-0 text-main">{{ user.universityGroup?.title ?? "—" }}</dd>
         <dt class="text-second">Администратор</dt>
         <dd class="m-0 text-main">{{ user.isAdmin ? "Да" : "Нет" }}</dd>
+        <dt class="text-second">Статус</dt>
+        <dd class="m-0 text-main">{{ user.isBlocked ? "Заблокирован" : "Активен" }}</dd>
         <dt class="text-second">Создан</dt>
         <dd class="m-0 text-main">{{ formatDateTime(user.createdAt) }}</dd>
         <dt class="text-second">Обновлён</dt>
         <dd class="m-0 text-main">{{ formatDateTime(user.updatedAt) }}</dd>
       </dl>
+
+      <Button
+        type="button"
+        :variant="user.isBlocked ? 'soft' : 'danger'"
+        :icon="user.isBlocked ? 'unlock' : 'lock'"
+        :short-mode="false"
+        @click="emit('toggleBlock', user)"
+      >
+        {{ user.isBlocked ? "Разблокировать" : "Заблокировать" }}
+      </Button>
 
       <div class="flex gap-2">
         <Button

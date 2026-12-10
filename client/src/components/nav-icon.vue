@@ -32,6 +32,8 @@ export type IconName =
   | "chevron-up"
   | "chevron-down"
   | "queue"
+  | "lock"
+  | "unlock"
 
 const props = withDefaults(
   defineProps<{
@@ -158,6 +160,16 @@ const props = withDefaults(
       <path d="M22 10 12 5 2 10l10 5 10-5z" />
       <path d="M6 12v5c3 2.5 9 2.5 12 0v-5" />
       <path d="M22 10v6" />
+    </template>
+
+    <template v-else-if="name === 'lock'">
+      <rect x="4" y="11" width="16" height="10" rx="2" />
+      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </template>
+
+    <template v-else-if="name === 'unlock'">
+      <rect x="4" y="11" width="16" height="10" rx="2" />
+      <path d="M8 11V7a4 4 0 0 1 7.75-1.4" />
     </template>
 
     <template v-else-if="name === 'crown'">

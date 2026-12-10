@@ -126,6 +126,7 @@ _IMPORT_GUIDE_LINES = (
 
 
 _INVALID_CREDENTIALS_MESSAGE = "Неверный email или пароль"
+_BLOCKED_USER_MESSAGE = "Учётная запись заблокирована, обратитесь к администратору"
 
 _AVATAR_SIGNATURE = b"\xff\xd8\xff"
 
@@ -282,6 +283,9 @@ class AuthService(BaseService):
         if (is_admin := filters.get("is_admin")) is not None:
             stmt = stmt.where(User.is_admin == is_admin)
 
+        if (is_blocked := filters.get("is_blocked")) is not None:
+            stmt = stmt.where(User.is_blocked == is_blocked)
+
         if (ids := filters.get("ids")) is not None:
             stmt = stmt.where(User.id.in_(ids))
 
@@ -343,12 +347,15 @@ class AuthService(BaseService):
         except ObjectNotFound:
             raise ObjectNotFound(_INVALID_CREDENTIALS_MESSAGE)
 
-        if bcrypt.checkpw(
+        if not bcrypt.checkpw(
             credentials.get("password").encode(), user.hashed_password.encode()
         ):
-            return user
+            raise ObjectNotFound(_INVALID_CREDENTIALS_MESSAGE)
 
-        raise ObjectNotFound(_INVALID_CREDENTIALS_MESSAGE)
+        if user.is_blocked:
+            raise Unauthorized(_BLOCKED_USER_MESSAGE)
+
+        return user
 
     async def delete(
         self,
@@ -385,6 +392,9 @@ class AuthService(BaseService):
         try:
             user = await self.get_by_email(email)
         except ObjectNotFound:
+            return
+
+        if user.is_blocked:
             return
 
         if await codes.in_cooldown(user.id):
@@ -449,7 +459,11 @@ class AuthService(BaseService):
         if payload.type == "refresh":
             raise Unauthorized("Invalid token type")
 
-        return await self.get(payload.id)
+        user = await self.get(payload.id)
+        if user.is_blocked:
+            raise Unauthorized("User is blocked")
+
+        return user
 
     @staticmethod
     def _parse_import_role(value: str) -> UserRole | None:

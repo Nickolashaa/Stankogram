@@ -14,6 +14,7 @@ const emit = defineEmits<{
   open: [user: UserFieldsFragment]
   edit: [user: UserFieldsFragment]
   delete: [user: UserFieldsFragment]
+  toggleBlock: [user: UserFieldsFragment]
 }>()
 
 type UserContextMenu = {
@@ -53,6 +54,14 @@ function handleEdit() {
   }
 }
 
+function handleToggleBlock() {
+  const user = contextMenu.value?.user
+  closeContextMenu()
+  if (user !== undefined) {
+    emit("toggleBlock", user)
+  }
+}
+
 function handleDelete() {
   const user = contextMenu.value?.user
   closeContextMenu()
@@ -73,6 +82,7 @@ function handleDelete() {
           <th class="px-5 py-3 font-medium">Роль</th>
           <th class="px-5 py-3 font-medium">Группа</th>
           <th class="px-5 py-3 font-medium">Админ</th>
+          <th class="px-5 py-3 font-medium">Статус</th>
         </tr>
       </thead>
       <tbody>
@@ -91,9 +101,13 @@ function handleDelete() {
           </td>
           <td class="px-5 py-3 text-main">{{ user.universityGroup?.title ?? "—" }}</td>
           <td class="px-5 py-3 text-main">{{ user.isAdmin ? "Да" : "Нет" }}</td>
+          <td class="px-5 py-3 text-main">
+            <Badge v-if="user.isBlocked" variant="blocked" label="Заблокирован" />
+            <span v-else class="text-second">Активен</span>
+          </td>
         </tr>
         <tr v-if="props.users.length === 0">
-          <td colspan="6" class="px-5 py-8 text-center text-sm text-second">
+          <td colspan="7" class="px-5 py-8 text-center text-sm text-second">
             Пользователи не найдены
           </td>
         </tr>
@@ -125,6 +139,14 @@ function handleDelete() {
         @click="handleEdit"
       >
         Редактировать
+      </button>
+
+      <button
+        type="button"
+        class="press cursor-pointer rounded-input px-3 py-2 text-left text-sm text-main hover:bg-main/6"
+        @click="handleToggleBlock"
+      >
+        {{ contextMenu.user.isBlocked ? "Разблокировать" : "Заблокировать" }}
       </button>
 
       <button

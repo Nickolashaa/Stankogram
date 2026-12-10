@@ -22,6 +22,7 @@ from ....services.exceptions import (
     ObjectAlreadyExists,
     ObjectNotFound,
     TooManyRequests,
+    Unauthorized,
 )
 from ....services.queues.schemas import QueueResponse
 from ...context import AppInfo, AuthorizedAppInfo
@@ -79,6 +80,23 @@ async def _publish_university_group_change(
         await publish_queue_event(info, EventType.UPDATE_QUEUE, queue)
 
 
+async def _set_user_blocked(
+    info: AuthorizedAppInfo,
+    id: int,
+    is_blocked: bool,
+) -> User | ObjectNotFoundError:
+    try:
+        instance = await info.context.services.auth_service.update(
+            id=id, is_blocked=is_blocked
+        )
+        await info.context.session.commit()
+    except ObjectNotFound as e:
+        await info.context.session.rollback()
+        return ObjectNotFoundError.from_service_exception(e)
+
+    return User.from_schema(instance)
+
+
 @strawberry.type
 class AuthMutation:
     @strawberry.mutation
@@ -86,7 +104,7 @@ class AuthMutation:
         self,
         info: AppInfo,
         input: UserCredentialsIn,
-    ) -> Union[JWTs, ObjectNotFoundError, TooManyRequestsError]:
+    ) -> Union[JWTs, ObjectNotFoundError, UnauthorizedError, TooManyRequestsError]:
         email_key = input.email.strip().lower()
         ip_key = info.context.client_ip
 
@@ -109,6 +127,8 @@ class AuthMutation:
             await rate_limit_service.hit(RateLimitScope.LOGIN_IP, ip_key)
             await rate_limit_service.hit(RateLimitScope.LOGIN_EMAIL, email_key)
             return ObjectNotFoundError.from_service_exception(e)
+        except Unauthorized as e:
+            return UnauthorizedError.from_service_exception(e)
 
         await rate_limit_service.reset(RateLimitScope.LOGIN_EMAIL, email_key)
 
@@ -159,6 +179,9 @@ class AuthMutation:
             user = await info.context.services.auth_service.get(payload.id)
         except ObjectNotFound as e:
             return ObjectNotFoundError.from_service_exception(e)
+
+        if user.is_blocked:
+            return UnauthorizedError(message="User is blocked")
 
         tokens = info.context.services.auth_service.generate_jwts(
             id=user.id, is_admin=user.is_admin
@@ -363,6 +386,25 @@ class AuthMutation:
                     participant=link,
                 ),
             )
+
+    @strawberry.mutation(permission_classes=[IsAuthenticated, IsAdmin])
+    async def user_block(
+        self,
+        info: AuthorizedAppInfo,
+        id: int,
+    ) -> User | ObjectNotFoundError | InvalidInputError:
+        if id == info.context.current_user.id:
+            return InvalidInputError(message="Нельзя заблокировать самого себя")
+
+        return await _set_user_blocked(info, id, True)
+
+    @strawberry.mutation(permission_classes=[IsAuthenticated, IsAdmin])
+    async def user_unblock(
+        self,
+        info: AuthorizedAppInfo,
+        id: int,
+    ) -> User | ObjectNotFoundError | InvalidInputError:
+        return await _set_user_blocked(info, id, False)
 
     @strawberry.mutation(permission_classes=[IsAuthenticated])
     async def user_avatar_update(

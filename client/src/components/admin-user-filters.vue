@@ -6,6 +6,7 @@ import type { EUserRole } from "@/graphql/base-types"
 const search = defineModel<string>("search", { default: "" })
 const role = defineModel<"" | EUserRole>("role", { default: "" })
 const isAdmin = defineModel<"" | "true" | "false">("isAdmin", { default: "" })
+const isBlocked = defineModel<"" | "true" | "false">("isBlocked", { default: "" })
 </script>
 
 <template>
@@ -28,6 +29,14 @@ const isAdmin = defineModel<"" | "true" | "false">("isAdmin", { default: "" })
         <option value="">Все</option>
         <option value="true">Да</option>
         <option value="false">Нет</option>
+      </Select>
+    </div>
+    <div class="flex w-48 flex-col gap-1">
+      <label class="text-xs font-semibold tracking-wider text-second uppercase">Статус</label>
+      <Select v-model="isBlocked">
+        <option value="">Все</option>
+        <option value="false">Активные</option>
+        <option value="true">Заблокированные</option>
       </Select>
     </div>
   </div>

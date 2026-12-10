@@ -19,6 +19,7 @@ export type EUserRole = "STUDENT" | "TEACHER"
 
 export type UserFiltersIn = {
   isAdmin?: boolean | null | undefined
+  isBlocked?: boolean | null | undefined
   role?: EUserRole | null | undefined
   searchQuery?: string | null | undefined
 }
@@ -41,6 +42,7 @@ export type UsersQuery = {
       email: string
       role: Types.EUserRole
       isAdmin: boolean
+      isBlocked: boolean
       isOnline: boolean
       lastOnlineAt: string | null
       avatarUrl: string

@@ -46,6 +46,7 @@ class UserResponse(BaseResponse):
     hashed_password: str
     role: UserRole
     is_admin: bool
+    is_blocked: bool
     full_name: str
     last_online_at: datetime | None
     university_group_id: int | None

@@ -50,7 +50,7 @@ watch(searchQuery, async (value) => {
     users.value = []
     return
   }
-  await userStore.fetchUsers({ searchQuery: trimmed }, SEARCH_PAGE_SIZE, 0)
+  await userStore.fetchUsers({ searchQuery: trimmed, isBlocked: false }, SEARCH_PAGE_SIZE, 0)
 })
 
 const searchResults = computed(() =>

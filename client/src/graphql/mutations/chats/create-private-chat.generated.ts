@@ -53,6 +53,7 @@ export type CreatePrivateChatMutation = {
             email: string
             role: Types.EUserRole
             isAdmin: boolean
+            isBlocked: boolean
             isOnline: boolean
             lastOnlineAt: string | null
             avatarUrl: string
@@ -74,6 +75,7 @@ export type CreatePrivateChatMutation = {
             email: string
             role: Types.EUserRole
             isAdmin: boolean
+            isBlocked: boolean
             isOnline: boolean
             lastOnlineAt: string | null
             avatarUrl: string

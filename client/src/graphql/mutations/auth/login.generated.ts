@@ -23,6 +23,7 @@ export type LoginMutation = {
     | { __typename: "JWTs"; accessToken: string }
     | { __typename: "ObjectNotFoundError"; message: string }
     | { __typename: "TooManyRequestsError"; message: string }
+    | { __typename: "UnauthorizedError"; message: string }
 }
 
 export const LoginDocument = gql`
@@ -33,6 +34,9 @@ export const LoginDocument = gql`
         accessToken
       }
       ... on ObjectNotFoundError {
+        message
+      }
+      ... on UnauthorizedError {
         message
       }
       ... on TooManyRequestsError {

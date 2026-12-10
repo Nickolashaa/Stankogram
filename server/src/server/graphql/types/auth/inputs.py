@@ -61,6 +61,7 @@ class UserFiltersIn:
     search_query: strawberry.Maybe[str]
     role: strawberry.Maybe[EUserRole]
     is_admin: strawberry.Maybe[bool]
+    is_blocked: strawberry.Maybe[bool]
 
     def to_service_params(
         self,
@@ -72,4 +73,6 @@ class UserFiltersIn:
             filters["role"] = self.role.value
         if self.is_admin is not None:
             filters["is_admin"] = self.is_admin.value
+        if self.is_blocked is not None:
+            filters["is_blocked"] = self.is_blocked.value
         return filters

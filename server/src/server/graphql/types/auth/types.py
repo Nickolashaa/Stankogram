@@ -25,6 +25,7 @@ class User(IBaseType):
     email: str
     role: EUserRole
     is_admin: bool
+    is_blocked: bool
     full_name: str
     last_online_at: datetime | None
     university_group_id: strawberry.Private[int | None]
@@ -60,6 +61,7 @@ class User(IBaseType):
             email=instance.email,
             role=instance.role,
             is_admin=instance.is_admin,
+            is_blocked=instance.is_blocked,
             full_name=instance.full_name,
             created_at=instance.created_at,
             updated_at=instance.updated_at,
