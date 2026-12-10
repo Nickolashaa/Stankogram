@@ -24,6 +24,7 @@ const searchQuery = ref("")
 const roleFilter = ref<"" | EUserRole>("")
 const isAdminFilter = ref<"" | "true" | "false">("")
 const isBlockedFilter = ref<"" | "true" | "false">("")
+const universityGroupFilter = ref("")
 
 const loading = ref(false)
 
@@ -32,6 +33,12 @@ const filterQuery = computed(() => ({
   role: roleFilter.value === "" ? undefined : roleFilter.value,
   isAdmin: isAdminFilter.value === "" ? undefined : isAdminFilter.value === "true",
   isBlocked: isBlockedFilter.value === "" ? undefined : isBlockedFilter.value === "true",
+  universityGroupId:
+    universityGroupFilter.value === ""
+      ? undefined
+      : universityGroupFilter.value === "none"
+        ? null
+        : Number(universityGroupFilter.value),
 }))
 
 async function fetchUsers() {
@@ -210,6 +217,7 @@ async function handleToggleBlock(user: UserFieldsFragment) {
       v-model:role="roleFilter"
       v-model:is-admin="isAdminFilter"
       v-model:is-blocked="isBlockedFilter"
+      v-model:university-group="universityGroupFilter"
     />
 
     <AdminUsersTable
