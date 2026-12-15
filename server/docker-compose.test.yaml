@@ -1,0 +1,43 @@
+name: stankogram-tests
+
+services:
+  database:
+    image: postgres:18.4
+    environment:
+      POSTGRES_DB: stankogram_test
+      POSTGRES_USER: tester
+      POSTGRES_PASSWORD: test-only
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "tester", "-d", "stankogram_test"]
+      interval: 1s
+      timeout: 5s
+      retries: 30
+  redis:
+    image: redis:8.10-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--requirepass", "test-only"]
+    tmpfs:
+      - /data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "test-only", "ping"]
+      interval: 1s
+      timeout: 5s
+      retries: 30
+  tests:
+    build:
+      context: .
+      dockerfile: Dockerfile.test
+    environment:
+      STANKOGRAM_TEST_CONTAINER: "1"
+    depends_on:
+      database:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./reports:/app/reports
+
+networks:
+  default:
+    internal: true

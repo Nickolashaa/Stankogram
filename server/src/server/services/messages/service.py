@@ -86,7 +86,6 @@ class MessageService(BaseService):
                 encrypted_text=self._fernet.encrypt(
                     values.get("text").encode()
                 ).decode(),
-                reply_to_message_id=values.get("reply_to_message_id"),
             )
             .returning(Message)
         )

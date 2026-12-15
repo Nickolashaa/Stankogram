@@ -1,0 +1,10 @@
+FROM python:3.14-slim
+COPY --from=ghcr.io/astral-sh/uv:0.12.6 /uv /bin/
+WORKDIR /app
+COPY pyproject.toml uv.lock alembic.ini ./
+RUN uv sync --locked --no-dev --group test --no-install-project
+COPY src/ src/
+RUN uv sync --locked --no-dev --group test
+COPY tests/ tests/
+ENV PATH="/app/.venv/bin:$PATH"
+CMD ["pytest", "--cov", "--cov-report=term-missing", "--cov-report=html:reports/html", "--cov-report=xml:reports/coverage.xml", "--junitxml=reports/junit.xml"]

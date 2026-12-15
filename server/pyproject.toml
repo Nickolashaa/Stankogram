@@ -41,6 +41,35 @@ dev = [
     "ruff>=0.16.4",
     "ty>=0.0.73",
 ]
+test = [
+    "asgiref>=3.14.0",
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "pytest-cov>=7.1.0",
+]
 
 [tool.ruff.lint]
 select = ["E", "F", "I"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--import-mode=importlib -p no:anyio"
+pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+strict_markers = true
+markers = [
+    "independent_connections: use real commits and truncate test tables after teardown",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["src/server"]
+relative_files = true
+omit = ["*/database/alembic/*", "*/scripts/*"]
+
+[tool.coverage.report]
+show_missing = true
+skip_empty = true
