@@ -25,9 +25,7 @@ jobs:
               - '.github/workflows/ci.yaml'
             py:
               - *ci
-              - 'server/**/*.py'
-              - 'server/pyproject.toml'
-              - 'server/uv.lock'
+              - 'server/**'
             ts:
               - *ci
               - 'client/src/**'
@@ -65,10 +63,49 @@ jobs:
       - name: Setup dependencies and launch linters
         working-directory: ./server/
         run: |
-          uv sync
-          uv run ruff format --check .
-          uv run ruff check .
-          uv run ty check .
+          uv sync --locked --group test
+          uv run --no-sync ruff format --check .
+          uv run --no-sync ruff check .
+          uv run --no-sync ty check .
+  test-server:
+    needs: changes
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.py == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./server/
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+      - name: Migrate and test server
+        run: |
+          docker compose -f docker-compose.test.yaml up \
+            --build --abort-on-container-exit --exit-code-from tests
+      - name: Summarize coverage
+        if: always() && hashFiles('server/reports/coverage.xml') != ''
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import xml.etree.ElementTree as ET
+
+          root = ET.parse("reports/coverage.xml").getroot()
+          print("## Server coverage")
+          print("| Metric | Covered | Total | Coverage |")
+          print("| --- | ---: | ---: | ---: |")
+          for name in ("lines", "branches"):
+              covered = int(root.attrib[f"{name}-covered"])
+              total = int(root.attrib[f"{name}-valid"])
+              print(f"| {name.title()} | {covered} | {total} | {covered / total:.2%} |")
+          PY
+      - name: Upload coverage and JUnit results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: server-test-reports
+          path: server/reports/
+          if-no-files-found: error
+      - name: Remove test containers
+        if: always()
+        run: docker compose -f docker-compose.test.yaml down -v
   lint-ts:
     needs: changes
     if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.ts == 'true'
