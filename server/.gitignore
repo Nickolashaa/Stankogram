@@ -2,3 +2,7 @@ __pycache__/
 .ruff_cache/
 .venv/
 test_data.sql
+.pytest_cache/
+.coverage*
+htmlcov/
+reports/
