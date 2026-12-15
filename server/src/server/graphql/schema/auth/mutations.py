@@ -172,7 +172,9 @@ class AuthMutation:
 
         try:
             await info.context.services.auth_service.cancel_token(UUID(payload.jti))
+            await info.context.session.commit()
         except ObjectAlreadyExists:
+            await info.context.session.rollback()
             return UnauthorizedError(message="Token in blacklist")
 
         try:
@@ -214,8 +216,9 @@ class AuthMutation:
         try:
             payload = JWTPayload.from_token(info.context.refresh_token)
             await info.context.services.auth_service.cancel_token(UUID(payload.jti))
+            await info.context.session.commit()
         except Exception:
-            pass
+            await info.context.session.rollback()
 
     @strawberry.mutation(permission_classes=[IsAuthenticated, IsAdmin])
     async def user_create(
