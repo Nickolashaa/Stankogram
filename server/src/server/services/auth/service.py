@@ -15,6 +15,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from ...config import settings
 from ...database.models.auth import CancelledToken, User
+from ...database.models.schedule import ScheduleTeacher
 from ...database.models.universities import UniversityGroup
 from ...enums.users import UserRole
 from ...utils.smtp import send_email
@@ -384,6 +385,13 @@ class AuthService(BaseService):
         except IntegrityError as e:
             self._raise_integrity_error(
                 e, values.get("email"), values.get("university_group_id")
+            )
+
+        if values.get("role") == UserRole.STUDENT:
+            await self._execute(
+                update(ScheduleTeacher)
+                .where(ScheduleTeacher.user_id == id)
+                .values(user_id=None)
             )
 
         instance = res.scalar_one()
