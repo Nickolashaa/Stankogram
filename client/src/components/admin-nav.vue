@@ -40,8 +40,9 @@ const navItems: { to: string; label: string; icon: "users" | "chats" | "graduati
     </RouterLink>
 
     <a
-      href="/admin-guide.docx"
-      download="Инструкция администратора.docx"
+      href="/admin-guide.pdf"
+      download="Инструкция администратора.pdf"
+      type="application/pdf"
       class="press group flex shrink-0 cursor-pointer items-center gap-3 rounded-card px-2.5 py-2.5 text-[15px] font-medium pill-idle lg:mt-auto"
     >
       <span
