@@ -11,6 +11,16 @@ export const lessonTypes: Record<string, string> = {
   LABORATORY: "Лабораторная",
 }
 
+export function shiftDay(day: string, count: number) {
+  const date = new Date(day)
+  date.setUTCDate(date.getUTCDate() + count)
+  return date.toISOString().slice(0, 10)
+}
+
+export function startOfWeek(day: string) {
+  return shiftDay(day, -((new Date(day).getUTCDay() + 6) % 7))
+}
+
 export function moscowNow() {
   const now = new Date()
   const timeZone = "Europe/Moscow"

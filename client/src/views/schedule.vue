@@ -31,7 +31,7 @@ async function loadWeek(start: string, end: string) {
 <template>
   <section
     aria-label="Расписание"
-    class="mx-auto max-w-3xl animate-appear px-4 py-6 text-main sm:px-8 lg:py-10"
+    class="mx-auto w-full max-w-[84rem] animate-appear px-4 py-6 text-main sm:px-8 lg:py-10"
   >
     <header class="mb-6 flex flex-wrap items-center justify-between gap-3">
       <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">Расписание</h1>

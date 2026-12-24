@@ -45,7 +45,7 @@ const loadWeek = computed(() => {
   </div>
   <section
     v-else
-    class="mx-auto w-full max-w-3xl space-y-4 text-main"
+    class="mx-auto w-full max-w-7xl space-y-4 text-main"
     aria-label="Расписание группы"
   >
     <label class="flex flex-wrap items-center justify-between gap-2 font-medium">
