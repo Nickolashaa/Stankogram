@@ -65,6 +65,9 @@ class Settings(BaseSettings):
 
     AVATAR_MAX_SIZE: int = 2 * 1024 * 1024
 
+    SCHEDULE_MAX_FILES: int = Field(default=50, ge=1)
+    SCHEDULE_MAX_FILE_SIZE: int = Field(default=5 * 1024 * 1024, ge=1)
+
     USERS_IMPORT_MAX_ROWS: int = 100
     USERS_IMPORT_MAX_SCAN_ROWS: int = 10000
     USERS_IMPORT_MAX_FILE_SIZE: int = 5 * 1024 * 1024
