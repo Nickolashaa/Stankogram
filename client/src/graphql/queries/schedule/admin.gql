@@ -1,20 +1,24 @@
-fragment ScheduleTeacherDirectory on Query {
-  scheduleTeachers {
-    id
-    name
-    userId
-    candidates
-  }
-  scheduleTeacherAccounts {
-    id
-    name
-    email
-  }
+fragment ScheduleTeacherFields on TeacherMatch {
+  id
+  name
+  userId
+  candidates
+}
+
+fragment ScheduleAccountFields on TeacherAccount {
+  id
+  name
+  email
 }
 
 query ScheduleDirectory {
   scheduleSubjects
-  ...ScheduleTeacherDirectory
+  scheduleTeachers {
+    ...ScheduleTeacherFields
+  }
+  scheduleTeacherAccounts {
+    ...ScheduleAccountFields
+  }
   universityGroups {
     id
     title
@@ -25,10 +29,18 @@ query ScheduleDirectory {
   }
 }
 
-query ScheduleTeachers {
-  ...ScheduleTeacherDirectory
+query ScheduleTeachers($searchQuery: String) {
+  scheduleTeachers(searchQuery: $searchQuery) {
+    ...ScheduleTeacherFields
+  }
 }
 
-query ScheduleSubjects {
-  scheduleSubjects
+query ScheduleTeacherAccounts {
+  scheduleTeacherAccounts {
+    ...ScheduleAccountFields
+  }
+}
+
+query ScheduleSubjects($searchQuery: String) {
+  scheduleSubjects(searchQuery: $searchQuery)
 }

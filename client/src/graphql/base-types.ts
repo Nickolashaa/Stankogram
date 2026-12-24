@@ -720,6 +720,14 @@ export type QueryQueuesArgs = {
   universityGroupId: Scalars["Int"]["input"]
 }
 
+export type QueryScheduleSubjectsArgs = {
+  searchQuery?: InputMaybe<Scalars["String"]["input"]>
+}
+
+export type QueryScheduleTeachersArgs = {
+  searchQuery?: InputMaybe<Scalars["String"]["input"]>
+}
+
 export type QueryUsersArgs = {
   filters?: InputMaybe<UserFiltersIn>
   pagination?: InputMaybe<BasePaginationIn>

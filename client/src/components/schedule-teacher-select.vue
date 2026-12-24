@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { computed } from "vue"
-import type { ScheduleTeacherDirectoryFragment } from "@/graphql/queries/schedule/admin.generated"
+import type {
+  ScheduleTeacherFieldsFragment,
+  ScheduleAccountFieldsFragment,
+} from "@/graphql/queries/schedule/admin.generated"
 
 const props = defineProps<{
-  teacher: ScheduleTeacherDirectoryFragment["scheduleTeachers"][number]
-  accounts: ScheduleTeacherDirectoryFragment["scheduleTeacherAccounts"]
+  teacher: ScheduleTeacherFieldsFragment
+  accounts: ScheduleAccountFieldsFragment[]
 }>()
 const emit = defineEmits<{ select: [value: number | null] }>()
 const candidates = computed(() =>
