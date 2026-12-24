@@ -1,0 +1,57 @@
+query ScheduleDirectory {
+  scheduleSubjects
+  scheduleTeachers {
+    id
+    name
+    userId
+    candidates
+  }
+  scheduleTeacherAccounts {
+    id
+    name
+    email
+  }
+  universityGroups {
+    id
+    title
+  }
+  scheduleLimits {
+    maxFiles
+    maxFileSize
+  }
+}
+
+query ScheduleImportHistory($offset: Int!) {
+  scheduleImportHistory(offset: $offset) {
+    id
+    adminId
+    updatedAt
+    year
+    term
+    status
+    report {
+      newSubjects
+      newGroups
+      createdLessons
+      deletedLessons
+      teachers {
+        name
+        id
+        userId
+        previousUserId
+      }
+      files {
+        filename
+        group
+        total
+        added
+        changed
+        removed
+        errors
+        warnings
+        conflicts
+        differences
+      }
+    }
+  }
+}

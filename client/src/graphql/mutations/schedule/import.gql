@@ -1,0 +1,93 @@
+fragment ScheduleReport on ImportReport {
+  id
+  revision
+  newSubjects
+  newGroups
+  createdLessons
+  deletedLessons
+  teachers {
+    id
+    name
+    userId
+    candidates
+    previousUserId
+  }
+  files {
+    fileId
+    filename
+    group
+    groupId
+    version
+    total
+    added
+    changed
+    removed
+    errors
+    warnings
+    conflicts
+    differences
+    records {
+      raw
+      day
+      first
+      last
+      subject
+      teacher
+      kind
+      subgroup
+      room
+      rule
+      error
+    }
+  }
+}
+
+mutation ScheduleImportPreview($year: Int!, $term: ScheduleTerm!, $files: [Upload!]!) {
+  scheduleImportPreview(year: $year, term: $term, files: $files) {
+    ...ScheduleReport
+  }
+}
+
+mutation ScheduleImportReview(
+  $id: Int!
+  $revision: Int!
+  $groups: [GroupCorrection!]!
+  $edits: [RecordCorrection!]!
+  $teachers: [TeacherChoice!]!
+) {
+  scheduleImportReview(
+    id: $id
+    revision: $revision
+    groups: $groups
+    edits: $edits
+    teachers: $teachers
+  ) {
+    ...ScheduleReport
+  }
+}
+
+mutation ScheduleImportConfirm(
+  $id: Int!
+  $revision: Int!
+  $approveCreation: Boolean!
+  $approveRemoval: Boolean!
+  $acceptConflicts: Boolean!
+) {
+  scheduleImportConfirm(
+    id: $id
+    revision: $revision
+    approveCreation: $approveCreation
+    approveRemoval: $approveRemoval
+    acceptConflicts: $acceptConflicts
+  ) {
+    ...ScheduleReport
+  }
+}
+
+mutation ScheduleImportCancel($id: Int!, $revision: Int!) {
+  scheduleImportCancel(id: $id, revision: $revision)
+}
+
+mutation ScheduleTeacherLink($id: Int!, $userId: Int) {
+  scheduleTeacherLink(id: $id, userId: $userId)
+}
