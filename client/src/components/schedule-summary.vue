@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { computed } from "vue"
-import type { ScheduleImportHistoryQuery } from "@/graphql/queries/schedule/admin.generated"
+import type { ScheduleReportFragment } from "@/graphql/mutations/schedule/import.generated"
 
-type Report = ScheduleImportHistoryQuery["scheduleImportHistory"][number]["report"]
-const props = defineProps<{ report: Report; published: boolean }>()
+const props = defineProps<{ report: ScheduleReportFragment; published: boolean }>()
 const signatures = computed(() =>
   props.report.teachers.filter((t) => t.id === null).map((t) => t.name),
 )

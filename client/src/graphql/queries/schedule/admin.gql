@@ -1,5 +1,4 @@
-query ScheduleDirectory {
-  scheduleSubjects
+fragment ScheduleTeacherDirectory on Query {
   scheduleTeachers {
     id
     name
@@ -11,6 +10,11 @@ query ScheduleDirectory {
     name
     email
   }
+}
+
+query ScheduleDirectory {
+  scheduleSubjects
+  ...ScheduleTeacherDirectory
   universityGroups {
     id
     title
@@ -21,37 +25,10 @@ query ScheduleDirectory {
   }
 }
 
-query ScheduleImportHistory($offset: Int!) {
-  scheduleImportHistory(offset: $offset) {
-    id
-    adminId
-    updatedAt
-    year
-    term
-    status
-    report {
-      newSubjects
-      newGroups
-      createdLessons
-      deletedLessons
-      teachers {
-        name
-        id
-        userId
-        previousUserId
-      }
-      files {
-        filename
-        group
-        total
-        added
-        changed
-        removed
-        errors
-        warnings
-        conflicts
-        differences
-      }
-    }
-  }
+query ScheduleTeachers {
+  ...ScheduleTeacherDirectory
+}
+
+query ScheduleSubjects {
+  scheduleSubjects
 }

@@ -24,7 +24,22 @@ export const router = createRouter({
           children: [
             { path: "", redirect: "/admin/users" },
             { path: "users", component: () => import("./views/admin-users.vue") },
-            { path: "schedule", component: () => import("./views/admin-schedule.vue") },
+            {
+              path: "schedule",
+              component: () => import("./views/admin-schedule.vue"),
+              children: [
+                { path: "", component: () => import("./views/admin-schedule-groups.vue") },
+                { path: "import", component: () => import("./views/admin-schedule-import.vue") },
+                {
+                  path: "teachers",
+                  component: () => import("./views/admin-schedule-teachers.vue"),
+                },
+                {
+                  path: "subjects",
+                  component: () => import("./views/admin-schedule-subjects.vue"),
+                },
+              ],
+            },
             { path: "stats", component: () => import("./views/admin-stats.vue") },
             { path: "chats/:chatId?", component: () => import("./views/admin-chats.vue") },
             {
