@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from "vue"
+import { computed, onMounted, ref, shallowRef, watch } from "vue"
 import { storeToRefs } from "pinia"
 import { useRouter } from "vue-router"
 import {
@@ -93,7 +93,7 @@ const typeOptions: { value: EChatType[] | null; label: string }[] = [
   { value: [EChatType.Public, EChatType.University], label: "Группы" },
 ]
 
-const chatType = ref<EChatType[] | null>(null)
+const chatType = shallowRef<EChatType[] | null>(null)
 
 const filters = computed<ChatFiltersIn | undefined>(() => {
   const trimmed = searchQuery.value.trim()
