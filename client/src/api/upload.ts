@@ -7,20 +7,30 @@ type GraphQLResponse<TData> = {
   errors?: { message: string }[]
 }
 
-function buildBody(document: DocumentNode, file: File, variables: Record<string, unknown>) {
+function buildBody(
+  document: DocumentNode,
+  file: File | File[],
+  variables: Record<string, unknown>,
+) {
   const body = new FormData()
+  const files = Array.isArray(file) ? file : [file]
+  const placeholders = Array.isArray(file) ? { files: file.map(() => null) } : { file: null }
+  const paths = files.map((_, index) => [
+    index,
+    [Array.isArray(file) ? `variables.files.${index}` : "variables.file"],
+  ])
   body.append(
     "operations",
-    JSON.stringify({ query: print(document), variables: { ...variables, file: null } }),
+    JSON.stringify({ query: print(document), variables: { ...variables, ...placeholders } }),
   )
-  body.append("map", JSON.stringify({ "0": ["variables.file"] }))
-  body.append("0", file)
+  body.append("map", JSON.stringify(Object.fromEntries(paths)))
+  files.forEach((value, index) => body.append(String(index), value))
   return body
 }
 
 async function send<TData>(
   document: DocumentNode,
-  file: File,
+  file: File | File[],
   variables: Record<string, unknown>,
   accessToken: string | undefined,
 ): Promise<GraphQLResponse<TData>> {
@@ -36,7 +46,7 @@ async function send<TData>(
 
 export async function mutateWithFile<TData>(
   document: DocumentNode,
-  file: File,
+  file: File | File[],
   variables: Record<string, unknown> = {},
 ): Promise<TData> {
   const authStore = useAuthStore()
