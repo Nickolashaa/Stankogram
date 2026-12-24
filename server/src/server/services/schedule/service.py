@@ -4,7 +4,7 @@ import re
 from collections import defaultdict
 from datetime import date
 
-from sqlalchemy import delete, func, insert, or_, select
+from sqlalchemy import ColumnElement, delete, func, insert, or_, select
 
 from ...database.models.auth import User
 from ...database.models.schedule import (
@@ -51,16 +51,6 @@ def matches(name: str, account: TeacherAccount) -> bool:
 
 
 class ScheduleService(BaseService):
-    async def history(self, offset: int) -> list[ScheduleImport]:
-        stmt = (
-            select(ScheduleImport)
-            .where(ScheduleImport.status != "DRAFT")
-            .order_by(ScheduleImport.updated_at.desc(), ScheduleImport.id.desc())
-            .offset(max(0, offset))
-            .limit(20)
-        )
-        return list((await self._execute(stmt)).scalars())
-
     async def subjects(self) -> list[str]:
         rows = await self._execute(select(Subject.name).order_by(Subject.name))
         return list(rows.scalars())
@@ -536,6 +526,27 @@ class ScheduleService(BaseService):
     async def personal(
         self, user: UserResponse, start: date, end: date
     ) -> PersonalSchedule:
+        if user.role == UserRole.TEACHER:
+            return await self._calendar(
+                start, end, ScheduleTeacher.user_id == user.id, teaching=True
+            )
+        if user.university_group_id is None:
+            raise InvalidInput("Учебная группа не назначена")
+        return await self.group_schedule(user.university_group_id, start, end)
+
+    async def group_schedule(
+        self, group_id: int, start: date, end: date
+    ) -> PersonalSchedule:
+        return await self._calendar(start, end, LessonGroup.group_id == group_id)
+
+    async def _calendar(
+        self,
+        start: date,
+        end: date,
+        scope: ColumnElement[bool],
+        *,
+        teaching: bool = False,
+    ) -> PersonalSchedule:
         if end < start:
             raise InvalidInput("Дата окончания раньше начала периода")
         stmt = (
@@ -550,14 +561,8 @@ class ScheduleService(BaseService):
             .outerjoin(ScheduleTeacher, ScheduleTeacher.id == Lesson.teacher_id)
             .join(LessonGroup, LessonGroup.lesson_id == Lesson.id)
             .join(UniversityGroup, UniversityGroup.id == LessonGroup.group_id)
+            .where(scope)
         )
-        teaching = user.role == UserRole.TEACHER
-        if teaching:
-            stmt = stmt.where(ScheduleTeacher.user_id == user.id)
-        elif user.university_group_id is not None:
-            stmt = stmt.where(LessonGroup.group_id == user.university_group_id)
-        else:
-            raise InvalidInput("Учебная группа не назначена")
         rows = await self._execute(
             stmt.where(Lesson.day.between(start, end)).order_by(
                 Lesson.day,

@@ -411,7 +411,7 @@ type Query {
   queues(universityGroupId: Int!): [Queue!]!
   mySchedule(start: Date!, end: Date!): PersonalSchedule!
   scheduleLimits: ScheduleLimits!
-  scheduleImportHistory(offset: Int! = 0): [ScheduleHistoryItem!]!
+  adminGroupSchedule(groupId: Int!, start: Date!, end: Date!): PersonalSchedule!
   scheduleSubjects: [String!]!
   scheduleTeachers: [TeacherMatch!]!
   scheduleTeacherAccounts: [TeacherAccount!]!
@@ -474,16 +474,6 @@ type RollCallMark implements IBaseType & IUser {
   createdAt: DateTime!
   updatedAt: DateTime!
   user: User!
-}
-
-type ScheduleHistoryItem {
-  id: Int!
-  adminId: Int
-  updatedAt: DateTime!
-  year: Int!
-  term: ScheduleTerm!
-  status: String!
-  report: ImportReport!
 }
 
 type ScheduleLimits {

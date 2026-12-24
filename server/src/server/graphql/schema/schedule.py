@@ -1,6 +1,6 @@
 from contextlib import asynccontextmanager
 from dataclasses import asdict
-from datetime import date, datetime
+from datetime import date
 from typing import cast
 
 import strawberry
@@ -19,7 +19,6 @@ from ...services.schedule.schemas import (
     ScheduleRecord,
     TeacherAccount,
     TeacherMatch,
-    report_adapter,
 )
 from ..context import AuthorizedAppInfo
 from ..permissions.auth import IsAdmin, IsAuthenticated
@@ -36,17 +35,6 @@ for model in (
     PersonalSchedule,
 ):
     strawberry.type(model)
-
-
-@strawberry.type
-class ScheduleHistoryItem:
-    id: int
-    admin_id: int | None
-    updated_at: datetime
-    year: int
-    term: Term
-    status: str
-    report: ImportReport
 
 
 @strawberry.type
@@ -99,22 +87,13 @@ class ScheduleQuery:
         )
 
     @strawberry.field(permission_classes=ADMIN)
-    async def schedule_import_history(
-        self, info: AuthorizedAppInfo, offset: int = 0
-    ) -> list[ScheduleHistoryItem]:
-        rows = await info.context.services.schedule_service.history(offset)
-        return [
-            ScheduleHistoryItem(
-                id=b.id,
-                admin_id=b.admin_id,
-                updated_at=b.updated_at,
-                year=b.year,
-                term=Term(b.term),
-                status=b.status,
-                report=report_adapter.validate_python(b.report),
-            )
-            for b in rows
-        ]
+    async def admin_group_schedule(
+        self, info: AuthorizedAppInfo, group_id: int, start: date, end: date
+    ) -> PersonalSchedule:
+        await info.context.services.university_group_service.get(group_id)
+        return await info.context.services.schedule_service.group_schedule(
+            group_id, start, end
+        )
 
     @strawberry.field(permission_classes=ADMIN)
     async def schedule_subjects(self, info: AuthorizedAppInfo) -> list[str]:

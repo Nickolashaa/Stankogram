@@ -178,15 +178,13 @@ async def test_rollback(api, make, db, monkeypatch):
         assert await count(db, model) == 0
 
 
-async def test_directory_history_and_removals(api, make, db):
+async def test_directory_and_removals(api, make, db):
     admin = await make.admin()
     teacher = await make.user(role=UserRole.TEACHER)
     student = await make.user()
     assert await api.query(CALENDAR, teacher) == {"available": False, "lessons": []}
     original = await preview(api, admin, 2, 3)
     await confirm(api, admin, original)
-    history = await api.query("scheduleImportHistory {status report {id}}", admin)
-    assert history == [{"status": "PUBLISHED", "report": {"id": original["id"]}}]
     signatures = await api.query("scheduleTeachers {id name userId}", admin)
     signature = next(t for t in signatures if t["name"] == "Примерова Г.Д.")
     link = f"scheduleTeacherLink(id:{signature['id']},userId:"
@@ -291,3 +289,39 @@ async def test_combined_directory(api, make):
     assert "errors" not in result, result
     assert result["data"]["scheduleLimits"] == {"maxFiles": 50, "maxFileSize": 5242880}
     assert result["data"]["scheduleTeacherAccounts"][0]["id"] == admin.id
+
+
+async def test_admin_can_view_any_group_as_a_student(api, make, db):
+    admin = await make.admin()
+    empty = await make.group()
+    await confirm(api, admin, await preview(api, admin, 1, 6))
+    query = CALENDAR.replace("mySchedule(", "adminGroupSchedule(groupId:$group,")
+
+    async def view(user, group_id, error=None):
+        return await api.query(
+            query,
+            user,
+            declare="($group:Int!)",
+            variables={"group": group_id},
+            error=error,
+        )
+
+    assert await view(admin, empty.id) == {"available": False, "lessons": []}
+    groups = await db.scalars(
+        select(UniversityGroup)
+        .where(UniversityGroup.id != empty.id)
+        .order_by(UniversityGroup.title)
+    )
+    first, second = groups.all()
+    student = await make.user(group=first)
+    await view(None, second.id, "not authenticated")
+    await view(student, second.id, "not admin")
+    await view(await make.user(role=UserRole.TEACHER), second.id, "not admin")
+    await view(admin, -1, "not found")
+    assert await view(admin, first.id) == await api.query(CALENDAR, student)
+    other = await view(admin, second.id)
+    assert other == await api.query(CALENDAR, await make.user(group=second))
+    assert other != await api.query(CALENDAR, student)
+    assert {"А", "Б"} <= {item["subgroup"] for item in other["lessons"]}
+    assert all(not item["groups"] for item in other["lessons"])
+    assert await api.query(CALENDAR, admin) == {"available": False, "lessons": []}
