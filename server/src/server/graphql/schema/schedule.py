@@ -96,13 +96,16 @@ class ScheduleQuery:
         )
 
     @strawberry.field(permission_classes=ADMIN)
-    async def schedule_subjects(self, info: AuthorizedAppInfo) -> list[str]:
-        service = info.context.services.schedule_service
-        return await service.subjects()
+    async def schedule_subjects(
+        self, info: AuthorizedAppInfo, search_query: str | None = None
+    ) -> list[str]:
+        return await info.context.services.schedule_service.subjects(search_query)
 
     @strawberry.field(permission_classes=ADMIN)
-    async def schedule_teachers(self, info: AuthorizedAppInfo) -> list[TeacherMatch]:
-        return await info.context.services.schedule_service.teachers()
+    async def schedule_teachers(
+        self, info: AuthorizedAppInfo, search_query: str | None = None
+    ) -> list[TeacherMatch]:
+        return await info.context.services.schedule_service.teachers(search_query)
 
     @strawberry.field(permission_classes=ADMIN)
     async def schedule_teacher_accounts(

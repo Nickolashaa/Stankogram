@@ -325,3 +325,49 @@ async def test_admin_can_view_any_group_as_a_student(api, make, db):
     assert {"А", "Б"} <= {item["subgroup"] for item in other["lessons"]}
     assert all(not item["groups"] for item in other["lessons"])
     assert await api.query(CALENDAR, admin) == {"available": False, "lessons": []}
+
+
+async def test_directory_search(api, make, db):
+    admin = await make.admin()
+    account = await make.user(
+        role=UserRole.TEACHER,
+        surname="Иванова",
+        name="Ирина",
+        email="teacher_1@example.com",
+    )
+    db.add_all(
+        [
+            Subject(name="Базы данных", normalized="базы данных"),
+            Subject(name="Основы Web-технологий", normalized="основы web-технологий"),
+            ScheduleTeacher(
+                name="Смирнова И.А.", normalized="смирнова и.а.", user_id=account.id
+            ),
+            ScheduleTeacher(name="Соколов А.В.", normalized="соколов а.в."),
+        ]
+    )
+    await db.flush()
+
+    async def search(field, query):
+        return await api.query(
+            field,
+            admin,
+            declare="($query:String)",
+            variables={"query": query},
+        )
+
+    subjects = "scheduleSubjects(searchQuery:$query)"
+    teachers = "scheduleTeachers(searchQuery:$query) { name }"
+    assert await search(subjects, "  ДАННЫХ ") == ["Базы данных"]
+    assert await search(subjects, "WEB- тех") == ["Основы Web-технологий"]
+    assert await search(subjects, "%") == []
+    assert await search(subjects, "  ") == await api.query("scheduleSubjects", admin)
+    assert await search(teachers, "сокол") == [{"name": "Соколов А.В."}]
+    for query in ["  СМИРНОВА ", "ИВАНОВА  ир", "TEACHER_1@"]:
+        assert await search(teachers, query) == [{"name": "Смирнова И.А."}]
+    assert await search(teachers, "teacher%") == []
+    assert await search(teachers, "  ") == await api.query(
+        "scheduleTeachers {name}", admin
+    )
+    await api.query(
+        'scheduleTeachers(searchQuery:"Ирина"){name}', account, error="not admin"
+    )

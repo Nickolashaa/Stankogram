@@ -51,9 +51,11 @@ def matches(name: str, account: TeacherAccount) -> bool:
 
 
 class ScheduleService(BaseService):
-    async def subjects(self) -> list[str]:
-        rows = await self._execute(select(Subject.name).order_by(Subject.name))
-        return list(rows.scalars())
+    async def subjects(self, search_query: str | None = None) -> list[str]:
+        stmt = select(Subject.name).order_by(Subject.name)
+        if query := normalize(search_query or ""):
+            stmt = stmt.where(Subject.normalized.contains(query, autoescape=True))
+        return list((await self._execute(stmt)).scalars())
 
     async def accounts(self) -> list[TeacherAccount]:
         stmt = (
@@ -63,11 +65,20 @@ class ScheduleService(BaseService):
         )
         return [TeacherAccount(*row) for row in await self._execute(stmt)]
 
-    async def teachers(self) -> list[TeacherMatch]:
+    async def teachers(self, search_query: str | None = None) -> list[TeacherMatch]:
+        stmt = select(ScheduleTeacher).order_by(ScheduleTeacher.name)
+        if query := normalize(search_query or ""):
+            stmt = stmt.outerjoin(User, User.id == ScheduleTeacher.user_id).where(
+                or_(
+                    ScheduleTeacher.normalized.contains(query, autoescape=True),
+                    User.full_name.icontains(query, autoescape=True),
+                    User.email.icontains(query, autoescape=True),
+                )
+            )
+        rows = (await self._execute(stmt)).scalars().all()
+        if not rows:
+            return []
         accounts = await self.accounts()
-        rows = (
-            await self._execute(select(ScheduleTeacher).order_by(ScheduleTeacher.name))
-        ).scalars()
         return [
             TeacherMatch(
                 row.id,

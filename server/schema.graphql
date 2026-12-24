@@ -412,8 +412,8 @@ type Query {
   mySchedule(start: Date!, end: Date!): PersonalSchedule!
   scheduleLimits: ScheduleLimits!
   adminGroupSchedule(groupId: Int!, start: Date!, end: Date!): PersonalSchedule!
-  scheduleSubjects: [String!]!
-  scheduleTeachers: [TeacherMatch!]!
+  scheduleSubjects(searchQuery: String = null): [String!]!
+  scheduleTeachers(searchQuery: String = null): [TeacherMatch!]!
   scheduleTeacherAccounts: [TeacherAccount!]!
   adminStats(timezone: String! = "UTC", days: Int! = 14): AdminStats!
   universityGroups: [UniversityGroup!]!
