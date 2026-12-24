@@ -1,0 +1,293 @@
+import json
+from pathlib import Path
+
+from sqlalchemy import func, select
+
+from server.database.models.chats import Chat
+from server.database.models.schedule import (
+    Lesson,
+    LessonGroup,
+    ScheduleTeacher,
+    Subject,
+)
+from server.database.models.universities import UniversityGroup
+from server.enums.users import UserRole
+from server.services.auth import AuthService
+from server.services.universities import UniversityGroupService
+from tests.helpers.graphql import access_token
+
+FIXTURES = Path(__file__).parents[2] / "fixtures" / "schedule"
+REPORT = """id revision newSubjects newGroups createdLessons deletedLessons
+ teachers {id name candidates userId}
+ files {fileId group errors conflicts total added changed removed records {
+    subject teacher kind first last subgroup room rule
+ }}"""
+CALENDAR = (
+    'mySchedule(start:"2026-09-01",end:"2026-10-02"){available '
+    "lessons{day start subject teacher groups subgroup room}}"
+)
+
+
+async def preview(api, admin, *numbers):
+    body = {
+        "query": f"""mutation($files:[Upload!]!) {{
+        scheduleImportPreview(year:2026,term:AUTUMN,files:$files){{{REPORT}}}
+    }}""",
+        "variables": {"files": [None] * len(numbers)},
+    }
+    response = await api.client.post(
+        "/api",
+        headers={"Authorization": f"Bearer {access_token(admin)}"},
+        data={
+            "operations": json.dumps(body),
+            "map": json.dumps(
+                {str(i): [f"variables.files.{i}"] for i in range(len(numbers))}
+            ),
+        },
+        files={
+            str(i): (
+                f"{n}.pdf",
+                (FIXTURES / f"{n}.pdf").read_bytes(),
+                "application/pdf",
+            )
+            for i, n in enumerate(numbers)
+        },
+    )
+    result = response.json()
+    assert "errors" not in result, result
+    return result["data"]["scheduleImportPreview"]
+
+
+async def confirm(api, admin, draft, approve="true", error=None):
+    return await api.mutate(
+        f"""scheduleImportConfirm(id:{draft["id"]},
+        revision:{draft["revision"]},approveCreation:{approve},
+        approveRemoval:true,acceptConflicts:true){{{REPORT}}}""",
+        admin,
+        error=error,
+    )
+
+
+async def count(db, model):
+    return await db.scalar(select(func.count()).select_from(model))
+
+
+async def test_publish_and_update(api, make, db):
+    admin = await make.admin()
+    teacher = await make.user(
+        role=UserRole.TEACHER,
+        surname="Примерова",
+        name="Галина",
+        patronymic="Дмитриевна",
+    )
+    draft = await preview(api, admin, 1, 2, 3, 4, 5, 6)
+    assert len(draft["newSubjects"]) == 22
+    assert len(draft["newGroups"]) == 6
+    assert len(draft["teachers"]) == 30
+    match = next(t for t in draft["teachers"] if t["name"] == "Примерова Г.Д.")
+    assert match["candidates"] == [teacher.id]
+    await confirm(api, admin, draft, "false", "Подтвердите создание")
+    for model in [Lesson, Subject, ScheduleTeacher, UniversityGroup, Chat]:
+        assert await count(db, model) == 0
+    reviewed = await api.mutate(
+        f"""scheduleImportReview(id:{draft["id"]},revision:1,
+        groups:[],edits:[],teachers:[{{name:"Примерова Г.Д.",userId:{teacher.id}}}])
+        {{{REPORT}}}""",
+        admin,
+    )
+    published = await confirm(api, admin, reviewed)
+    assert published["createdLessons"] == 907
+    assert await count(db, LessonGroup) == 1183
+    assert await count(db, Chat) == 6
+    result = await api.query(CALENDAR, teacher)
+    shared = [lesson for lesson in result["lessons"] if lesson["day"] == "2026-09-03"]
+    assert len(shared) == 1 and len(shared[0]["groups"]) == 4
+    groups = (
+        await db.scalars(select(UniversityGroup).order_by(UniversityGroup.title))
+    ).all()
+    student = await make.user(group=groups[-1])
+    calendar = await api.query(CALENDAR, student)
+    labs = [
+        lesson
+        for lesson in calendar["lessons"]
+        if lesson["day"] == "2026-10-01" and lesson["start"] == "15:50"
+    ]
+    assert {lesson["subgroup"] for lesson in labs} == {"А", "Б"}
+    await AuthService(db).update(student.id, university_group_id=groups[1].id)
+    assert await api.query(CALENDAR, student) != calendar
+    again = await preview(api, admin, 2)
+    assert not again["files"][0]["added"]
+    assert (await confirm(api, admin, again))["createdLessons"] == 0
+    assert await count(db, Lesson) == 907
+    stale = await preview(api, admin, 2)
+    change = await preview(api, admin, 2)
+    file = change["files"][0]
+    index, record = next(
+        (i, r)
+        for i, r in enumerate(file["records"])
+        if r["teacher"] == "Примерова Г.Д." and r["kind"] == "LECTURE"
+    )
+    edit = dict(record, index=index, fileId=file["fileId"], room="0909")
+    changed = await api.mutate(
+        f"""scheduleImportReview(id:{change["id"]},revision:1,
+        groups:[],edits:[$edit],teachers:[]){{{REPORT}}}""",
+        admin,
+        declare="($edit:RecordCorrection!)",
+        variables={"edit": edit},
+    )
+    assert changed["files"][0]["changed"] > 0
+    await confirm(api, admin, changed)
+    assert await count(db, LessonGroup) == 1183
+    assert await count(db, Lesson) > 907
+    await confirm(api, admin, stale, error="изменились")
+    await AuthService(db).update(teacher.id, role=UserRole.STUDENT)
+    assert not await db.scalar(
+        select(ScheduleTeacher.id).where(ScheduleTeacher.user_id == teacher.id)
+    )
+
+
+async def test_permissions_and_cancellation(api, make, db):
+    user = await make.user()
+    admin = await make.admin()
+    await api.query(CALENDAR, user, error="группа не назначена")
+    await api.query(
+        'mySchedule(groupId:1,start:"2026-09-01",end:"2026-09-01"){available}',
+        user,
+        error="Unknown argument",
+    )
+    await api.query("scheduleSubjects", user, error="not admin")
+    await api.mutate("scheduleImportCancel(id:1,revision:1)", user, error="not admin")
+    draft = await preview(api, admin, 1, 7)
+    assert draft["files"][1]["errors"]
+    await confirm(api, admin, draft, error="Исправьте ошибки")
+    assert await api.mutate(f"scheduleImportCancel(id:{draft['id']},revision:1)", admin)
+    assert await count(db, Lesson) == 0
+    assert await count(db, UniversityGroup) == 0
+
+
+async def test_rollback(api, make, db, monkeypatch):
+    admin = await make.admin()
+    draft = await preview(api, admin, 6)
+
+    async def fail(*args, **kwargs):
+        raise RuntimeError("chat failure")
+
+    monkeypatch.setattr("server.services.chats.ChatService.create", fail)
+    await confirm(api, admin, draft, error="chat failure")
+    for model in [Lesson, Subject, ScheduleTeacher, UniversityGroup, Chat]:
+        assert await count(db, model) == 0
+
+
+async def test_directory_history_and_removals(api, make, db):
+    admin = await make.admin()
+    teacher = await make.user(role=UserRole.TEACHER)
+    student = await make.user()
+    assert await api.query(CALENDAR, teacher) == {"available": False, "lessons": []}
+    original = await preview(api, admin, 2, 3)
+    await confirm(api, admin, original)
+    history = await api.query("scheduleImportHistory {status report {id}}", admin)
+    assert history == [{"status": "PUBLISHED", "report": {"id": original["id"]}}]
+    signatures = await api.query("scheduleTeachers {id name userId}", admin)
+    signature = next(t for t in signatures if t["name"] == "Примерова Г.Д.")
+    link = f"scheduleTeacherLink(id:{signature['id']},userId:"
+    await api.mutate(f"{link}{student.id})", admin, error="аккаунт преподавателя")
+    assert await api.mutate(f"{link}{teacher.id})", admin)
+    lessons = (await api.query(CALENDAR, teacher))["lessons"]
+    assert any(len(item["groups"]) == 2 for item in lessons)
+    assert await api.mutate(f"{link}null)", admin)
+    assert not (await api.query(CALENDAR, teacher))["available"]
+    assert await api.mutate(f"{link}{teacher.id})", admin)
+    draft = await preview(api, admin, 2)
+    file = draft["files"][0]
+    index, record = next(
+        (i, r)
+        for i, r in enumerate(file["records"])
+        if r["teacher"] == "Примерова Г.Д." and "-" in r["rule"]
+    )
+    edit = dict(record, index=index, fileId=file["fileId"], rule=record["rule"][:5])
+    changed = await api.mutate(
+        f"""scheduleImportReview(id:{draft["id"]},revision:1,
+        groups:[],edits:[$edit],teachers:[]){{{REPORT}}}""",
+        admin,
+        declare="($edit:RecordCorrection!)",
+        variables={"edit": edit},
+    )
+    assert changed["files"][0]["removed"] > 0
+    await api.mutate(
+        f"""scheduleImportConfirm(id:{draft["id"]},revision:2,
+        approveCreation:true,approveRemoval:false,acceptConflicts:true){{id}}""",
+        admin,
+        error="Подтвердите удаление",
+    )
+    await confirm(api, admin, changed)
+    group = await db.scalar(
+        select(UniversityGroup).where(UniversityGroup.title == file["group"])
+    )
+    assert group
+    await UniversityGroupService(db).delete(group.id)
+    assert await count(db, Lesson) == 192
+    remaining = (await api.query(CALENDAR, teacher))["lessons"]
+    assert all(len(item["groups"]) == 1 for item in remaining)
+    assert remaining
+    await AuthService(db).delete(teacher.id)
+    assert not await db.scalar(
+        select(ScheduleTeacher.id).where(ScheduleTeacher.user_id == teacher.id)
+    )
+    assert await count(db, Lesson) == 192
+
+
+async def test_duplicate_group_mapping_and_unsigned_lectures(api, make, db):
+    admin = await make.admin()
+    draft = await preview(api, admin, 6, 6)
+    assert draft["files"][1]["errors"]
+    second = draft["files"][1]["fileId"]
+    corrected = await api.mutate(
+        f"""scheduleImportReview(id:{draft["id"]},revision:1,
+        groups:[{{fileId:{second},group:"ТЕСТ-00-09"}}],edits:[],teachers:[])
+        {{{REPORT}}}""",
+        admin,
+    )
+    assert all(not f["errors"] for f in corrected["files"])
+    assert all(f["conflicts"] for f in corrected["files"])
+    await confirm(api, admin, draft, error="Черновик недоступен")
+    await api.mutate(
+        f"""scheduleImportConfirm(id:{draft["id"]},revision:2,
+        approveCreation:true,approveRemoval:true,acceptConflicts:false){{id}}""",
+        admin,
+        error="Проверьте пересечения",
+    )
+    await confirm(api, admin, corrected)
+    unsigned = await db.scalar(
+        select(func.count())
+        .select_from(Lesson)
+        .where(Lesson.teacher_id.is_(None), Lesson.kind == "LECTURE")
+    )
+    assert unsigned == 4
+    group = await db.scalar(
+        select(UniversityGroup).where(UniversityGroup.title == "ТЕСТ-00-09")
+    )
+    student = await make.user(group=group)
+    calendar = await api.query(CALENDAR, student)
+    assert any(
+        item["teacher"] == "Преподаватель не указан" for item in calendar["lessons"]
+    )
+
+
+async def test_combined_directory(api, make):
+    admin = await make.admin()
+    response = await api.client.post(
+        "/api",
+        json={
+            "query": """query ScheduleDirectory {
+            scheduleTeachers { name } scheduleSubjects
+            universityGroups {id title}
+            scheduleTeacherAccounts {id name email}
+            scheduleLimits {maxFiles maxFileSize}
+        }"""
+        },
+        headers={"Authorization": f"Bearer {access_token(admin)}"},
+    )
+    result = response.json()
+    assert "errors" not in result, result
+    assert result["data"]["scheduleLimits"] == {"maxFiles": 50, "maxFileSize": 5242880}
+    assert result["data"]["scheduleTeacherAccounts"][0]["id"] == admin.id
