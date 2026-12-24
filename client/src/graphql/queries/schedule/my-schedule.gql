@@ -1,0 +1,20 @@
+query MySchedule($start: Date!, $end: Date!) {
+  mySchedule(start: $start, end: $end) {
+    available
+    lessons {
+      id
+      day
+      start
+      end
+      first
+      last
+      subject
+      teacher
+      kind
+      format
+      room
+      subgroup
+      groups
+    }
+  }
+}

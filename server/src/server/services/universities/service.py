@@ -3,6 +3,7 @@ from typing import Unpack
 from sqlalchemy import Select, delete, insert, select, update
 from sqlalchemy.exc import IntegrityError
 
+from ...database.models.schedule import Lesson, LessonGroup
 from ...database.models.universities import UniversityGroup
 from ..base import BasePagination, BaseService
 from ..exceptions import ObjectAlreadyExists, ObjectNotFound
@@ -51,9 +52,21 @@ class UniversityGroupService(BaseService):
     async def delete(self, id: int) -> None:
         await self.get(id)
 
-        stmt = delete(UniversityGroup).where(UniversityGroup.id == id)
-
-        await self._execute(stmt)
+        affected = await self._execute(
+            delete(LessonGroup)
+            .where(LessonGroup.group_id == id)
+            .returning(LessonGroup.lesson_id)
+        )
+        if lesson_ids := affected.scalars().all():
+            await self._execute(
+                delete(Lesson).where(
+                    Lesson.id.in_(lesson_ids),
+                    ~select(LessonGroup.id)
+                    .where(LessonGroup.lesson_id == Lesson.id)
+                    .exists(),
+                )
+            )
+        await self._execute(delete(UniversityGroup).where(UniversityGroup.id == id))
 
     @staticmethod
     def _apply_filters(

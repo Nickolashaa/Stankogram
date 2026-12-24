@@ -1,0 +1,596 @@
+import asyncio
+import hashlib
+import re
+from collections import defaultdict
+from datetime import date
+
+from sqlalchemy import delete, func, insert, or_, select
+
+from ...database.models.auth import User
+from ...database.models.schedule import (
+    AcademicSemester,
+    Lesson,
+    LessonGroup,
+    ScheduleImport,
+    ScheduleImportFile,
+    ScheduleTeacher,
+    Subject,
+)
+from ...database.models.universities import UniversityGroup
+from ...enums.chats import ChatType
+from ...enums.users import UserRole
+from ..auth.schemas import UserResponse
+from ..base import BaseService
+from ..chats import ChatService
+from ..exceptions import InvalidInput
+from ..universities import UniversityGroupService
+from .comparison import Entries, Event, check_overlaps, compare, expand_file
+from .parser import ParsedFile, Term, clean, normalize, parse_pdf
+from .schemas import (
+    CalendarLesson,
+    GroupReview,
+    ImportReport,
+    PersonalSchedule,
+    ScheduleRecord,
+    TeacherAccount,
+    TeacherMatch,
+    report_adapter,
+)
+
+
+def matches(name: str, account: TeacherAccount) -> bool:
+    parts = normalize(account.name).split()
+    if not parts:
+        return False
+    compact = re.sub(r"[.\s]", "", normalize(name))
+    return compact in {
+        "".join(parts),
+        "".join(parts[:2]),
+        parts[0] + "".join(p[0] for p in parts[1:]),
+    }
+
+
+class ScheduleService(BaseService):
+    async def history(self, offset: int) -> list[ScheduleImport]:
+        stmt = (
+            select(ScheduleImport)
+            .where(ScheduleImport.status != "DRAFT")
+            .order_by(ScheduleImport.updated_at.desc(), ScheduleImport.id.desc())
+            .offset(max(0, offset))
+            .limit(20)
+        )
+        return list((await self._execute(stmt)).scalars())
+
+    async def subjects(self) -> list[str]:
+        rows = await self._execute(select(Subject.name).order_by(Subject.name))
+        return list(rows.scalars())
+
+    async def accounts(self) -> list[TeacherAccount]:
+        stmt = (
+            select(User.id, User.full_name, User.email)
+            .where(User.role == UserRole.TEACHER)
+            .order_by(User.id)
+        )
+        return [TeacherAccount(*row) for row in await self._execute(stmt)]
+
+    async def teachers(self) -> list[TeacherMatch]:
+        accounts = await self.accounts()
+        rows = (
+            await self._execute(select(ScheduleTeacher).order_by(ScheduleTeacher.name))
+        ).scalars()
+        return [
+            TeacherMatch(
+                row.id,
+                row.name,
+                row.user_id,
+                [a.id for a in accounts if matches(row.name, a)],
+                row.user_id,
+            )
+            for row in rows
+        ]
+
+    async def _lock(self) -> None:
+        # Serialize publication and directory updates until transaction commit.
+        await self._execute(select(func.pg_advisory_xact_lock(73510421)))
+
+    async def link(self, teacher_id: int, user_id: int | None) -> None:
+        await self._lock()
+        if user_id is not None and not await self._session.scalar(
+            select(User.id)
+            .where(User.id == user_id, User.role == UserRole.TEACHER)
+            .with_for_update(read=True)
+        ):
+            raise InvalidInput("Выберите аккаунт преподавателя")
+        teacher = await self._session.get(ScheduleTeacher, teacher_id)
+        if not teacher:
+            raise InvalidInput("Подпись преподавателя не найдена")
+        teacher.user_id = user_id
+
+    async def draft(self, admin_id: int, id: int, revision: int) -> ScheduleImport:
+        stmt = (
+            select(ScheduleImport)
+            .where(
+                ScheduleImport.id == id,
+                ScheduleImport.admin_id == admin_id,
+                ScheduleImport.status == "DRAFT",
+                ScheduleImport.revision == revision,
+            )
+            .with_for_update()
+        )
+        batch = (await self._execute(stmt)).scalar_one_or_none()
+        if not batch:
+            raise InvalidInput("Черновик недоступен или уже изменён")
+        return batch
+
+    async def preview(
+        self, admin_id: int, year: int, term: Term, uploads: list[tuple[str, bytes]]
+    ) -> ImportReport:
+        if not 1 <= year <= 9999 or not uploads:
+            raise InvalidInput("Проверьте год и выберите файлы")
+        batch = ScheduleImport(
+            admin_id=admin_id,
+            year=year,
+            term=term,
+            status="DRAFT",
+            revision=1,
+            report={},
+        )
+        files = []
+        for filename, content in uploads:
+            parsed = await asyncio.to_thread(parse_pdf, content, year, term)
+            files.append(
+                ScheduleImportFile(
+                    filename=filename,
+                    checksum=hashlib.sha256(content).hexdigest(),
+                    parsed=parsed.model_dump(mode="json"),
+                    version=0,
+                )
+            )
+        self._session.add(batch)
+        await self._session.flush()
+        for file in files:
+            file.import_id = batch.id
+        self._session.add_all(files)
+        await self._session.flush()
+        return await self._evaluate(batch, files, {})
+
+    async def _files(self, batch: ScheduleImport) -> list[ScheduleImportFile]:
+        stmt = (
+            select(ScheduleImportFile)
+            .where(ScheduleImportFile.import_id == batch.id)
+            .order_by(ScheduleImportFile.id)
+        )
+        return list((await self._execute(stmt)).scalars())
+
+    async def review(
+        self,
+        batch: ScheduleImport,
+        groups: dict[int, str],
+        edits: dict[tuple[int, int], dict],
+        choices: dict[str, int | None],
+    ) -> ImportReport:
+        files = await self._files(batch)
+        for file in files:
+            data = ParsedFile.model_validate(file.parsed)
+            if file.id in groups:
+                data.group = clean(groups.pop(file.id))
+                if "\x00" in data.group:
+                    raise InvalidInput("Проверьте название группы")
+            for i, row in enumerate(data.records):
+                if edit := edits.pop((file.id, i), None):
+                    for key in (
+                        "subject",
+                        "teacher",
+                        "kind",
+                        "room",
+                        "subgroup",
+                        "rule",
+                    ):
+                        value = clean(edit[key])
+                        if len(value) > 500 or "\x00" in value:
+                            raise InvalidInput("Недопустимое значение поля")
+                        setattr(row, key, value)
+                    row.first, row.last = edit["first"], edit["last"]
+                    row.validate_record(batch.year, Term(batch.term))
+            file.parsed = data.model_dump(mode="json")
+        if edits or groups:
+            raise InvalidInput("Не найдена запись для исправления")
+        batch.revision += 1
+        return await self._evaluate(batch, files, choices)
+
+    async def confirm(
+        self,
+        batch: ScheduleImport,
+        approve_creation: bool,
+        approve_removal: bool,
+        accept_conflicts: bool,
+    ) -> ImportReport:
+        await self._lock()
+        previous = report_adapter.validate_python(batch.report)
+        if any(f.errors for f in previous.files):
+            raise InvalidInput("Исправьте ошибки перед публикацией")
+        if not approve_creation and (
+            previous.new_groups
+            or previous.new_subjects
+            or any(t.id is None for t in previous.teachers)
+        ):
+            raise InvalidInput("Подтвердите создание новых объектов")
+        if not approve_removal and any(f.removed for f in previous.files):
+            raise InvalidInput("Подтвердите удаление занятий")
+        if not accept_conflicts and any(f.conflicts for f in previous.files):
+            raise InvalidInput("Проверьте пересечения")
+        choices = {t.name: t.user_id for t in previous.teachers}
+        return await self._evaluate(
+            batch, await self._files(batch), choices, publish=True
+        )
+
+    async def _evaluate(
+        self,
+        batch: ScheduleImport,
+        files: list[ScheduleImportFile],
+        choices: dict[str, int | None],
+        publish: bool = False,
+    ) -> ImportReport:
+        session = self._session
+        accounts = await self.accounts()
+        parsed = [ParsedFile.model_validate(file.parsed) for file in files]
+        titles = {data.group for data in parsed}
+        group_query = select(UniversityGroup).where(UniversityGroup.title.in_(titles))
+        if publish:
+            group_query = group_query.with_for_update(read=True)
+        groups = {g.title: g.id for g in await session.scalars(group_query)}
+        subjects = {s.normalized: s for s in await session.scalars(select(Subject))}
+        teachers = {
+            t.normalized: t for t in await session.scalars(select(ScheduleTeacher))
+        }
+        links = {t.name: t.user_id for t in teachers.values()}
+        versions = dict(
+            (
+                await session.execute(
+                    select(
+                        ScheduleImportFile.group_id,
+                        func.max(ScheduleImportFile.version),
+                    )
+                    .join(ScheduleImport)
+                    .where(
+                        ScheduleImportFile.group_id.in_(list(groups.values())),
+                        ScheduleImport.status == "PUBLISHED",
+                        ScheduleImport.year == batch.year,
+                        ScheduleImport.term == batch.term,
+                    )
+                    .group_by(ScheduleImportFile.group_id)
+                )
+            )
+            .tuples()
+            .all()
+        )
+        semester = await session.scalar(
+            select(AcademicSemester).where(
+                AcademicSemester.year == batch.year, AcademicSemester.term == batch.term
+            )
+        )
+        reviews = []
+        incoming: dict[str, Entries] = {}
+        subject_names = {k: v.name for k, v in subjects.items()}
+        teacher_names = {k: v.name for k, v in teachers.items()}
+        used = set()
+        for file, data in zip(files, parsed, strict=True):
+            title = data.group
+            group_id = groups.get(title)
+            for record in data.records:
+                record.subject = subject_names.setdefault(
+                    normalize(record.subject), record.subject
+                )
+                if record.teacher:
+                    record.teacher = teacher_names.setdefault(
+                        normalize(record.teacher), record.teacher
+                    )
+                    used.add(record.teacher)
+            records = [
+                ScheduleRecord(**r.model_dump(exclude={"dates"})) for r in data.records
+            ]
+            review = GroupReview(
+                file.id,
+                file.filename,
+                title,
+                group_id,
+                versions.get(group_id, 0),
+                records,
+            )
+            reviews.append(review)
+            if data.error:
+                review.errors.append(data.error)
+                continue
+            if not title or len(title) > 100 or title in incoming:
+                review.errors.append("Проверьте название группы и повторы в пакете")
+            entries = expand_file(data, review)
+            incoming[title] = entries
+        matches_found = []
+        for name in sorted(used):
+            teacher = teachers.get(normalize(name))
+            current = links.get(name)
+            candidates = [a.id for a in accounts if matches(name, a)]
+            selected = choices.get(name, current)
+            if selected is not None and all(a.id != selected for a in accounts):
+                raise InvalidInput(f"{name} — аккаунт преподавателя недоступен")
+            links[name] = selected
+            matches_found.append(
+                TeacherMatch(
+                    teacher.id if teacher else None, name, selected, candidates, current
+                )
+            )
+        existing, ids = await self._published_entries(
+            semester, groups, teachers, links, used
+        )
+        for review in reviews:
+            if review.group in incoming:
+                compare(
+                    review, existing.get(review.group, set()), incoming[review.group]
+                )
+        check_overlaps(reviews, incoming, existing, links)
+        report = ImportReport(
+            batch.id,
+            batch.revision,
+            reviews,
+            sorted(v for k, v in subject_names.items() if k and k not in subjects),
+            sorted(g for g in incoming if g and g not in groups),
+            matches_found,
+        )
+        if publish:
+            if report_adapter.dump_python(report, mode="json") != batch.report:
+                raise InvalidInput(
+                    "Расписание или справочники изменились. Повторите проверку"
+                )
+            selected_accounts = {
+                m.user_id for m in matches_found if m.user_id is not None
+            }
+            locked = await session.scalars(
+                select(User.id)
+                .where(User.id.in_(selected_accounts), User.role == UserRole.TEACHER)
+                .with_for_update(read=True)
+            )
+            if set(locked) != selected_accounts:
+                raise InvalidInput("Аккаунты изменились. Повторите проверку")
+            if not semester:
+                semester = AcademicSemester(year=batch.year, term=batch.term)
+                session.add(semester)
+            for name in report.new_subjects:
+                subject = Subject(name=name, normalized=normalize(name))
+                subjects[subject.normalized] = subject
+                session.add(subject)
+            for match in matches_found:
+                key = normalize(match.name)
+                if key not in teachers:
+                    teachers[key] = ScheduleTeacher(name=match.name, normalized=key)
+                    session.add(teachers[key])
+                teachers[key].user_id = match.user_id
+            await session.flush()
+            for title in report.new_groups:
+                group = await UniversityGroupService(session).create(title)
+                groups[title] = group.id
+                await ChatService(session).create(
+                    type=ChatType.UNIVERSITY, title=title, university_group_id=group.id
+                )
+            await self._synchronize(
+                semester.id,
+                files,
+                report,
+                groups,
+                subjects,
+                teachers,
+                incoming,
+                existing,
+                ids,
+            )
+            batch.status = "PUBLISHED"
+        batch.report = report_adapter.dump_python(report, mode="json")
+        return report
+
+    async def _published_entries(
+        self,
+        semester: AcademicSemester | None,
+        groups: dict[str, int],
+        teachers: dict[str, ScheduleTeacher],
+        links: dict[str, int | None],
+        used: set[str],
+    ) -> tuple[dict[str, Entries], dict[tuple[Event, str, str], int]]:
+        existing: dict[str, Entries] = defaultdict(set)
+        ids: dict[tuple[Event, str, str], int] = {}
+        if semester:
+            # Other groups matter only if they share a teacher (or account)
+            # with this batch. Their lectures can be reused across groups.
+            account_ids = {links[name] for name in used if links[name] is not None}
+            relevant = [
+                t.id
+                for t in teachers.values()
+                if t.name in used or links[t.name] in account_ids
+            ]
+            stmt = (
+                select(
+                    Lesson,
+                    UniversityGroup.title,
+                    LessonGroup.subgroup,
+                    Subject.name,
+                    ScheduleTeacher.name,
+                )
+                .join(LessonGroup, LessonGroup.lesson_id == Lesson.id)
+                .join(UniversityGroup, UniversityGroup.id == LessonGroup.group_id)
+                .join(Subject, Subject.id == Lesson.subject_id)
+                .outerjoin(ScheduleTeacher, ScheduleTeacher.id == Lesson.teacher_id)
+                .where(
+                    Lesson.semester_id == semester.id,
+                    or_(
+                        LessonGroup.group_id.in_(list(groups.values())),
+                        Lesson.teacher_id.in_(relevant),
+                    ),
+                )
+            )
+            for lesson, title, sub, subject, teacher in await self._execute(stmt):
+                event = Event(
+                    lesson.day,
+                    lesson.start,
+                    lesson.end,
+                    lesson.first,
+                    lesson.last,
+                    subject,
+                    teacher or "",
+                    lesson.kind,
+                    lesson.room,
+                )
+                existing[title].add((event, sub))
+                ids[event, title, sub] = lesson.id
+
+        return existing, ids
+
+    async def _synchronize(
+        self,
+        semester_id: int,
+        files: list[ScheduleImportFile],
+        report: ImportReport,
+        groups: dict[str, int],
+        subjects: dict[str, Subject],
+        teachers: dict[str, ScheduleTeacher],
+        incoming: dict[str, Entries],
+        existing: dict[str, Entries],
+        ids: dict[tuple[Event, str, str], int],
+    ) -> None:
+        session = self._session
+        shared = {event: id for (event, _, _), id in ids.items() if event.shared}
+        new_events = []
+        pending: list[dict] = []
+        for file, review in zip(files, report.files, strict=True):
+            group = review.group
+            file.group_id = groups[group]
+            file.version = review.version
+            if incoming[group] == existing.get(group, set()):
+                continue
+            file.version += 1
+            review.version = file.version
+            await session.execute(
+                delete(LessonGroup).where(
+                    LessonGroup.group_id == file.group_id,
+                    LessonGroup.lesson_id.in_(
+                        select(Lesson.id).where(Lesson.semester_id == semester_id)
+                    ),
+                )
+            )
+            for event, sub in sorted(incoming[group]):
+                lesson_id = (
+                    shared.get(event) if event.shared else ids.get((event, group, sub))
+                )
+                if lesson_id is None:
+                    new_events.append(
+                        dict(
+                            semester_id=semester_id,
+                            subject_id=subjects[normalize(event.subject)].id,
+                            teacher_id=teachers[normalize(event.teacher)].id
+                            if event.teacher
+                            else None,
+                            day=event.day,
+                            start=event.start,
+                            end=event.end,
+                            first=event.first,
+                            last=event.last,
+                            kind=event.kind,
+                            format="IN_PERSON" if event.room else "REMOTE",
+                            room=event.room,
+                        )
+                    )
+                    # Negative references point into the ordered bulk insert result.
+                    lesson_id = -len(new_events)
+                    if event.shared:
+                        shared[event] = lesson_id
+                pending.append(
+                    dict(
+                        lesson_id=lesson_id,
+                        subgroup=sub,
+                        group_id=file.group_id,
+                        file_id=file.id,
+                    )
+                )
+        if new_events:
+            created = (
+                await session.scalars(
+                    insert(Lesson).returning(Lesson.id, sort_by_parameter_order=True),
+                    new_events,
+                )
+            ).all()
+            report.created_lessons = len(created)
+            for entry in pending:
+                if entry["lesson_id"] < 0:
+                    entry["lesson_id"] = created[-entry["lesson_id"] - 1]
+        if pending:
+            await session.execute(insert(LessonGroup), pending)
+        removed = await session.scalars(
+            delete(Lesson)
+            .where(
+                Lesson.semester_id == semester_id,
+                ~select(LessonGroup.id)
+                .where(LessonGroup.lesson_id == Lesson.id)
+                .exists(),
+            )
+            .returning(Lesson.id)
+        )
+        report.deleted_lessons = len(removed.all())
+
+    async def personal(
+        self, user: UserResponse, start: date, end: date
+    ) -> PersonalSchedule:
+        if end < start:
+            raise InvalidInput("Дата окончания раньше начала периода")
+        stmt = (
+            select(
+                Lesson,
+                Subject.name,
+                ScheduleTeacher.name,
+                UniversityGroup.title,
+                LessonGroup.subgroup,
+            )
+            .join(Subject, Subject.id == Lesson.subject_id)
+            .outerjoin(ScheduleTeacher, ScheduleTeacher.id == Lesson.teacher_id)
+            .join(LessonGroup, LessonGroup.lesson_id == Lesson.id)
+            .join(UniversityGroup, UniversityGroup.id == LessonGroup.group_id)
+        )
+        teaching = user.role == UserRole.TEACHER
+        if teaching:
+            stmt = stmt.where(ScheduleTeacher.user_id == user.id)
+        elif user.university_group_id is not None:
+            stmt = stmt.where(LessonGroup.group_id == user.university_group_id)
+        else:
+            raise InvalidInput("Учебная группа не назначена")
+        rows = await self._execute(
+            stmt.where(Lesson.day.between(start, end)).order_by(
+                Lesson.day,
+                Lesson.start,
+                Lesson.end,
+                LessonGroup.subgroup,
+                UniversityGroup.title,
+            )
+        )
+        lessons: dict[tuple[int, str], CalendarLesson] = {}
+        for lesson, subject, teacher, group, subgroup in rows:
+            key = (lesson.id, "" if teaching else subgroup)
+            if key not in lessons:
+                lessons[key] = CalendarLesson(
+                    lesson.id,
+                    lesson.day,
+                    f"{lesson.start:%H:%M}",
+                    f"{lesson.end:%H:%M}",
+                    lesson.first,
+                    lesson.last,
+                    subject,
+                    teacher or "Преподаватель не указан",
+                    lesson.kind,
+                    lesson.format,
+                    lesson.room,
+                    "" if teaching else subgroup,
+                    [],
+                )
+            if teaching:
+                lessons[key].groups.append(
+                    f"{group} ({subgroup})" if subgroup else group
+                )
+        available = (
+            bool(lessons) or (await self._execute(select(stmt.exists()))).scalar_one()
+        )
+        return PersonalSchedule(available, list(lessons.values()))

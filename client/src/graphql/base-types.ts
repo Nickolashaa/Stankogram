@@ -81,6 +81,23 @@ export type BasePaginationIn = {
   offset?: InputMaybe<Scalars["Int"]["input"]>
 }
 
+export type CalendarLesson = {
+  __typename?: "CalendarLesson"
+  day: Scalars["Date"]["output"]
+  end: Scalars["String"]["output"]
+  first: Scalars["Int"]["output"]
+  format: Scalars["String"]["output"]
+  groups: Array<Scalars["String"]["output"]>
+  id: Scalars["Int"]["output"]
+  kind: Scalars["String"]["output"]
+  last: Scalars["Int"]["output"]
+  room: Scalars["String"]["output"]
+  start: Scalars["String"]["output"]
+  subgroup: Scalars["String"]["output"]
+  subject: Scalars["String"]["output"]
+  teacher: Scalars["String"]["output"]
+}
+
 export type Chat = IBaseType & {
   __typename?: "Chat"
   avatarUrl?: Maybe<Scalars["String"]["output"]>
@@ -225,6 +242,29 @@ export type Event =
   | UpdateQueue
   | UpdateRollCall
 
+export type GroupCorrection = {
+  fileId: Scalars["Int"]["input"]
+  group: Scalars["String"]["input"]
+}
+
+export type GroupReview = {
+  __typename?: "GroupReview"
+  added: Scalars["Int"]["output"]
+  changed: Scalars["Int"]["output"]
+  conflicts: Array<Scalars["String"]["output"]>
+  differences: Array<Scalars["String"]["output"]>
+  errors: Array<Scalars["String"]["output"]>
+  fileId: Scalars["Int"]["output"]
+  filename: Scalars["String"]["output"]
+  group: Scalars["String"]["output"]
+  groupId?: Maybe<Scalars["Int"]["output"]>
+  records: Array<ScheduleRecord>
+  removed: Scalars["Int"]["output"]
+  total: Scalars["Int"]["output"]
+  version: Scalars["Int"]["output"]
+  warnings: Array<Scalars["String"]["output"]>
+}
+
 export type IAppError = {
   message: Scalars["String"]["output"]
 }
@@ -249,6 +289,18 @@ export type IMessage = {
 
 export type IUser = {
   user: User
+}
+
+export type ImportReport = {
+  __typename?: "ImportReport"
+  createdLessons: Scalars["Int"]["output"]
+  deletedLessons: Scalars["Int"]["output"]
+  files: Array<GroupReview>
+  id: Scalars["Int"]["output"]
+  newGroups: Array<Scalars["String"]["output"]>
+  newSubjects: Array<Scalars["String"]["output"]>
+  revision: Scalars["Int"]["output"]
+  teachers: Array<TeacherMatch>
 }
 
 export type InvalidInputError = IAppError & {
@@ -345,6 +397,11 @@ export type Mutation = {
   moveQueueMember: QueueInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError
   refresh: JwTsUnauthorizedErrorObjectNotFoundError
   removeParticipantFromChat?: Maybe<Scalars["Void"]["output"]>
+  scheduleImportCancel: Scalars["Boolean"]["output"]
+  scheduleImportConfirm: ImportReport
+  scheduleImportPreview: ImportReport
+  scheduleImportReview: ImportReport
+  scheduleTeacherLink: Scalars["Boolean"]["output"]
   unmarkRollCall: RollCallInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError
   updateChat: ChatInvalidInputErrorObjectNotFoundError
   updateChatParticipantPermissions: ChatParticipantObjectNotFoundError
@@ -453,6 +510,38 @@ export type MutationRemoveParticipantFromChatArgs = {
   userId: Scalars["Int"]["input"]
 }
 
+export type MutationScheduleImportCancelArgs = {
+  id: Scalars["Int"]["input"]
+  revision: Scalars["Int"]["input"]
+}
+
+export type MutationScheduleImportConfirmArgs = {
+  acceptConflicts: Scalars["Boolean"]["input"]
+  approveCreation: Scalars["Boolean"]["input"]
+  approveRemoval: Scalars["Boolean"]["input"]
+  id: Scalars["Int"]["input"]
+  revision: Scalars["Int"]["input"]
+}
+
+export type MutationScheduleImportPreviewArgs = {
+  files: Array<Scalars["Upload"]["input"]>
+  term: ScheduleTerm
+  year: Scalars["Int"]["input"]
+}
+
+export type MutationScheduleImportReviewArgs = {
+  edits: Array<RecordCorrection>
+  groups: Array<GroupCorrection>
+  id: Scalars["Int"]["input"]
+  revision: Scalars["Int"]["input"]
+  teachers: Array<TeacherChoice>
+}
+
+export type MutationScheduleTeacherLinkArgs = {
+  id: Scalars["Int"]["input"]
+  userId?: InputMaybe<Scalars["Int"]["input"]>
+}
+
 export type MutationUnmarkRollCallArgs = {
   rollCallId: Scalars["Int"]["input"]
 }
@@ -551,6 +640,12 @@ export type ObjectNotFoundError = IAppError & {
 
 export type ObjectNotFoundErrorTooManyRequestsError = ObjectNotFoundError | TooManyRequestsError
 
+export type PersonalSchedule = {
+  __typename?: "PersonalSchedule"
+  available: Scalars["Boolean"]["output"]
+  lessons: Array<CalendarLesson>
+}
+
 export type PrivateChatIn = {
   participantId: Scalars["Int"]["input"]
 }
@@ -570,7 +665,13 @@ export type Query = {
   meNotifications: NotificationsMeta
   messagePosition: Scalars["Int"]["output"]
   messages: MessagesMeta
+  mySchedule: PersonalSchedule
   queues: Array<Queue>
+  scheduleImportHistory: Array<ScheduleHistoryItem>
+  scheduleLimits: ScheduleLimits
+  scheduleSubjects: Array<Scalars["String"]["output"]>
+  scheduleTeacherAccounts: Array<TeacherAccount>
+  scheduleTeachers: Array<TeacherMatch>
   universityGroups: Array<UniversityGroup>
   users: UsersMeta
   usersImportTemplate: XlsxFile
@@ -604,8 +705,17 @@ export type QueryMessagesArgs = {
   pagination?: InputMaybe<BasePaginationIn>
 }
 
+export type QueryMyScheduleArgs = {
+  end: Scalars["Date"]["input"]
+  start: Scalars["Date"]["input"]
+}
+
 export type QueryQueuesArgs = {
   universityGroupId: Scalars["Int"]["input"]
+}
+
+export type QueryScheduleImportHistoryArgs = {
+  offset?: Scalars["Int"]["input"]
 }
 
 export type QueryUsersArgs = {
@@ -636,6 +746,19 @@ export type QueueMember = IBaseType &
     user: User
   }
 
+export type RecordCorrection = {
+  fileId: Scalars["Int"]["input"]
+  first: Scalars["Int"]["input"]
+  index: Scalars["Int"]["input"]
+  kind: Scalars["String"]["input"]
+  last: Scalars["Int"]["input"]
+  room: Scalars["String"]["input"]
+  rule: Scalars["String"]["input"]
+  subgroup: Scalars["String"]["input"]
+  subject: Scalars["String"]["input"]
+  teacher: Scalars["String"]["input"]
+}
+
 export type RemoveChatParticipant = {
   __typename?: "RemoveChatParticipant"
   chatId: Scalars["Int"]["output"]
@@ -665,9 +788,67 @@ export type RollCallMark = IBaseType &
     user: User
   }
 
+export type ScheduleHistoryItem = {
+  __typename?: "ScheduleHistoryItem"
+  adminId?: Maybe<Scalars["Int"]["output"]>
+  id: Scalars["Int"]["output"]
+  report: ImportReport
+  status: Scalars["String"]["output"]
+  term: ScheduleTerm
+  updatedAt: Scalars["DateTime"]["output"]
+  year: Scalars["Int"]["output"]
+}
+
+export type ScheduleLimits = {
+  __typename?: "ScheduleLimits"
+  maxFileSize: Scalars["Int"]["output"]
+  maxFiles: Scalars["Int"]["output"]
+}
+
+export type ScheduleRecord = {
+  __typename?: "ScheduleRecord"
+  day: Scalars["Int"]["output"]
+  error: Scalars["String"]["output"]
+  first: Scalars["Int"]["output"]
+  kind: Scalars["String"]["output"]
+  last: Scalars["Int"]["output"]
+  raw: Scalars["String"]["output"]
+  room: Scalars["String"]["output"]
+  rule: Scalars["String"]["output"]
+  subgroup: Scalars["String"]["output"]
+  subject: Scalars["String"]["output"]
+  teacher: Scalars["String"]["output"]
+}
+
+export enum ScheduleTerm {
+  Autumn = "AUTUMN",
+  Spring = "SPRING",
+}
+
 export type Subscription = {
   __typename?: "Subscription"
   events: Event
+}
+
+export type TeacherAccount = {
+  __typename?: "TeacherAccount"
+  email: Scalars["String"]["output"]
+  id: Scalars["Int"]["output"]
+  name: Scalars["String"]["output"]
+}
+
+export type TeacherChoice = {
+  name: Scalars["String"]["input"]
+  userId?: InputMaybe<Scalars["Int"]["input"]>
+}
+
+export type TeacherMatch = {
+  __typename?: "TeacherMatch"
+  candidates: Array<Scalars["Int"]["output"]>
+  id?: Maybe<Scalars["Int"]["output"]>
+  name: Scalars["String"]["output"]
+  previousUserId?: Maybe<Scalars["Int"]["output"]>
+  userId?: Maybe<Scalars["Int"]["output"]>
 }
 
 export type TooManyRequestsError = IAppError & {

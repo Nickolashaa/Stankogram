@@ -11,6 +11,7 @@ from .presence import PresenceService
 from .queues import QueueService
 from .rate_limit import RateLimitService
 from .roll_calls import RollCallService
+from .schedule.service import ScheduleService
 from .stats import StatsService
 from .storage import StorageService
 from .universities import UniversityGroupService
@@ -29,6 +30,7 @@ class Services(Schema):
     queue_service: QueueService
     rate_limit_service: RateLimitService
     roll_call_service: RollCallService
+    schedule_service: ScheduleService
     stats_service: StatsService
     storage_service: StorageService
     university_group_service: UniversityGroupService

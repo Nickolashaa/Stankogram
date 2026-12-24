@@ -107,6 +107,12 @@ onResult(({ data }) => {
       messageStore.handleDeleteMessage(event.message)
       break
     case "AddChatParticipant":
+      if (
+        event.participant.user.id === authStore.user?.id &&
+        event.participant.user.universityGroup?.id !== authStore.user?.universityGroup?.id
+      ) {
+        void authStore.fetchUser()
+      }
       chatStore.handleAddParticipant(event.chatId, event.participant)
       break
     case "RemoveChatParticipant":

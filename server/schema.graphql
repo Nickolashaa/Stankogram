@@ -56,6 +56,22 @@ input BasePaginationIn {
   offset: Int
 }
 
+type CalendarLesson {
+  id: Int!
+  day: Date!
+  start: String!
+  end: String!
+  first: Int!
+  last: Int!
+  subject: String!
+  teacher: String!
+  kind: String!
+  format: String!
+  room: String!
+  subgroup: String!
+  groups: [String!]!
+}
+
 type Chat implements IBaseType {
   id: Int!
   createdAt: DateTime!
@@ -180,6 +196,28 @@ enum EUserRole {
 
 union Event = CreateMessage | UpdateMessage | DeleteMessage | AddChatParticipant | RemoveChatParticipant | CreateQueue | UpdateQueue | DeleteQueue | UpdateRollCall
 
+input GroupCorrection {
+  fileId: Int!
+  group: String!
+}
+
+type GroupReview {
+  fileId: Int!
+  filename: String!
+  group: String!
+  groupId: Int
+  version: Int!
+  records: [ScheduleRecord!]!
+  total: Int!
+  added: Int!
+  changed: Int!
+  removed: Int!
+  differences: [String!]!
+  errors: [String!]!
+  warnings: [String!]!
+  conflicts: [String!]!
+}
+
 interface IAppError {
   message: String!
 }
@@ -204,6 +242,17 @@ interface IMessage {
 
 interface IUser {
   user: User!
+}
+
+type ImportReport {
+  id: Int!
+  revision: Int!
+  files: [GroupReview!]!
+  newSubjects: [String!]!
+  newGroups: [String!]!
+  teachers: [TeacherMatch!]!
+  createdLessons: Int!
+  deletedLessons: Int!
 }
 
 type InvalidInputError implements IAppError {
@@ -305,6 +354,11 @@ type Mutation {
   leaveQueue(queueId: Int!): QueueInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError!
   markRollCall(rollCallId: Int!): RollCallInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError!
   unmarkRollCall(rollCallId: Int!): RollCallInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError!
+  scheduleImportPreview(year: Int!, term: ScheduleTerm!, files: [Upload!]!): ImportReport!
+  scheduleImportReview(id: Int!, revision: Int!, groups: [GroupCorrection!]!, edits: [RecordCorrection!]!, teachers: [TeacherChoice!]!): ImportReport!
+  scheduleImportConfirm(id: Int!, revision: Int!, approveCreation: Boolean!, approveRemoval: Boolean!, acceptConflicts: Boolean!): ImportReport!
+  scheduleImportCancel(id: Int!, revision: Int!): Boolean!
+  scheduleTeacherLink(id: Int!, userId: Int): Boolean!
   updateUniversityGroup(id: Int!, title: String!): UniversityGroupObjectNotFoundErrorObjectAlreadyExistsError!
 }
 
@@ -331,6 +385,11 @@ type ObjectNotFoundError implements IAppError {
 
 union ObjectNotFoundErrorTooManyRequestsError = ObjectNotFoundError | TooManyRequestsError
 
+type PersonalSchedule {
+  available: Boolean!
+  lessons: [CalendarLesson!]!
+}
+
 input PrivateChatIn {
   participantId: Int!
 }
@@ -350,6 +409,12 @@ type Query {
   messagePosition(messageId: Int!): Int!
   meNotifications(pagination: BasePaginationIn = null): NotificationsMeta!
   queues(universityGroupId: Int!): [Queue!]!
+  mySchedule(start: Date!, end: Date!): PersonalSchedule!
+  scheduleLimits: ScheduleLimits!
+  scheduleImportHistory(offset: Int! = 0): [ScheduleHistoryItem!]!
+  scheduleSubjects: [String!]!
+  scheduleTeachers: [TeacherMatch!]!
+  scheduleTeacherAccounts: [TeacherAccount!]!
   adminStats(timezone: String! = "UTC", days: Int! = 14): AdminStats!
   universityGroups: [UniversityGroup!]!
   health: Int!
@@ -372,6 +437,19 @@ type QueueMember implements IBaseType & IUser {
   updatedAt: DateTime!
   user: User!
   position: Int!
+}
+
+input RecordCorrection {
+  fileId: Int!
+  index: Int!
+  first: Int!
+  last: Int!
+  subject: String!
+  teacher: String!
+  kind: String!
+  subgroup: String!
+  room: String!
+  rule: String!
 }
 
 type RemoveChatParticipant {
@@ -398,8 +476,61 @@ type RollCallMark implements IBaseType & IUser {
   user: User!
 }
 
+type ScheduleHistoryItem {
+  id: Int!
+  adminId: Int
+  updatedAt: DateTime!
+  year: Int!
+  term: ScheduleTerm!
+  status: String!
+  report: ImportReport!
+}
+
+type ScheduleLimits {
+  maxFiles: Int!
+  maxFileSize: Int!
+}
+
+type ScheduleRecord {
+  raw: String!
+  day: Int!
+  first: Int!
+  last: Int!
+  subject: String!
+  teacher: String!
+  kind: String!
+  room: String!
+  subgroup: String!
+  rule: String!
+  error: String!
+}
+
+enum ScheduleTerm {
+  SPRING
+  AUTUMN
+}
+
 type Subscription {
   events: Event!
+}
+
+type TeacherAccount {
+  id: Int!
+  name: String!
+  email: String!
+}
+
+input TeacherChoice {
+  name: String!
+  userId: Int
+}
+
+type TeacherMatch {
+  id: Int
+  name: String!
+  userId: Int
+  candidates: [Int!]!
+  previousUserId: Int
 }
 
 type TooManyRequestsError implements IAppError {

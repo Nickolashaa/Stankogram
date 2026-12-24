@@ -33,6 +33,7 @@ from ..services.presence import PresenceService
 from ..services.queues import QueueService
 from ..services.rate_limit import RateLimitService
 from ..services.roll_calls import RollCallService
+from ..services.schedule.service import ScheduleService
 from ..services.stats import StatsService
 from ..services.storage import StorageService
 from ..services.universities import UniversityGroupService
@@ -103,6 +104,7 @@ async def context_getter(
             queue_service=queue_service,
             rate_limit_service=rate_limit_service,
             roll_call_service=roll_call_service,
+            schedule_service=ScheduleService(session),
             stats_service=stats_service,
             storage_service=storage_service,
             university_group_service=university_group_service,

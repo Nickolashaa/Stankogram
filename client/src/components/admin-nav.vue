@@ -1,13 +1,17 @@
 <script setup lang="ts">
 import NavIcon from "@/components/nav-icon.vue"
 
-const navItems: { to: string; label: string; icon: "users" | "chats" | "graduation" | "chart" }[] =
-  [
-    { to: "/admin/users", label: "Пользователи", icon: "users" },
-    { to: "/admin/chats", label: "Групповые чаты", icon: "chats" },
-    { to: "/admin/groups", label: "Учебные группы", icon: "graduation" },
-    { to: "/admin/stats", label: "Статистика", icon: "chart" },
-  ]
+const navItems: {
+  to: string
+  label: string
+  icon: "users" | "chats" | "graduation" | "chart" | "calendar"
+}[] = [
+  { to: "/admin/users", label: "Пользователи", icon: "users" },
+  { to: "/admin/chats", label: "Групповые чаты", icon: "chats" },
+  { to: "/admin/groups", label: "Учебные группы", icon: "graduation" },
+  { to: "/admin/schedule", label: "Расписание", icon: "calendar" },
+  { to: "/admin/stats", label: "Статистика", icon: "chart" },
+]
 </script>
 
 <template>
