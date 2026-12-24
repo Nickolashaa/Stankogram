@@ -1,3 +1,4 @@
+import { canViewSchedule } from "./lib/schedule"
 import { createRouter, createWebHistory } from "vue-router"
 import { useAuthStore } from "./stores/auth"
 import { EChatType } from "./graphql/base-types"
@@ -10,6 +11,11 @@ export const router = createRouter({
       children: [
         { path: "", redirect: "/home" },
         { path: "home", component: () => import("./views/home.vue") },
+        {
+          path: "schedule",
+          component: () => import("./views/schedule.vue"),
+          meta: { requiresSchedule: true },
+        },
         { path: "chats/:chatId?", component: () => import("./views/chats.vue") },
         {
           path: "admin",
@@ -56,6 +62,10 @@ router.beforeEach(async (to) => {
   }
 
   await authStore.ensureUser()
+
+  if (to.meta.requiresSchedule && !canViewSchedule(authStore.user)) {
+    return "/home"
+  }
 
   if (to.matched.some((record) => record.meta.requiresAdmin) && authStore.user?.isAdmin !== true) {
     return "/"

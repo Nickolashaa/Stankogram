@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { canViewSchedule } from "@/lib/schedule"
 import { computed, ref } from "vue"
 import { useRoute, useRouter } from "vue-router"
 import { storeToRefs } from "pinia"
@@ -28,12 +29,16 @@ const navItems = computed(() => {
   const items: {
     to: string
     label: string
-    icon: "home" | "chats" | "users" | "admin"
+    icon: "home" | "chats" | "users" | "admin" | "calendar"
     unread?: boolean
   }[] = [
     { to: "/home", label: "Главная", icon: "home" },
     { to: "/chats", label: "Чаты", icon: "chats", unread: hasUnread.value },
   ]
+
+  if (canViewSchedule(user.value)) {
+    items.push({ to: "/schedule", label: "Расписание", icon: "calendar" })
+  }
 
   if (user.value?.isAdmin) {
     items.push({ to: "/admin", label: "Админ панель", icon: "admin" })
@@ -152,7 +157,7 @@ function openThemePicker() {
     >
       <a
         :href="href"
-        class="press flex flex-1 cursor-pointer flex-col items-center gap-1 rounded-input px-2 py-1.5 text-[10px] font-medium"
+        class="press flex min-w-0 flex-1 cursor-pointer flex-col items-center gap-1 rounded-input px-0.5 py-1.5 text-center text-[9px] min-[380px]:text-[10px] font-medium"
         :class="isActive ? 'text-main' : 'text-second'"
         @click="navigate"
       >
@@ -166,7 +171,7 @@ function openThemePicker() {
             class="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-accent ring-2 ring-card"
           />
         </span>
-        {{ item.label }}
+        {{ item.icon === "admin" && navItems.length > 3 ? "Админ" : item.label }}
       </a>
     </RouterLink>
 
