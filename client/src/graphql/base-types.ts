@@ -657,6 +657,7 @@ export type PublicChatIn = {
 
 export type Query = {
   __typename?: "Query"
+  adminGroupSchedule: PersonalSchedule
   adminStats: AdminStats
   chats: ChatsMeta
   health: Scalars["Int"]["output"]
@@ -667,7 +668,6 @@ export type Query = {
   messages: MessagesMeta
   mySchedule: PersonalSchedule
   queues: Array<Queue>
-  scheduleImportHistory: Array<ScheduleHistoryItem>
   scheduleLimits: ScheduleLimits
   scheduleSubjects: Array<Scalars["String"]["output"]>
   scheduleTeacherAccounts: Array<TeacherAccount>
@@ -675,6 +675,12 @@ export type Query = {
   universityGroups: Array<UniversityGroup>
   users: UsersMeta
   usersImportTemplate: XlsxFile
+}
+
+export type QueryAdminGroupScheduleArgs = {
+  end: Scalars["Date"]["input"]
+  groupId: Scalars["Int"]["input"]
+  start: Scalars["Date"]["input"]
 }
 
 export type QueryAdminStatsArgs = {
@@ -712,10 +718,6 @@ export type QueryMyScheduleArgs = {
 
 export type QueryQueuesArgs = {
   universityGroupId: Scalars["Int"]["input"]
-}
-
-export type QueryScheduleImportHistoryArgs = {
-  offset?: Scalars["Int"]["input"]
 }
 
 export type QueryUsersArgs = {
@@ -787,17 +789,6 @@ export type RollCallMark = IBaseType &
     updatedAt: Scalars["DateTime"]["output"]
     user: User
   }
-
-export type ScheduleHistoryItem = {
-  __typename?: "ScheduleHistoryItem"
-  adminId?: Maybe<Scalars["Int"]["output"]>
-  id: Scalars["Int"]["output"]
-  report: ImportReport
-  status: Scalars["String"]["output"]
-  term: ScheduleTerm
-  updatedAt: Scalars["DateTime"]["output"]
-  year: Scalars["Int"]["output"]
-}
 
 export type ScheduleLimits = {
   __typename?: "ScheduleLimits"

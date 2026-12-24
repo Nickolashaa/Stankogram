@@ -1,20 +1,30 @@
+fragment ScheduleWeek on PersonalSchedule {
+  available
+  lessons {
+    id
+    day
+    start
+    end
+    first
+    last
+    subject
+    teacher
+    kind
+    format
+    room
+    subgroup
+    groups
+  }
+}
+
 query MySchedule($start: Date!, $end: Date!) {
   mySchedule(start: $start, end: $end) {
-    available
-    lessons {
-      id
-      day
-      start
-      end
-      first
-      last
-      subject
-      teacher
-      kind
-      format
-      room
-      subgroup
-      groups
-    }
+    ...ScheduleWeek
+  }
+}
+
+query AdminGroupSchedule($groupId: Int!, $start: Date!, $end: Date!) {
+  adminGroupSchedule(groupId: $groupId, start: $start, end: $end) {
+    ...ScheduleWeek
   }
 }
