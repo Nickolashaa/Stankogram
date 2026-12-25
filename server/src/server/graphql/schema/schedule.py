@@ -87,6 +87,14 @@ class ScheduleQuery:
         )
 
     @strawberry.field(permission_classes=ADMIN)
+    async def scheduled_group_ids(
+        self, info: AuthorizedAppInfo, year: int, term: Term
+    ) -> list[int]:
+        return await info.context.services.schedule_service.scheduled_group_ids(
+            year, term
+        )
+
+    @strawberry.field(permission_classes=ADMIN)
     async def admin_group_schedule(
         self, info: AuthorizedAppInfo, group_id: int, start: date, end: date
     ) -> PersonalSchedule:

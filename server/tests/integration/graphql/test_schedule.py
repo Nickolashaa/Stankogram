@@ -291,6 +291,30 @@ async def test_combined_directory(api, make):
     assert result["data"]["scheduleTeacherAccounts"][0]["id"] == admin.id
 
 
+async def test_scheduled_group_ids_only_include_published_semester(api, make, db):
+    admin = await make.admin()
+    empty = await make.group()
+    field = "scheduledGroupIds(year:2026,term:AUTUMN)"
+    await api.query(field, None, error="not authenticated")
+    await api.query(field, await make.user(), error="not admin")
+    draft = await preview(api, admin, 1, 6)
+    assert await api.query(field, admin) == []
+    await confirm(api, admin, draft)
+    ids = list(
+        await db.scalars(
+            select(UniversityGroup.id)
+            .where(UniversityGroup.id != empty.id)
+            .order_by(UniversityGroup.id)
+        )
+    )
+    assert len(ids) == 2
+    assert await api.query(field, admin) == ids
+    assert await api.query("scheduledGroupIds(year:2026,term:SPRING)", admin) == []
+    assert await api.query("scheduledGroupIds(year:2025,term:AUTUMN)", admin) == []
+    await UniversityGroupService(db).delete(ids[0])
+    assert await api.query(field, admin) == ids[1:]
+
+
 async def test_admin_can_view_any_group_as_a_student(api, make, db):
     admin = await make.admin()
     empty = await make.group()

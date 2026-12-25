@@ -545,6 +545,17 @@ class ScheduleService(BaseService):
             raise InvalidInput("Учебная группа не назначена")
         return await self.group_schedule(user.university_group_id, start, end)
 
+    async def scheduled_group_ids(self, year: int, term: Term) -> list[int]:
+        stmt = (
+            select(LessonGroup.group_id)
+            .join(Lesson, Lesson.id == LessonGroup.lesson_id)
+            .join(AcademicSemester, AcademicSemester.id == Lesson.semester_id)
+            .where(AcademicSemester.year == year, AcademicSemester.term == term)
+            .distinct()
+            .order_by(LessonGroup.group_id)
+        )
+        return list((await self._execute(stmt)).scalars())
+
     async def group_schedule(
         self, group_id: int, start: date, end: date
     ) -> PersonalSchedule:

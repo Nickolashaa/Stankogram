@@ -411,6 +411,7 @@ type Query {
   queues(universityGroupId: Int!): [Queue!]!
   mySchedule(start: Date!, end: Date!): PersonalSchedule!
   scheduleLimits: ScheduleLimits!
+  scheduledGroupIds(year: Int!, term: ScheduleTerm!): [Int!]!
   adminGroupSchedule(groupId: Int!, start: Date!, end: Date!): PersonalSchedule!
   scheduleSubjects(searchQuery: String = null): [String!]!
   scheduleTeachers(searchQuery: String = null): [TeacherMatch!]!
