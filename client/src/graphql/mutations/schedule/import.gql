@@ -8,6 +8,9 @@ fragment ScheduleReport on ImportReport {
   teachers {
     id
     name
+    subject
+    subjectId
+    isNew
     userId
     candidates
     previousUserId
@@ -88,6 +91,6 @@ mutation ScheduleImportCancel($id: Int!, $revision: Int!) {
   scheduleImportCancel(id: $id, revision: $revision)
 }
 
-mutation ScheduleTeacherLink($id: Int!, $userId: Int) {
-  scheduleTeacherLink(id: $id, userId: $userId)
+mutation ScheduleTeacherLink($id: Int!, $subjectId: Int!, $userId: Int) {
+  scheduleTeacherLink(id: $id, subjectId: $subjectId, userId: $userId)
 }

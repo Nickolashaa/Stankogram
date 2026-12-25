@@ -539,6 +539,7 @@ export type MutationScheduleImportReviewArgs = {
 
 export type MutationScheduleTeacherLinkArgs = {
   id: Scalars["Int"]["input"]
+  subjectId: Scalars["Int"]["input"]
   userId?: InputMaybe<Scalars["Int"]["input"]>
 }
 
@@ -844,6 +845,7 @@ export type TeacherAccount = {
 
 export type TeacherChoice = {
   name: Scalars["String"]["input"]
+  subject: Scalars["String"]["input"]
   userId?: InputMaybe<Scalars["Int"]["input"]>
 }
 
@@ -851,8 +853,11 @@ export type TeacherMatch = {
   __typename?: "TeacherMatch"
   candidates: Array<Scalars["Int"]["output"]>
   id?: Maybe<Scalars["Int"]["output"]>
+  isNew: Scalars["Boolean"]["output"]
   name: Scalars["String"]["output"]
   previousUserId?: Maybe<Scalars["Int"]["output"]>
+  subject: Scalars["String"]["output"]
+  subjectId?: Maybe<Scalars["Int"]["output"]>
   userId?: Maybe<Scalars["Int"]["output"]>
 }
 

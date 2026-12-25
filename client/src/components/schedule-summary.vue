@@ -3,9 +3,7 @@ import { computed } from "vue"
 import type { ScheduleReportFragment } from "@/graphql/mutations/schedule/import.generated"
 
 const props = defineProps<{ report: ScheduleReportFragment; published: boolean }>()
-const signatures = computed(() =>
-  props.report.teachers.filter((t) => t.id === null).map((t) => t.name),
-)
+const newPairs = computed(() => props.report.teachers.filter((t) => t.isNew))
 const total = (key: "added" | "changed" | "removed" | "total") =>
   props.report.files.reduce((sum, f) => sum + f[key], 0)
 const conflicts = computed(() => new Set(props.report.files.flatMap((f) => f.conflicts)))
@@ -29,7 +27,7 @@ const conflicts = computed(() => new Set(props.report.files.flatMap((f) => f.con
       </div>
     </div>
     <p class="text-sm">
-      Привязано преподавателей — {{ report.teachers.filter((t) => t.userId !== null).length }} из
+      Привязок к аккаунтам — {{ report.teachers.filter((t) => t.userId !== null).length }} из
       {{ report.teachers.length }} · Пересечений — {{ conflicts.size }}
     </p>
     <p v-if="published">
@@ -38,7 +36,7 @@ const conflicts = computed(() => new Set(props.report.files.flatMap((f) => f.con
       {{ report.teachers.filter((t) => t.previousUserId !== t.userId).length }}.
     </p>
     <div
-      v-if="report.newGroups.length || report.newSubjects.length || signatures.length"
+      v-if="report.newGroups.length || report.newSubjects.length || newPairs.length"
       class="space-y-1 rounded-input bg-accent/8 p-4 text-sm"
     >
       <h3 class="font-semibold">{{ published ? "Создано при публикации" : "Новые объекты" }}</h3>
@@ -49,8 +47,9 @@ const conflicts = computed(() => new Set(props.report.files.flatMap((f) => f.con
       <p v-if="report.newSubjects.length">
         Предметы ({{ report.newSubjects.length }}) — {{ report.newSubjects.join(", ") }}
       </p>
-      <p v-if="signatures.length">
-        Подписи преподавателей ({{ signatures.length }}) — {{ signatures.join(", ") }}
+      <p v-if="newPairs.length">
+        Преподаватели и предметы ({{ newPairs.length }}) —
+        {{ newPairs.map((t) => t.name + " (" + t.subject + ")").join(", ") }}
       </p>
     </div>
     <details

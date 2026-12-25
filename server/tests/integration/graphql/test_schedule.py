@@ -8,6 +8,7 @@ from server.database.models.schedule import (
     Lesson,
     LessonGroup,
     ScheduleTeacher,
+    ScheduleTeacherSubject,
     Subject,
 )
 from server.database.models.universities import UniversityGroup
@@ -18,7 +19,7 @@ from tests.helpers.graphql import access_token
 
 FIXTURES = Path(__file__).parents[2] / "fixtures" / "schedule"
 REPORT = """id revision newSubjects newGroups createdLessons deletedLessons
- teachers {id name candidates userId}
+ teachers {id name subject subjectId isNew candidates userId}
  files {fileId group errors conflicts total added changed removed records {
     subject teacher kind first last subgroup room rule
  }}"""
@@ -83,7 +84,8 @@ async def test_publish_and_update(api, make, db):
     draft = await preview(api, admin, 1, 2, 3, 4, 5, 6)
     assert len(draft["newSubjects"]) == 22
     assert len(draft["newGroups"]) == 6
-    assert len(draft["teachers"]) == 30
+    assert len(draft["teachers"]) == 31
+    assert len({t["name"] for t in draft["teachers"]}) == 30
     match = next(t for t in draft["teachers"] if t["name"] == "Примерова Г.Д.")
     assert match["candidates"] == [teacher.id]
     await confirm(api, admin, draft, "false", "Подтвердите создание")
@@ -91,7 +93,8 @@ async def test_publish_and_update(api, make, db):
         assert await count(db, model) == 0
     reviewed = await api.mutate(
         f"""scheduleImportReview(id:{draft["id"]},revision:1,
-        groups:[],edits:[],teachers:[{{name:"Примерова Г.Д.",userId:{teacher.id}}}])
+        groups:[],edits:[],teachers:[{{name:"Примерова Г.Д.",
+        subject:"Дисциплина 9",userId:{teacher.id}}}])
         {{{REPORT}}}""",
         admin,
     )
@@ -99,6 +102,13 @@ async def test_publish_and_update(api, make, db):
     assert published["createdLessons"] == 907
     assert await count(db, LessonGroup) == 1183
     assert await count(db, Chat) == 6
+    directory = await api.query(
+        'scheduleTeachers(searchQuery:"  ДИСЦИПЛИНА 17 ") {name subject}', admin
+    )
+    assert {row["name"]: row["subject"] for row in directory} == {
+        "Автор3 И.О.": "Дисциплина 17",
+        "Автор25 И.О.": "Дисциплина 17",
+    }
     result = await api.query(CALENDAR, teacher)
     shared = [lesson for lesson in result["lessons"] if lesson["day"] == "2026-09-03"]
     assert len(shared) == 1 and len(shared[0]["groups"]) == 4
@@ -142,7 +152,9 @@ async def test_publish_and_update(api, make, db):
     await confirm(api, admin, stale, error="изменились")
     await AuthService(db).update(teacher.id, role=UserRole.STUDENT)
     assert not await db.scalar(
-        select(ScheduleTeacher.id).where(ScheduleTeacher.user_id == teacher.id)
+        select(ScheduleTeacherSubject.teacher_id).where(
+            ScheduleTeacherSubject.user_id == teacher.id
+        )
     )
 
 
@@ -185,9 +197,9 @@ async def test_directory_and_removals(api, make, db):
     assert await api.query(CALENDAR, teacher) == {"available": False, "lessons": []}
     original = await preview(api, admin, 2, 3)
     await confirm(api, admin, original)
-    signatures = await api.query("scheduleTeachers {id name userId}", admin)
-    signature = next(t for t in signatures if t["name"] == "Примерова Г.Д.")
-    link = f"scheduleTeacherLink(id:{signature['id']},userId:"
+    signatures = await api.query("scheduleTeachers {id name subjectId userId}", admin)
+    row = next(t for t in signatures if t["name"] == "Примерова Г.Д.")
+    link = f"scheduleTeacherLink(id:{row['id']},subjectId:{row['subjectId']},userId:"
     await api.mutate(f"{link}{student.id})", admin, error="аккаунт преподавателя")
     assert await api.mutate(f"{link}{teacher.id})", admin)
     lessons = (await api.query(CALENDAR, teacher))["lessons"]
@@ -229,7 +241,9 @@ async def test_directory_and_removals(api, make, db):
     assert remaining
     await AuthService(db).delete(teacher.id)
     assert not await db.scalar(
-        select(ScheduleTeacher.id).where(ScheduleTeacher.user_id == teacher.id)
+        select(ScheduleTeacherSubject.teacher_id).where(
+            ScheduleTeacherSubject.user_id == teacher.id
+        )
     )
     assert await count(db, Lesson) == 192
 
@@ -359,14 +373,18 @@ async def test_directory_search(api, make, db):
         name="Ирина",
         email="teacher_1@example.com",
     )
+    databases = Subject(name="Базы данных", normalized="базы данных")
+    web = Subject(name="Основы Web-технологий", normalized="основы web-технологий")
+    first = ScheduleTeacher(name="Смирнова И.А.", normalized="смирнова и.а.")
+    second = ScheduleTeacher(name="Соколов А.В.", normalized="соколов а.в.")
+    db.add_all([databases, web, first, second])
+    await db.flush()
     db.add_all(
         [
-            Subject(name="Базы данных", normalized="базы данных"),
-            Subject(name="Основы Web-технологий", normalized="основы web-технологий"),
-            ScheduleTeacher(
-                name="Смирнова И.А.", normalized="смирнова и.а.", user_id=account.id
+            ScheduleTeacherSubject(
+                teacher_id=first.id, subject_id=databases.id, user_id=account.id
             ),
-            ScheduleTeacher(name="Соколов А.В.", normalized="соколов а.в."),
+            ScheduleTeacherSubject(teacher_id=second.id, subject_id=web.id),
         ]
     )
     await db.flush()
@@ -389,9 +407,64 @@ async def test_directory_search(api, make, db):
     for query in ["  СМИРНОВА ", "ИВАНОВА  ир", "TEACHER_1@"]:
         assert await search(teachers, query) == [{"name": "Смирнова И.А."}]
     assert await search(teachers, "teacher%") == []
+    assert await search(teachers, "Базы данных") == [{"name": "Смирнова И.А."}]
     assert await search(teachers, "  ") == await api.query(
         "scheduleTeachers {name}", admin
     )
     await api.query(
         'scheduleTeachers(searchQuery:"Ирина"){name}', account, error="not admin"
     )
+
+
+async def test_same_signature_independent_accounts_per_subject(api, make, db):
+    admin = await make.admin()
+    first = await make.user(role=UserRole.TEACHER)
+    second = await make.user(role=UserRole.TEACHER)
+    draft = await preview(api, admin, 1, 6)
+    choices = {"Дисциплина 2": first.id, "Дисциплина 17": second.id}
+    reviewed = await api.mutate(
+        f"""scheduleImportReview(id:{draft["id"]},revision:1,
+        groups:[],edits:[],teachers:$choices){{{REPORT}}}""",
+        admin,
+        declare="($choices:[TeacherChoice!]!)",
+        variables={
+            "choices": [
+                dict(name="Автор3 И.О.", subject=subject, userId=user)
+                for subject, user in choices.items()
+            ]
+        },
+    )
+    assert await count(db, ScheduleTeacherSubject) == 0
+    await confirm(api, admin, reviewed)
+    assert await count(db, ScheduleTeacherSubject) == len(draft["teachers"])
+
+    async def subjects(user):
+        return {row["subject"] for row in (await api.query(CALENDAR, user))["lessons"]}
+
+    assert await subjects(first) == {"Дисциплина 2"}
+    assert await subjects(second) == {"Дисциплина 17"}
+    query = 'scheduleTeachers(searchQuery:"Автор3 И.О."){id subjectId subject userId}'
+    rows = await api.query(query, admin)
+    assert len(rows) == 2 and rows[0]["id"] == rows[1]["id"]
+    assert {row["subject"]: row["userId"] for row in rows} == choices
+    repeated = await preview(api, admin, 1, 6)
+    assert all(not t["isNew"] for t in repeated["teachers"])
+    assert (await confirm(api, admin, repeated))["createdLessons"] == 0
+    assert await api.query(query, admin) == rows
+    stale = await preview(api, admin, 1)
+    row = next(r for r in rows if r["userId"] == first.id)
+    link = f"scheduleTeacherLink(id:{row['id']},subjectId:{row['subjectId']},userId:"
+    await api.mutate(f"{link}null)", first, error="not admin")
+    await api.mutate(
+        f"scheduleTeacherLink(id:{row['id']},subjectId:-1,userId:null)",
+        admin,
+        error="не найден",
+    )
+    await api.mutate(f"{link}null)", admin)
+    await confirm(api, admin, stale, error="изменились")
+    assert not (await api.query(CALENDAR, first))["available"]
+    assert await subjects(second) == {"Дисциплина 17"}
+    await api.mutate(f"{link}{second.id})", admin)
+    assert await subjects(second) == set(choices)
+    await AuthService(db).update(second.id, role=UserRole.STUDENT)
+    assert all(r["userId"] is None for r in await api.query(query, admin))

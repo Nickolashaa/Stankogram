@@ -358,7 +358,7 @@ type Mutation {
   scheduleImportReview(id: Int!, revision: Int!, groups: [GroupCorrection!]!, edits: [RecordCorrection!]!, teachers: [TeacherChoice!]!): ImportReport!
   scheduleImportConfirm(id: Int!, revision: Int!, approveCreation: Boolean!, approveRemoval: Boolean!, acceptConflicts: Boolean!): ImportReport!
   scheduleImportCancel(id: Int!, revision: Int!): Boolean!
-  scheduleTeacherLink(id: Int!, userId: Int): Boolean!
+  scheduleTeacherLink(id: Int!, subjectId: Int!, userId: Int): Boolean!
   updateUniversityGroup(id: Int!, title: String!): UniversityGroupObjectNotFoundErrorObjectAlreadyExistsError!
 }
 
@@ -513,6 +513,7 @@ type TeacherAccount {
 
 input TeacherChoice {
   name: String!
+  subject: String!
   userId: Int
 }
 
@@ -522,6 +523,9 @@ type TeacherMatch {
   userId: Int
   candidates: [Int!]!
   previousUserId: Int
+  subject: String!
+  subjectId: Int
+  isNew: Boolean!
 }
 
 type TooManyRequestsError implements IAppError {

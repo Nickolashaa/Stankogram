@@ -5,6 +5,8 @@ from datetime import date, time
 from .parser import DAYS, ParsedFile
 from .schemas import GroupReview
 
+type TeacherSubject = tuple[str, str]
+
 
 @dataclass(frozen=True, order=True)
 class Event:
@@ -17,6 +19,10 @@ class Event:
     teacher: str
     kind: str
     room: str
+
+    @property
+    def assignment(self) -> TeacherSubject:
+        return self.teacher, self.subject
 
     @property
     def shared(self) -> bool:
@@ -103,7 +109,7 @@ def check_overlaps(
     files: list[GroupReview],
     incoming: dict[str, Entries],
     existing: dict[str, Entries],
-    links: dict[str, int | None],
+    links: dict[TeacherSubject, int | None],
 ) -> None:
     by_day = defaultdict(list)
     reports = {f.group: f for f in files}
@@ -118,12 +124,10 @@ def check_overlaps(
                 if title not in reports and group not in reports:
                     continue
                 same_group = group == title and (not sub or not part or sub == part)
+                account = links.get(event.assignment)
                 same_teacher = event.teacher and (
-                    event.teacher == other.teacher
-                    or (
-                        links.get(event.teacher)
-                        and links[event.teacher] == links.get(other.teacher)
-                    )
+                    event.assignment == other.assignment
+                    or (account is not None and account == links.get(other.assignment))
                 )
                 if not same_group and (
                     not same_teacher or (event.shared and event == other)

@@ -22,13 +22,16 @@ const accounts = useScheduleTeacherAccountsQuery({ fetchPolicy: "no-cache" })
 const byId = computed(
   () => new Map(accounts.result.value?.scheduleTeacherAccounts.map((a) => [a.id, a])),
 )
-const rows = computed(
-  () =>
-    result.value?.scheduleTeachers.map((teacher) => ({
-      teacher,
-      account: teacher.userId === null ? undefined : byId.value.get(teacher.userId),
-    })) ?? [],
-)
+const rows = computed(() => {
+  const groups = new Map<number, ScheduleTeacherFieldsFragment[]>()
+  for (const teacher of result.value?.scheduleTeachers ?? []) {
+    if (teacher.id === null) continue
+    const entries = groups.get(teacher.id)
+    if (entries) entries.push(teacher)
+    else groups.set(teacher.id, [teacher])
+  }
+  return groups
+})
 const { mutate: link, loading: saving } = useScheduleTeacherLinkMutation()
 
 function retry() {
@@ -37,9 +40,10 @@ function retry() {
 }
 async function changeLink(userId: number | null) {
   const id = selected.value?.id
-  if (id == null || saving.value) return
+  const subjectId = selected.value?.subjectId
+  if (id == null || subjectId == null || saving.value) return
   try {
-    await link({ id, userId })
+    await link({ id, subjectId, userId })
     selected.value = undefined
     notify.success("Привязка сохранена")
     await refetch()?.catch(() => notify.error("Не удалось обновить список преподавателей"))
@@ -52,39 +56,67 @@ async function changeLink(userId: number | null) {
 <template>
   <AdminScheduleTable
     v-model="searchQuery"
-    :columns="['ID', 'Подпись', 'Аккаунт', 'Email']"
-    placeholder="Подпись, ФИО, email..."
-    :total="rows.length"
+    :columns="['Подпись', 'Предмет', 'Аккаунт']"
+    stack-on-narrow
+    placeholder="Подпись, предмет, ФИО, email"
+    :total="result?.scheduleTeachers.length ?? 0"
     :loading="loading || accounts.loading.value"
     :failed="!!error || !!accounts.error.value"
     empty-text="Преподаватели не найдены"
     @retry="retry"
   >
-    <tr
-      v-for="{ teacher, account } in rows"
-      :key="teacher.id ?? teacher.name"
-      class="hairline-b cursor-pointer transition-colors duration-150 last:border-0 hover:bg-main/5"
-      @click="selected = teacher"
-    >
-      <td class="px-5 py-3 text-second">{{ teacher.id }}</td>
-      <td class="px-5 py-3 font-medium text-main">
-        <button
-          type="button"
-          class="focus-ring cursor-pointer text-left"
-          :aria-label="'Изменить привязку — ' + teacher.name"
+    <template v-for="[id, entries] in rows" :key="id">
+      <tr
+        v-for="(teacher, index) in entries"
+        :key="teacher.subjectId ?? teacher.subject"
+        class="group cursor-pointer transition-colors duration-150 hover:bg-main/5 @max-xl:grid @max-xl:gap-2 @max-xl:px-4 @max-xl:py-3 @xl:[&>td]:px-5 @xl:[&>td]:py-3"
+        :class="
+          index === entries.length - 1 ? 'hairline-b last:border-0' : 'border-b border-main/5'
+        "
+        @click="selected = teacher"
+      >
+        <th
+          v-if="index === 0"
+          :rowspan="entries.length"
+          scope="rowgroup"
+          class="text-left font-medium text-main [overflow-wrap:anywhere] @max-xl:flex @max-xl:justify-between @max-xl:gap-2 @xl:px-5 @xl:py-3"
+          :class="{ 'cursor-default': entries.length > 1 }"
+          @click.stop="entries.length === 1 && (selected = teacher)"
         >
           {{ teacher.name }}
-        </button>
-      </td>
-      <td class="px-5 py-3 text-main">
-        <template v-if="account">{{ account.name }}</template>
-        <span v-else-if="teacher.userId !== null && accounts.loading.value" class="text-second"
-          >Загрузка…</span
-        >
-        <span v-else class="text-second">Без аккаунта</span>
-      </td>
-      <td class="px-5 py-3 text-main">{{ account?.email ?? "—" }}</td>
-    </tr>
+          <span class="block text-[13px] font-normal text-second">#{{ id }}</span>
+        </th>
+        <td class="@xl:w-[36%]">
+          <span
+            class="inline-block rounded-lg bg-accent/10 px-2 py-1 text-[13px] leading-snug font-medium text-[color-mix(in_srgb,var(--color-accent)_70%,var(--color-main))] [overflow-wrap:anywhere]"
+          >
+            {{ teacher.subject }}
+          </span>
+        </td>
+        <td class="@xl:w-[38%]">
+          <button
+            type="button"
+            class="focus-ring flex w-full cursor-pointer items-center justify-between gap-2 text-left text-main @max-xl:text-sm"
+            :aria-label="'Изменить привязку — ' + teacher.name + ' · ' + teacher.subject"
+          >
+            <span
+              v-if="teacher.userId !== null && byId.has(teacher.userId)"
+              class="min-w-0 [overflow-wrap:anywhere]"
+            >
+              {{ byId.get(teacher.userId)?.name }}
+              <span class="mt-0.5 block text-[13px] text-second">{{
+                byId.get(teacher.userId)?.email
+              }}</span>
+            </span>
+            <span v-else-if="teacher.userId !== null && accounts.loading.value" class="text-second"
+              >Загрузка…</span
+            >
+            <span v-else class="text-second">Без аккаунта</span>
+            <NavIcon name="edit" :size="15" class="shrink-0 text-second group-hover:text-accent" />
+          </button>
+        </td>
+      </tr>
+    </template>
   </AdminScheduleTable>
   <Modal :open="!!selected" @close="selected = undefined">
     <div
@@ -103,8 +135,7 @@ async function changeLink(userId: number | null) {
         </button>
       </div>
       <p class="text-sm text-second">
-        Введите ФИО или email и выберите аккаунт. Изменение сразу сохранится для всех занятий с этой
-        подписью.
+        Выберите аккаунт по ФИО или email. Привязка сохранится для этого предмета во всех семестрах.
       </p>
       <fieldset :disabled="saving || accounts.loading.value" class="min-w-0">
         <ScheduleTeacherSelect

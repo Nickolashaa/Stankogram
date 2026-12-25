@@ -105,9 +105,17 @@ def test_conflicts_and_parallel_subgroups():
     check_overlaps([review], incoming, {"Б": {(lab, "")}}, {})
     assert len(review.conflicts) == 1
     review.conflicts.clear()
-    check_overlaps([review], incoming, {}, {lab.teacher: 1, seminar.teacher: 1})
+    check_overlaps([review], incoming, {}, {lab.assignment: 1, seminar.assignment: 1})
     assert len(review.conflicts) == 1
     for subgroup in ("", "А"):
         review.conflicts.clear()
         check_overlaps([review], {"А": {(lab, "А"), (seminar, subgroup)}}, {}, {})
         assert len(review.conflicts) == 1
+
+    other = replace(lab, subject="Физика")
+    review.conflicts.clear()
+    overlapping = {"А": {(lab, "А"), (other, "Б")}}
+    check_overlaps([review], overlapping, {}, {lab.assignment: 1, other.assignment: 2})
+    assert not review.conflicts
+    check_overlaps([review], overlapping, {}, {lab.assignment: 1, other.assignment: 1})
+    assert len(review.conflicts) == 1

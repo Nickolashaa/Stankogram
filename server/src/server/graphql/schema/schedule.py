@@ -66,6 +66,7 @@ class RecordCorrection:
 @strawberry.input
 class TeacherChoice:
     name: str
+    subject: str
     user_id: int | None
 
 
@@ -168,7 +169,7 @@ class ScheduleMutation:
                 batch,
                 {g.file_id: g.group for g in groups},
                 {(e.file_id, e.index): asdict(e) for e in edits},
-                {t.name: t.user_id for t in teachers},
+                {(t.name, t.subject): t.user_id for t in teachers},
             )
 
     @strawberry.mutation(permission_classes=ADMIN)
@@ -198,8 +199,8 @@ class ScheduleMutation:
 
     @strawberry.mutation(permission_classes=ADMIN)
     async def schedule_teacher_link(
-        self, info: AuthorizedAppInfo, id: int, user_id: int | None
+        self, info: AuthorizedAppInfo, id: int, subject_id: int, user_id: int | None
     ) -> bool:
         async with transaction(info) as service:
-            await service.link(id, user_id)
+            await service.link(id, subject_id, user_id)
             return True

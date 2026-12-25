@@ -15,8 +15,12 @@ NAMING_CONVENTION = {
 }
 
 
-class Base(DeclarativeBase):
+class Model(DeclarativeBase):
     metadata = MetaData(naming_convention=NAMING_CONVENTION)
+
+
+class Base(Model):
+    __abstract__ = True
 
     id: Mapped[int] = mapped_column(
         primary_key=True,

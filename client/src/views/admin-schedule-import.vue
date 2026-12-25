@@ -53,7 +53,7 @@ const creates = computed(
   () =>
     report.value &&
     (report.value.newGroups.length + report.value.newSubjects.length > 0 ||
-      report.value.teachers.some((t) => t.id === null)),
+      report.value.teachers.some((t) => t.isNew)),
 )
 const removes = computed(() => report.value?.files.some((f) => f.removed))
 const conflicts = computed(() => report.value?.files.some((f) => f.conflicts.length))
@@ -150,7 +150,9 @@ function recheck() {
       revision: draft.revision,
       groups: files.value.map(({ fileId, group }) => ({ fileId, group })),
       edits,
-      teachers: teachers.value.map(({ name, userId }) => ({ name, userId })),
+      teachers: teachers.value
+        .filter((t) => t.userId !== t.previousUserId)
+        .map(({ name, subject, userId }) => ({ name, subject, userId })),
     })
     if (result?.data) {
       setReport(result.data.scheduleImportReview)
@@ -190,14 +192,16 @@ function fileDetails(index: number) {
     file.records.map((r) => r.subject).filter((name) => report.value?.newSubjects.includes(name)),
   )
   const teachers = report.value.teachers.filter((t) =>
-    file.records.some((r) => r.teacher === t.name),
+    file.records.some((r) => r.teacher === t.name && r.subject === t.subject),
   )
   const unlinked = teachers.filter((t) => t.userId === null)
   return [
     file.groupId === null && file.group ? "Будут созданы группа и чат" : "",
     subjects.size ? "Новые предметы — " + [...subjects].join(", ") : "",
-    "Привязано преподавателей — " + (teachers.length - unlinked.length) + " из " + teachers.length,
-    unlinked.length ? "Без аккаунта — " + unlinked.map((t) => t.name).join(", ") : "",
+    "Привязок к аккаунтам — " + (teachers.length - unlinked.length) + " из " + teachers.length,
+    unlinked.length
+      ? "Без аккаунта — " + unlinked.map((t) => t.name + " (" + t.subject + ")").join(", ")
+      : "",
   ]
     .filter(Boolean)
     .join(" · ")
@@ -306,12 +310,12 @@ function fileDetails(index: number) {
               Привязки преподавателей ({{ teachers.length }})
             </summary>
             <p class="mt-3 text-sm text-second">
-              Введите ФИО или email для поиска аккаунта либо оставьте только подпись. Привязка
-              действует для всех семестров.
+              Для каждого предмета выберите аккаунт по ФИО или email либо оставьте поле пустым.
+              Привязка действует во всех семестрах.
             </p>
             <ScheduleTeacherSelect
               v-for="teacher in teachers"
-              :key="teacher.name"
+              :key="JSON.stringify([teacher.name, teacher.subject])"
               :teacher="teacher"
               :accounts="directory.scheduleTeacherAccounts"
               @select="teacher.userId = $event"

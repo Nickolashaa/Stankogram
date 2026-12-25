@@ -31,6 +31,7 @@ export type ScheduleTerm = "AUTUMN" | "SPRING"
 
 export type TeacherChoice = {
   name: string
+  subject: string
   userId?: number | null | undefined
 }
 
@@ -44,6 +45,9 @@ export type ScheduleReportFragment = {
   teachers: Array<{
     id: number | null
     name: string
+    subject: string
+    subjectId: number | null
+    isNew: boolean
     userId: number | null
     candidates: Array<number>
     previousUserId: number | null
@@ -95,6 +99,9 @@ export type ScheduleImportPreviewMutation = {
     teachers: Array<{
       id: number | null
       name: string
+      subject: string
+      subjectId: number | null
+      isNew: boolean
       userId: number | null
       candidates: Array<number>
       previousUserId: number | null
@@ -149,6 +156,9 @@ export type ScheduleImportReviewMutation = {
     teachers: Array<{
       id: number | null
       name: string
+      subject: string
+      subjectId: number | null
+      isNew: boolean
       userId: number | null
       candidates: Array<number>
       previousUserId: number | null
@@ -203,6 +213,9 @@ export type ScheduleImportConfirmMutation = {
     teachers: Array<{
       id: number | null
       name: string
+      subject: string
+      subjectId: number | null
+      isNew: boolean
       userId: number | null
       candidates: Array<number>
       previousUserId: number | null
@@ -247,6 +260,7 @@ export type ScheduleImportCancelMutation = { scheduleImportCancel: boolean }
 
 export type ScheduleTeacherLinkMutationVariables = Exact<{
   id: number
+  subjectId: number
   userId?: number | null | undefined
 }>
 
@@ -263,6 +277,9 @@ export const ScheduleReportFragmentDoc = gql`
     teachers {
       id
       name
+      subject
+      subjectId
+      isNew
       userId
       candidates
       previousUserId
@@ -526,8 +543,8 @@ export type ScheduleImportCancelMutationCompositionFunctionResult =
     ScheduleImportCancelMutationVariables
   >
 export const ScheduleTeacherLinkDocument = gql`
-  mutation ScheduleTeacherLink($id: Int!, $userId: Int) {
-    scheduleTeacherLink(id: $id, userId: $userId)
+  mutation ScheduleTeacherLink($id: Int!, $subjectId: Int!, $userId: Int) {
+    scheduleTeacherLink(id: $id, subjectId: $subjectId, userId: $userId)
   }
 `
 
@@ -545,6 +562,7 @@ export const ScheduleTeacherLinkDocument = gql`
  * const { mutate, loading, error, onDone } = useScheduleTeacherLinkMutation({
  *   variables: {
  *     id: // value for 'id'
+ *     subjectId: // value for 'subjectId'
  *     userId: // value for 'userId'
  *   },
  * });

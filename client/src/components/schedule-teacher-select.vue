@@ -28,19 +28,20 @@ const options = computed(() =>
 
 <template>
   <div class="grid items-center gap-2 py-3 text-sm sm:grid-cols-[minmax(10rem,1fr)_2fr]">
-    <span class="break-words font-medium"
-      >{{ teacher.name }}
+    <span class="min-w-0 font-medium [overflow-wrap:anywhere]">
+      {{ teacher.name }}
+      <span class="mt-0.5 block text-[13px] leading-snug text-accent">{{ teacher.subject }}</span>
       <small v-if="candidates.length && !teacher.userId" class="block text-accent">{{
         candidates.length === 1
           ? "Возможное совпадение — " + candidates[0]?.name
           : "Совпадений — " + candidates.length
-      }}</small></span
-    >
+      }}</small>
+    </span>
     <div class="min-w-0">
       <SearchSelect
         :model-value="String(teacher.userId ?? '')"
         :options="options"
-        :label="'Аккаунт — ' + teacher.name"
+        :label="'Аккаунт — ' + teacher.name + ' · ' + teacher.subject"
         placeholder="ФИО или email…"
         empty-label="Без аккаунта"
         @update:model-value="emit('select', Number($event))"

@@ -4,7 +4,7 @@ import re
 from collections import defaultdict
 from datetime import date
 
-from sqlalchemy import ColumnElement, delete, func, insert, or_, select
+from sqlalchemy import ColumnElement, delete, func, insert, or_, select, tuple_
 
 from ...database.models.auth import User
 from ...database.models.schedule import (
@@ -14,6 +14,7 @@ from ...database.models.schedule import (
     ScheduleImport,
     ScheduleImportFile,
     ScheduleTeacher,
+    ScheduleTeacherSubject,
     Subject,
 )
 from ...database.models.universities import UniversityGroup
@@ -24,7 +25,14 @@ from ..base import BaseService
 from ..chats import ChatService
 from ..exceptions import InvalidInput
 from ..universities import UniversityGroupService
-from .comparison import Entries, Event, check_overlaps, compare, expand_file
+from .comparison import (
+    Entries,
+    Event,
+    TeacherSubject,
+    check_overlaps,
+    compare,
+    expand_file,
+)
 from .parser import ParsedFile, Term, clean, normalize, parse_pdf
 from .schemas import (
     CalendarLesson,
@@ -66,35 +74,47 @@ class ScheduleService(BaseService):
         return [TeacherAccount(*row) for row in await self._execute(stmt)]
 
     async def teachers(self, search_query: str | None = None) -> list[TeacherMatch]:
-        stmt = select(ScheduleTeacher).order_by(ScheduleTeacher.name)
+        stmt = (
+            select(ScheduleTeacher, Subject, ScheduleTeacherSubject.user_id)
+            .select_from(ScheduleTeacherSubject)
+            .join(ScheduleTeacher)
+            .join(Subject)
+            .order_by(ScheduleTeacher.name, Subject.name)
+        )
         if query := normalize(search_query or ""):
-            stmt = stmt.outerjoin(User, User.id == ScheduleTeacher.user_id).where(
+            stmt = stmt.outerjoin(
+                User, User.id == ScheduleTeacherSubject.user_id
+            ).where(
                 or_(
                     ScheduleTeacher.normalized.contains(query, autoescape=True),
+                    Subject.normalized.contains(query, autoescape=True),
                     User.full_name.icontains(query, autoescape=True),
                     User.email.icontains(query, autoescape=True),
                 )
             )
-        rows = (await self._execute(stmt)).scalars().all()
+        rows = (await self._execute(stmt)).all()
         if not rows:
             return []
         accounts = await self.accounts()
         return [
             TeacherMatch(
-                row.id,
-                row.name,
-                row.user_id,
-                [a.id for a in accounts if matches(row.name, a)],
-                row.user_id,
+                id=teacher.id,
+                name=teacher.name,
+                user_id=user_id,
+                candidates=[a.id for a in accounts if matches(teacher.name, a)],
+                previous_user_id=user_id,
+                subject=subject.name,
+                subject_id=subject.id,
+                is_new=False,
             )
-            for row in rows
+            for teacher, subject, user_id in rows
         ]
 
     async def _lock(self) -> None:
         # Serialize publication and directory updates until transaction commit.
         await self._execute(select(func.pg_advisory_xact_lock(73510421)))
 
-    async def link(self, teacher_id: int, user_id: int | None) -> None:
+    async def link(self, teacher_id: int, subject_id: int, user_id: int | None) -> None:
         await self._lock()
         if user_id is not None and not await self._session.scalar(
             select(User.id)
@@ -102,10 +122,12 @@ class ScheduleService(BaseService):
             .with_for_update(read=True)
         ):
             raise InvalidInput("Выберите аккаунт преподавателя")
-        teacher = await self._session.get(ScheduleTeacher, teacher_id)
-        if not teacher:
-            raise InvalidInput("Подпись преподавателя не найдена")
-        teacher.user_id = user_id
+        assignment = await self._session.get(
+            ScheduleTeacherSubject, (teacher_id, subject_id)
+        )
+        if not assignment:
+            raise InvalidInput("Предмет у преподавателя не найден")
+        assignment.user_id = user_id
 
     async def draft(self, admin_id: int, id: int, revision: int) -> ScheduleImport:
         stmt = (
@@ -168,7 +190,7 @@ class ScheduleService(BaseService):
         batch: ScheduleImport,
         groups: dict[int, str],
         edits: dict[tuple[int, int], dict],
-        choices: dict[str, int | None],
+        choices: dict[TeacherSubject, int | None],
     ) -> ImportReport:
         files = await self._files(batch)
         for file in files:
@@ -207,20 +229,22 @@ class ScheduleService(BaseService):
         accept_conflicts: bool,
     ) -> ImportReport:
         await self._lock()
+        if any("subject" not in t for t in batch.report["teachers"]):
+            raise InvalidInput("Обновите привязки по предметам и пересчитайте отчёт")
         previous = report_adapter.validate_python(batch.report)
         if any(f.errors for f in previous.files):
             raise InvalidInput("Исправьте ошибки перед публикацией")
         if not approve_creation and (
             previous.new_groups
             or previous.new_subjects
-            or any(t.id is None for t in previous.teachers)
+            or any(t.is_new for t in previous.teachers)
         ):
             raise InvalidInput("Подтвердите создание новых объектов")
         if not approve_removal and any(f.removed for f in previous.files):
             raise InvalidInput("Подтвердите удаление занятий")
         if not accept_conflicts and any(f.conflicts for f in previous.files):
             raise InvalidInput("Проверьте пересечения")
-        choices = {t.name: t.user_id for t in previous.teachers}
+        choices = {(t.name, t.subject): t.user_id for t in previous.teachers}
         return await self._evaluate(
             batch, await self._files(batch), choices, publish=True
         )
@@ -229,7 +253,7 @@ class ScheduleService(BaseService):
         self,
         batch: ScheduleImport,
         files: list[ScheduleImportFile],
-        choices: dict[str, int | None],
+        choices: dict[TeacherSubject, int | None],
         publish: bool = False,
     ) -> ImportReport:
         session = self._session
@@ -244,7 +268,16 @@ class ScheduleService(BaseService):
         teachers = {
             t.normalized: t for t in await session.scalars(select(ScheduleTeacher))
         }
-        links = {t.name: t.user_id for t in teachers.values()}
+        pairs = {
+            (name, subject): pair
+            for pair, name, subject in await session.execute(
+                select(ScheduleTeacherSubject, ScheduleTeacher.name, Subject.name)
+                .select_from(ScheduleTeacherSubject)
+                .join(ScheduleTeacher)
+                .join(Subject)
+            )
+        }
+        links = {key: pair.user_id for key, pair in pairs.items()}
         versions = dict(
             (
                 await session.execute(
@@ -274,7 +307,7 @@ class ScheduleService(BaseService):
         incoming: dict[str, Entries] = {}
         subject_names = {k: v.name for k, v in subjects.items()}
         teacher_names = {k: v.name for k, v in teachers.items()}
-        used = set()
+        used: set[TeacherSubject] = set()
         for file, data in zip(files, parsed, strict=True):
             title = data.group
             group_id = groups.get(title)
@@ -286,7 +319,8 @@ class ScheduleService(BaseService):
                     record.teacher = teacher_names.setdefault(
                         normalize(record.teacher), record.teacher
                     )
-                    used.add(record.teacher)
+                    if record.subject:
+                        used.add((record.teacher, record.subject))
             records = [
                 ScheduleRecord(**r.model_dump(exclude={"dates"})) for r in data.records
             ]
@@ -307,17 +341,25 @@ class ScheduleService(BaseService):
             entries = expand_file(data, review)
             incoming[title] = entries
         matches_found = []
-        for name in sorted(used):
+        for key in sorted(used):
+            name, subject_name = key
             teacher = teachers.get(normalize(name))
-            current = links.get(name)
-            candidates = [a.id for a in accounts if matches(name, a)]
-            selected = choices.get(name, current)
+            subject = subjects.get(normalize(subject_name))
+            current = links.get(key)
+            selected = choices.get(key, current)
             if selected is not None and all(a.id != selected for a in accounts):
                 raise InvalidInput(f"{name} — аккаунт преподавателя недоступен")
-            links[name] = selected
+            links[key] = selected
             matches_found.append(
                 TeacherMatch(
-                    teacher.id if teacher else None, name, selected, candidates, current
+                    id=teacher.id if teacher else None,
+                    name=name,
+                    user_id=selected,
+                    candidates=[a.id for a in accounts if matches(name, a)],
+                    previous_user_id=current,
+                    subject=subject_name,
+                    subject_id=subject.id if subject else None,
+                    is_new=key not in pairs,
                 )
             )
         existing, ids = await self._published_entries(
@@ -364,7 +406,16 @@ class ScheduleService(BaseService):
                 if key not in teachers:
                     teachers[key] = ScheduleTeacher(name=match.name, normalized=key)
                     session.add(teachers[key])
-                teachers[key].user_id = match.user_id
+            await session.flush()
+            for match in matches_found:
+                pair = pairs.get((match.name, match.subject))
+                if pair is None:
+                    pair = ScheduleTeacherSubject(
+                        teacher_id=teachers[normalize(match.name)].id,
+                        subject_id=subjects[normalize(match.subject)].id,
+                    )
+                    session.add(pair)
+                pair.user_id = match.user_id
             await session.flush()
             for title in report.new_groups:
                 group = await UniversityGroupService(session).create(title)
@@ -392,20 +443,21 @@ class ScheduleService(BaseService):
         semester: AcademicSemester | None,
         groups: dict[str, int],
         teachers: dict[str, ScheduleTeacher],
-        links: dict[str, int | None],
-        used: set[str],
+        links: dict[TeacherSubject, int | None],
+        used: set[TeacherSubject],
     ) -> tuple[dict[str, Entries], dict[tuple[Event, str, str], int]]:
         existing: dict[str, Entries] = defaultdict(set)
         ids: dict[tuple[Event, str, str], int] = {}
         if semester:
             # Other groups matter only if they share a teacher (or account)
             # with this batch. Their lectures can be reused across groups.
-            account_ids = {links[name] for name in used if links[name] is not None}
-            relevant = [
-                t.id
-                for t in teachers.values()
-                if t.name in used or links[t.name] in account_ids
-            ]
+            account_ids = {links[key] for key in used if links[key] is not None}
+            relevant = {
+                name
+                for (name, subject), user_id in links.items()
+                if (name, subject) in used or user_id in account_ids
+            }
+            teacher_ids = [t.id for t in teachers.values() if t.name in relevant]
             stmt = (
                 select(
                     Lesson,
@@ -422,7 +474,7 @@ class ScheduleService(BaseService):
                     Lesson.semester_id == semester.id,
                     or_(
                         LessonGroup.group_id.in_(list(groups.values())),
-                        Lesson.teacher_id.in_(relevant),
+                        Lesson.teacher_id.in_(teacher_ids),
                     ),
                 )
             )
@@ -538,8 +590,14 @@ class ScheduleService(BaseService):
         self, user: UserResponse, start: date, end: date
     ) -> PersonalSchedule:
         if user.role == UserRole.TEACHER:
+            assignments = select(
+                ScheduleTeacherSubject.teacher_id, ScheduleTeacherSubject.subject_id
+            ).where(ScheduleTeacherSubject.user_id == user.id)
             return await self._calendar(
-                start, end, ScheduleTeacher.user_id == user.id, teaching=True
+                start,
+                end,
+                tuple_(Lesson.teacher_id, Lesson.subject_id).in_(assignments),
+                teaching=True,
             )
         if user.university_group_id is None:
             raise InvalidInput("Учебная группа не назначена")

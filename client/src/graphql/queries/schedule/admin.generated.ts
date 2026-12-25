@@ -14,6 +14,8 @@ export type ScheduleTerm = "AUTUMN" | "SPRING"
 export type ScheduleTeacherFieldsFragment = {
   id: number | null
   name: string
+  subject: string
+  subjectId: number | null
   userId: number | null
   candidates: Array<number>
 }
@@ -24,12 +26,7 @@ export type ScheduleDirectoryQueryVariables = Exact<{ [key: string]: never }>
 
 export type ScheduleDirectoryQuery = {
   scheduleSubjects: Array<string>
-  scheduleTeachers: Array<{
-    id: number | null
-    name: string
-    userId: number | null
-    candidates: Array<number>
-  }>
+  scheduleTeachers: Array<{ name: string }>
   scheduleTeacherAccounts: Array<{ id: number; name: string; email: string }>
   universityGroups: Array<{ id: number; title: string }>
   scheduleLimits: { maxFiles: number; maxFileSize: number }
@@ -43,6 +40,8 @@ export type ScheduleTeachersQuery = {
   scheduleTeachers: Array<{
     id: number | null
     name: string
+    subject: string
+    subjectId: number | null
     userId: number | null
     candidates: Array<number>
   }>
@@ -71,6 +70,8 @@ export const ScheduleTeacherFieldsFragmentDoc = gql`
   fragment ScheduleTeacherFields on TeacherMatch {
     id
     name
+    subject
+    subjectId
     userId
     candidates
   }
@@ -86,7 +87,7 @@ export const ScheduleDirectoryDocument = gql`
   query ScheduleDirectory {
     scheduleSubjects
     scheduleTeachers {
-      ...ScheduleTeacherFields
+      name
     }
     scheduleTeacherAccounts {
       ...ScheduleAccountFields
@@ -100,7 +101,6 @@ export const ScheduleDirectoryDocument = gql`
       maxFileSize
     }
   }
-  ${ScheduleTeacherFieldsFragmentDoc}
   ${ScheduleAccountFieldsFragmentDoc}
 `
 

@@ -8,6 +8,7 @@ defineProps<{
   loading: boolean
   failed: boolean
   emptyText: string
+  stackOnNarrow?: boolean
 }>()
 defineEmits<{ retry: [] }>()
 const searchQuery = defineModel<string>({ required: true })
@@ -27,9 +28,13 @@ const searchQuery = defineModel<string>({ required: true })
     </div>
     <Input id="schedule-search" v-model="searchQuery" type="search" :placeholder="placeholder" />
   </div>
-  <div class="glass hairline shadow-card overflow-x-auto rounded-card">
-    <table class="w-full border-collapse text-left text-[15px]" :aria-busy="loading">
-      <thead>
+  <div class="glass hairline shadow-card @container overflow-x-auto rounded-card">
+    <table
+      class="w-full border-collapse text-left text-[15px]"
+      :class="{ '@max-xl:block @max-xl:[&>tbody]:block': stackOnNarrow && !failed && total > 0 }"
+      :aria-busy="loading"
+    >
+      <thead :class="{ '@max-xl:sr-only': stackOnNarrow }">
         <tr class="hairline-b text-xs font-semibold tracking-wider text-second uppercase">
           <th v-for="column in columns" :key="column" scope="col" class="px-5 py-3 font-medium">
             {{ column }}

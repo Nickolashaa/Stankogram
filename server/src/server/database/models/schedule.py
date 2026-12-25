@@ -1,10 +1,10 @@
 from datetime import date, time
 
-from sqlalchemy import ForeignKey, Index, UniqueConstraint
+from sqlalchemy import ForeignKey, ForeignKeyConstraint, Index, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
-from ..connection import Base
+from ..connection import Base, Model
 
 
 class Subject(Base):
@@ -16,10 +16,19 @@ class Subject(Base):
 
 class ScheduleTeacher(Base):
     __tablename__ = "schedule_teachers"
-    __table_args__ = (Index("ix_schedule_teachers_user_id", "user_id"),)
 
     name: Mapped[str]
     normalized: Mapped[str] = mapped_column(unique=True)
+
+
+class ScheduleTeacherSubject(Model):
+    __tablename__ = "schedule_teacher_subjects"
+    __table_args__ = (Index("ix_schedule_teacher_subjects_user_id", "user_id"),)
+
+    teacher_id: Mapped[int] = mapped_column(
+        ForeignKey("schedule_teachers.id"), primary_key=True
+    )
+    subject_id: Mapped[int] = mapped_column(ForeignKey("subjects.id"), primary_key=True)
     user_id: Mapped[int | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL")
     )
@@ -66,6 +75,13 @@ class ScheduleImportFile(Base):
 class Lesson(Base):
     __tablename__ = "lessons"
     __table_args__ = (
+        ForeignKeyConstraint(
+            ["teacher_id", "subject_id"],
+            [
+                "schedule_teacher_subjects.teacher_id",
+                "schedule_teacher_subjects.subject_id",
+            ],
+        ),
         Index("ix_lessons_day", "day"),
         Index("ix_lessons_semester_date", "semester_id", "day"),
         Index("ix_lessons_teacher_date", "teacher_id", "day"),
@@ -73,7 +89,7 @@ class Lesson(Base):
 
     semester_id: Mapped[int] = mapped_column(ForeignKey("academic_semesters.id"))
     subject_id: Mapped[int] = mapped_column(ForeignKey("subjects.id"))
-    teacher_id: Mapped[int | None] = mapped_column(ForeignKey("schedule_teachers.id"))
+    teacher_id: Mapped[int | None]
     day: Mapped[date]
     start: Mapped[time]
     end: Mapped[time]

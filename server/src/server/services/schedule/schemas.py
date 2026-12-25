@@ -18,6 +18,9 @@ class TeacherMatch:
     user_id: int | None
     candidates: list[int]
     previous_user_id: int | None
+    subject: str
+    subject_id: int | None
+    is_new: bool
 
 
 @dataclass

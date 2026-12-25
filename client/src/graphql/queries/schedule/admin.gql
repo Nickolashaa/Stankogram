@@ -1,6 +1,8 @@
 fragment ScheduleTeacherFields on TeacherMatch {
   id
   name
+  subject
+  subjectId
   userId
   candidates
 }
@@ -14,7 +16,7 @@ fragment ScheduleAccountFields on TeacherAccount {
 query ScheduleDirectory {
   scheduleSubjects
   scheduleTeachers {
-    ...ScheduleTeacherFields
+    name
   }
   scheduleTeacherAccounts {
     ...ScheduleAccountFields
