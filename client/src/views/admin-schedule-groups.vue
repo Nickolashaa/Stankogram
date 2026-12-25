@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import { apolloClient } from "@/api"
+import UniversityGroupSelect from "@/components/university-group-select.vue"
 import ScheduleCalendar from "@/components/schedule-calendar.vue"
 import {
   AdminGroupScheduleDocument,
@@ -11,12 +12,9 @@ import { useUniversityGroupsQuery } from "@/graphql/queries/universities/univers
 const { result, error, refetch } = useUniversityGroupsQuery({ fetchPolicy: "no-cache" })
 const groups = computed(() => result.value?.universityGroups ?? [])
 const selected = ref<number>()
-const groupId = computed({
-  get: () => groups.value.find((group) => group.id === selected.value)?.id ?? groups.value[0]?.id,
-  set: (value) => {
-    selected.value = value
-  },
-})
+const groupId = computed(
+  () => groups.value.find((group) => group.id === selected.value)?.id ?? groups.value[0]?.id,
+)
 const loadWeek = computed(() => {
   const id = groupId.value
   if (id === undefined) return undefined
@@ -48,15 +46,16 @@ const loadWeek = computed(() => {
     class="mx-auto w-full max-w-7xl space-y-4 text-main"
     aria-label="Расписание группы"
   >
-    <label class="flex flex-wrap items-center justify-between gap-2 font-medium">
+    <div class="flex flex-wrap items-center justify-between gap-2 font-medium">
       Учебная группа
-      <select
-        v-model="groupId"
-        class="glass-field hairline h-11 w-full min-w-0 cursor-pointer rounded-input px-3 text-sm focus-glow sm:w-64"
-      >
-        <option v-for="group in groups" :key="group.id" :value="group.id">{{ group.title }}</option>
-      </select>
-    </label>
+      <UniversityGroupSelect
+        :model-value="String(groupId)"
+        :groups="groups"
+        required
+        class="w-full sm:w-64"
+        @update:model-value="selected = Number($event)"
+      />
+    </div>
     <ScheduleCalendar v-if="loadWeek" :load-week="loadWeek" />
   </section>
 </template>

@@ -5,6 +5,7 @@ import { useUserStore } from "@/stores/users"
 import { notify } from "@/lib/notify"
 import Input from "@/components/input.vue"
 import Select from "@/components/select.vue"
+import UniversityGroupSelect from "@/components/university-group-select.vue"
 import Button from "@/components/button.vue"
 import { EUserRole, type UserIn } from "@/graphql/base-types"
 import type { UserFieldsFragment } from "@/graphql/fragments/auth.generated"
@@ -92,12 +93,7 @@ function handleSubmit() {
           <option value="TEACHER">Преподаватель</option>
         </Select>
 
-        <Select v-model="universityGroupId">
-          <option value="">Без учебной группы</option>
-          <option v-for="group in universityGroups" :key="group.id" :value="String(group.id)">
-            {{ group.title }}
-          </option>
-        </Select>
+        <UniversityGroupSelect v-model="universityGroupId" :groups="universityGroups" />
 
         <label
           class="press glass-field hairline flex cursor-pointer items-center gap-3 rounded-input px-4 py-3 text-[15px] text-main hover:border-accent/40"
