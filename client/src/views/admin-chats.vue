@@ -131,7 +131,7 @@ async function deleteChat(chat: ChatSummary) {
 
 <template>
   <AdminPage
-    :title="isUniversity ? 'Учебные группы' : 'Групповые чаты'"
+    :title="isUniversity ? 'Учебные чаты' : 'Групповые чаты'"
     :total="adminTotalCount"
     :can-load-more="canLoadMore"
     :load-more="loadMore"

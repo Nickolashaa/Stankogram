@@ -130,7 +130,7 @@ function count(value: number, forms: [string, string, string]) {
       <div class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <AdminStatTile
           icon="graduation"
-          label="Учебные группы"
+          label="Учебные чаты"
           :value="formatNumber(stats.chats.university)"
           :hint="`без группы: ${count(stats.users.withoutGroup, ['пользователь', 'пользователя', 'пользователей'])}`"
         />

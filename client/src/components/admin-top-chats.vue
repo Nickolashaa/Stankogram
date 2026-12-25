@@ -20,7 +20,7 @@ const rows = computed(() =>
     ...chat,
     name:
       chat.type === EChatType.University ? (chat.universityGroupTitle ?? chat.title) : chat.title,
-    kind: chat.type === EChatType.University ? "Учебная группа" : "Групповой чат",
+    kind: chat.type === EChatType.University ? "Учебный чат" : "Групповой чат",
     width: (chat.messages / max.value) * 100,
   })),
 )

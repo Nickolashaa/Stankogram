@@ -95,13 +95,14 @@ function adminNames(chat: ChatSummary) {
           <td class="px-5 py-3 text-main">{{ adminNames(chat) }}</td>
           <td class="px-5 py-3 text-second">{{ formatDateTime(chat.createdAt) }}</td>
         </tr>
-        <tr v-if="props.chats.length === 0">
-          <td :colspan="isUniversity ? 6 : 5" class="px-5 py-8 text-center text-sm text-second">
-            {{ isUniversity ? "Учебные группы не найдены" : "Групповые чаты не найдены" }}
-          </td>
-        </tr>
       </tbody>
     </table>
+    <p
+      v-if="props.chats.length === 0"
+      class="sticky left-0 px-5 py-8 text-center text-sm text-second"
+    >
+      {{ isUniversity ? "Учебные чаты не найдены" : "Групповые чаты не найдены" }}
+    </p>
 
     <ContextMenu
       v-if="contextMenu"

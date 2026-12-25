@@ -99,7 +99,7 @@ async function handleSubmit() {
         title.value.trim() || trimmedGroupName,
         trimmedGroupName,
       )
-      notify.success("Учебная группа создана")
+      notify.success("Группа и учебный чат созданы")
       emit("created", chatId)
     } else {
       const chatId = await chatStore.createGroupChat(title.value.trim(), participantIds)
@@ -132,7 +132,7 @@ async function handleSubmit() {
       >
         <div class="flex items-center justify-between gap-4">
           <h2 class="m-0 text-xl font-semibold tracking-tight text-main">
-            {{ university ? "Учебная группа" : "Групповой чат" }}
+            {{ university ? "Новая группа и учебный чат" : "Групповой чат" }}
           </h2>
           <button
             type="button"

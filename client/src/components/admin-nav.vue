@@ -8,7 +8,7 @@ const navItems: {
 }[] = [
   { to: "/admin/users", label: "Пользователи", icon: "users" },
   { to: "/admin/chats", label: "Групповые чаты", icon: "chats" },
-  { to: "/admin/groups", label: "Учебные группы", icon: "graduation" },
+  { to: "/admin/groups", label: "Учебные чаты", icon: "graduation" },
   { to: "/admin/schedule", label: "Расписание", icon: "calendar" },
   { to: "/admin/stats", label: "Статистика", icon: "chart" },
 ]
