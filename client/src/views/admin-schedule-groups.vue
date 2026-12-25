@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import { apolloClient } from "@/api"
-import UniversityGroupSelect from "@/components/university-group-select.vue"
+import ScheduleSemesterGroups from "@/components/schedule-semester-groups.vue"
+import { moscowNow, schedulePeriod } from "@/lib/schedule"
 import ScheduleCalendar from "@/components/schedule-calendar.vue"
 import {
   AdminGroupScheduleDocument,
@@ -11,12 +12,11 @@ import { useUniversityGroupsQuery } from "@/graphql/queries/universities/univers
 
 const { result, error, refetch } = useUniversityGroupsQuery({ fetchPolicy: "no-cache" })
 const groups = computed(() => result.value?.universityGroups ?? [])
-const selected = ref<number>()
-const groupId = computed(
-  () => groups.value.find((group) => group.id === selected.value)?.id ?? groups.value[0]?.id,
-)
+const selected = ref("")
+const day = ref(moscowNow().day)
+const period = computed(() => schedulePeriod(day.value))
 const loadWeek = computed(() => {
-  const id = groupId.value
+  const id = groups.value.find((group) => String(group.id) === selected.value)?.id
   if (id === undefined) return undefined
   return async (start: string, end: string) => {
     const { data } = await apolloClient.query<AdminGroupScheduleQuery>({
@@ -46,16 +46,7 @@ const loadWeek = computed(() => {
     class="mx-auto w-full max-w-7xl space-y-4 text-main"
     aria-label="Расписание группы"
   >
-    <div class="flex flex-wrap items-center justify-between gap-2 font-medium">
-      Учебная группа
-      <UniversityGroupSelect
-        :model-value="String(groupId)"
-        :groups="groups"
-        required
-        class="w-full sm:w-64"
-        @update:model-value="selected = Number($event)"
-      />
-    </div>
-    <ScheduleCalendar v-if="loadWeek" :load-week="loadWeek" />
+    <ScheduleSemesterGroups v-model="selected" :groups="groups" v-bind="period" selectable />
+    <ScheduleCalendar v-if="loadWeek" v-model:day="day" :load-week="loadWeek" />
   </section>
 </template>

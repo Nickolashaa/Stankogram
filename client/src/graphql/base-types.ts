@@ -672,6 +672,7 @@ export type Query = {
   scheduleSubjects: Array<Scalars["String"]["output"]>
   scheduleTeacherAccounts: Array<TeacherAccount>
   scheduleTeachers: Array<TeacherMatch>
+  scheduledGroupIds: Array<Scalars["Int"]["output"]>
   universityGroups: Array<UniversityGroup>
   users: UsersMeta
   usersImportTemplate: XlsxFile
@@ -726,6 +727,11 @@ export type QueryScheduleSubjectsArgs = {
 
 export type QueryScheduleTeachersArgs = {
   searchQuery?: InputMaybe<Scalars["String"]["input"]>
+}
+
+export type QueryScheduledGroupIdsArgs = {
+  term: ScheduleTerm
+  year: Scalars["Int"]["input"]
 }
 
 export type QueryUsersArgs = {

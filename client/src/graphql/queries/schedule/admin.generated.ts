@@ -9,6 +9,8 @@ import gql from "graphql-tag"
 import * as VueApolloComposable from "@vue/apollo-composable"
 import * as VueCompositionApi from "vue"
 export type ReactiveFunction<TParam> = () => TParam
+export type ScheduleTerm = "AUTUMN" | "SPRING"
+
 export type ScheduleTeacherFieldsFragment = {
   id: number | null
   name: string
@@ -57,6 +59,13 @@ export type ScheduleSubjectsQueryVariables = Exact<{
 }>
 
 export type ScheduleSubjectsQuery = { scheduleSubjects: Array<string> }
+
+export type ScheduledGroupIdsQueryVariables = Exact<{
+  year: number
+  term: Types.ScheduleTerm
+}>
+
+export type ScheduledGroupIdsQuery = { scheduledGroupIds: Array<number> }
 
 export const ScheduleTeacherFieldsFragmentDoc = gql`
   fragment ScheduleTeacherFields on TeacherMatch {
@@ -349,4 +358,70 @@ export function useScheduleSubjectsLazyQuery(
 export type ScheduleSubjectsQueryCompositionFunctionResult = VueApolloComposable.UseQueryReturn<
   ScheduleSubjectsQuery,
   ScheduleSubjectsQueryVariables
+>
+export const ScheduledGroupIdsDocument = gql`
+  query ScheduledGroupIds($year: Int!, $term: ScheduleTerm!) {
+    scheduledGroupIds(year: $year, term: $term)
+  }
+`
+
+/**
+ * __useScheduledGroupIdsQuery__
+ *
+ * To run a query within a Vue component, call `useScheduledGroupIdsQuery` and pass it any options that fit your needs.
+ * When your component renders, `useScheduledGroupIdsQuery` returns an object from Apollo Client that contains result, loading and error properties
+ * you can use to render your UI.
+ *
+ * @param variables that will be passed into the query
+ * @param options that will be passed into the query, supported options are listed on: https://v4.apollo.vuejs.org/guide-composable/query.html#options;
+ *
+ * @example
+ * const { result, loading, error } = useScheduledGroupIdsQuery({
+ *   year: // value for 'year'
+ *   term: // value for 'term'
+ * });
+ */
+export function useScheduledGroupIdsQuery(
+  variables:
+    | ScheduledGroupIdsQueryVariables
+    | VueCompositionApi.Ref<ScheduledGroupIdsQueryVariables>
+    | ReactiveFunction<ScheduledGroupIdsQueryVariables>,
+  options:
+    | VueApolloComposable.UseQueryOptions<ScheduledGroupIdsQuery, ScheduledGroupIdsQueryVariables>
+    | VueCompositionApi.Ref<
+        VueApolloComposable.UseQueryOptions<ScheduledGroupIdsQuery, ScheduledGroupIdsQueryVariables>
+      >
+    | ReactiveFunction<
+        VueApolloComposable.UseQueryOptions<ScheduledGroupIdsQuery, ScheduledGroupIdsQueryVariables>
+      > = {},
+) {
+  return VueApolloComposable.useQuery<ScheduledGroupIdsQuery, ScheduledGroupIdsQueryVariables>(
+    ScheduledGroupIdsDocument,
+    variables,
+    options,
+  )
+}
+export function useScheduledGroupIdsLazyQuery(
+  variables?:
+    | ScheduledGroupIdsQueryVariables
+    | VueCompositionApi.Ref<ScheduledGroupIdsQueryVariables>
+    | ReactiveFunction<ScheduledGroupIdsQueryVariables>,
+  options:
+    | VueApolloComposable.UseQueryOptions<ScheduledGroupIdsQuery, ScheduledGroupIdsQueryVariables>
+    | VueCompositionApi.Ref<
+        VueApolloComposable.UseQueryOptions<ScheduledGroupIdsQuery, ScheduledGroupIdsQueryVariables>
+      >
+    | ReactiveFunction<
+        VueApolloComposable.UseQueryOptions<ScheduledGroupIdsQuery, ScheduledGroupIdsQueryVariables>
+      > = {},
+) {
+  return VueApolloComposable.useLazyQuery<ScheduledGroupIdsQuery, ScheduledGroupIdsQueryVariables>(
+    ScheduledGroupIdsDocument,
+    variables,
+    options,
+  )
+}
+export type ScheduledGroupIdsQueryCompositionFunctionResult = VueApolloComposable.UseQueryReturn<
+  ScheduledGroupIdsQuery,
+  ScheduledGroupIdsQueryVariables
 >

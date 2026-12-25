@@ -11,7 +11,7 @@ const props = defineProps<{
 }>()
 
 const now = ref(moscowNow())
-const selected = ref(now.value.day)
+const selected = defineModel<string>("day", { default: () => moscowNow().day })
 const schedule = ref<ScheduleWeekFragment>()
 const error = ref(false)
 const weekly = ref(false)

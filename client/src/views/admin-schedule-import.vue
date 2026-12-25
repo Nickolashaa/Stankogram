@@ -2,6 +2,7 @@
 import { computed, ref } from "vue"
 import Button from "@/components/button.vue"
 import NavIcon from "@/components/nav-icon.vue"
+import ScheduleSemesterGroups from "@/components/schedule-semester-groups.vue"
 import ScheduleSummary from "@/components/schedule-summary.vue"
 import ScheduleCorrections from "@/components/schedule-corrections.vue"
 import ScheduleTeacherSelect from "@/components/schedule-teacher-select.vue"
@@ -17,7 +18,7 @@ import {
   useScheduleImportConfirmMutation,
   useScheduleImportCancelMutation,
 } from "@/graphql/mutations/schedule/import.generated"
-import { moscowNow } from "@/lib/schedule"
+import { moscowNow, schedulePeriod } from "@/lib/schedule"
 import { notify } from "@/lib/notify"
 
 defineOptions({ name: "AdminScheduleImport" })
@@ -30,9 +31,9 @@ const {
 const { mutate: review } = useScheduleImportReviewMutation({ fetchPolicy: "no-cache" })
 const { mutate: confirm } = useScheduleImportConfirmMutation({ fetchPolicy: "no-cache" })
 const { mutate: cancel } = useScheduleImportCancelMutation()
-const today = moscowNow().day
-const year = ref(Number(today.slice(0, 4)))
-const term = ref(Number(today.slice(5, 7)) >= 8 ? ScheduleTerm.Autumn : ScheduleTerm.Spring)
+const period = schedulePeriod(moscowNow().day)
+const year = ref(period.year)
+const term = ref(period.term)
 const uploads = ref<File[]>([])
 const report = ref<ScheduleReportFragment>()
 const files = ref<ScheduleReportFragment["files"]>([])
@@ -223,6 +224,12 @@ function fileDetails(index: number) {
           </select></label
         >
       </div>
+      <ScheduleSemesterGroups
+        v-if="Number.isInteger(year) && year >= 1 && year <= 9999"
+        :year="year"
+        :term="term"
+        :groups="directory.universityGroups"
+      />
       <label
         class="relative flex cursor-pointer flex-col items-center gap-2 rounded-input border-2 border-dashed border-accent/50 px-3 py-9 text-center focus-within:ring-2 focus-within:ring-accent"
         :class="dragging ? 'bg-accent/15' : 'bg-accent/5'"

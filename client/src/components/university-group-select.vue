@@ -7,7 +7,6 @@ const model = defineModel<string>({ required: true })
 const props = defineProps<{
   groups: UniversityGroupsQuery["universityGroups"]
   filter?: boolean
-  required?: boolean
 }>()
 const options = computed(() => {
   const groups = props.groups.map(({ id, title }) => ({ value: String(id), label: title }))
@@ -23,8 +22,6 @@ const options = computed(() => {
     label="Учебная группа"
     placeholder="Поиск группы…"
     :empty-label="filter ? 'Все группы' : 'Без учебной группы'"
-    :clear-label="
-      required ? undefined : filter ? 'Сбросить фильтр группы' : 'Убрать учебную группу'
-    "
+    :clear-label="filter ? 'Сбросить фильтр группы' : 'Убрать учебную группу'"
   />
 </template>

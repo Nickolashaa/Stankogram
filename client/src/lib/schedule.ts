@@ -1,4 +1,4 @@
-import { EUserRole } from "@/graphql/base-types"
+import { EUserRole, ScheduleTerm } from "@/graphql/base-types"
 import type { UserFieldsFragment } from "@/graphql/fragments/auth.generated"
 
 export function canViewSchedule(user?: UserFieldsFragment) {
@@ -9,6 +9,13 @@ export const lessonTypes: Record<string, string> = {
   LECTURE: "Лекция",
   SEMINAR: "Семинар",
   LABORATORY: "Лабораторная",
+}
+
+export function schedulePeriod(day: string) {
+  return {
+    year: Number(day.slice(0, 4)),
+    term: Number(day.slice(5, 7)) >= 8 ? ScheduleTerm.Autumn : ScheduleTerm.Spring,
+  }
 }
 
 export function shiftDay(day: string, count: number) {

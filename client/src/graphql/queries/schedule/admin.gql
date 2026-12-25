@@ -44,3 +44,7 @@ query ScheduleTeacherAccounts {
 query ScheduleSubjects($searchQuery: String) {
   scheduleSubjects(searchQuery: $searchQuery)
 }
+
+query ScheduledGroupIds($year: Int!, $term: ScheduleTerm!) {
+  scheduledGroupIds(year: $year, term: $term)
+}
