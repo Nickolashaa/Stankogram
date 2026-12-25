@@ -18,6 +18,16 @@ const { result, loading, error, refetch } = useScheduledGroupIdsQuery(
 )
 const ids = computed(() => new Set(result.value?.scheduledGroupIds))
 const published = computed(() => props.groups.filter((group) => ids.value.has(group.id)))
+const publishedByPrefix = computed(() => {
+  const sections = new Map<string, UniversityGroupsQuery["universityGroups"]>()
+  for (const group of published.value) {
+    const prefix = group.title.trim().slice(0, 3).toUpperCase()
+    const section = sections.get(prefix)
+    if (section) section.push(group)
+    else sections.set(prefix, [group])
+  }
+  return sections
+})
 
 function status(id: number) {
   return ids.value.has(id) ? "Расписание опубликовано" : "Расписание не загружено"
@@ -68,21 +78,26 @@ const options = computed(() =>
       class="glass hairline rounded-card p-4 text-sm"
     >
       <summary class="cursor-pointer font-semibold">Группы с расписанием</summary>
-      <ul class="mt-3 flex max-h-72 flex-wrap gap-2 overflow-y-auto">
-        <li v-for="group in published" :key="group.id" class="min-w-0">
-          <button
-            v-if="selectable"
-            type="button"
-            class="press focus-ring max-w-full cursor-pointer break-words rounded-input bg-accent/10 px-3 py-2 font-medium hover:bg-accent/20"
-            @click="selected = String(group.id)"
-          >
-            {{ group.title }}
-          </button>
-          <span v-else class="block break-words rounded-input bg-main/5 px-3 py-2">{{
-            group.title
-          }}</span>
-        </li>
-      </ul>
+      <div class="mt-3 max-h-72 space-y-4 overflow-y-auto">
+        <section v-for="[prefix, items] in publishedByPrefix" :key="prefix">
+          <h4 class="mb-2 font-semibold text-second">{{ prefix }}</h4>
+          <ul class="flex flex-wrap gap-2">
+            <li v-for="group in items" :key="group.id" class="min-w-0">
+              <button
+                v-if="selectable"
+                type="button"
+                class="press focus-ring max-w-full cursor-pointer break-words rounded-input bg-accent/10 px-3 py-2 font-medium hover:bg-accent/20"
+                @click="selected = String(group.id)"
+              >
+                {{ group.title }}
+              </button>
+              <span v-else class="block break-words rounded-input bg-main/5 px-3 py-2">{{
+                group.title
+              }}</span>
+            </li>
+          </ul>
+        </section>
+      </div>
     </details>
   </div>
 </template>
