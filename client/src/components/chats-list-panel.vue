@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, shallowRef, watch } from "vue"
+import { computed, onMounted, ref, watch } from "vue"
 import { storeToRefs } from "pinia"
 import { useRouter } from "vue-router"
 import {
@@ -15,7 +15,7 @@ import { shortName, formatTime, chatInitials } from "@/lib/format"
 import { messagePreview } from "@/lib/media"
 import { pinForLeave } from "@/lib/transition"
 import { notificationPermission, requestNotificationPermission } from "@/lib/desktop-notifications"
-import { EChatType, type ChatFiltersIn } from "@/graphql/base-types"
+import type { ChatFiltersIn } from "@/graphql/base-types"
 import Button from "@/components/button.vue"
 import Input from "@/components/input.vue"
 import Avatar from "@/components/avatar.vue"
@@ -87,23 +87,9 @@ const scrollContainer = ref<HTMLElement | null>(null)
 
 const searchQuery = ref("")
 
-const typeOptions: { value: EChatType[] | null; label: string }[] = [
-  { value: null, label: "Все" },
-  { value: [EChatType.Private], label: "Личные" },
-  { value: [EChatType.Public, EChatType.University], label: "Группы" },
-]
-
-const chatType = shallowRef<EChatType[] | null>(null)
-
 const filters = computed<ChatFiltersIn | undefined>(() => {
   const trimmed = searchQuery.value.trim()
-  if (trimmed === "" && chatType.value === null) {
-    return undefined
-  }
-  return {
-    ...(trimmed !== "" ? { searchQuery: trimmed } : {}),
-    ...(chatType.value !== null ? { types: chatType.value } : {}),
-  }
+  return trimmed ? { searchQuery: trimmed } : undefined
 })
 
 const infiniteScroll = useInfiniteScroll(
@@ -239,21 +225,8 @@ function lastMessagePreview(chat: (typeof chats.value)[number]) {
       />
     </div>
 
-    <div class="hairline-b flex shrink-0 flex-col gap-2.5 px-4 py-3">
+    <div class="hairline-b shrink-0 px-4 py-3">
       <Input v-model="searchQuery" placeholder="Поиск по чатам..." />
-      <div class="flex gap-1.5">
-        <button
-          v-for="option in typeOptions"
-          :key="option.label"
-          type="button"
-          class="press flex-1 cursor-pointer rounded-input px-3 py-1.5 text-sm font-medium"
-          :class="chatType === option.value ? 'pill-active' : 'pill-idle'"
-          :aria-pressed="chatType === option.value"
-          @click="chatType = option.value"
-        >
-          {{ option.label }}
-        </button>
-      </div>
     </div>
 
     <div
