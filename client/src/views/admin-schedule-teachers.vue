@@ -103,8 +103,8 @@ async function changeLink(userId: number | null) {
         </button>
       </div>
       <p class="text-sm text-second">
-        Выбор сохраняется сразу для всех занятий с этой подписью. Чтобы снять привязку, выберите
-        «Без аккаунта».
+        Введите ФИО или email и выберите аккаунт. Изменение сразу сохранится для всех занятий с этой
+        подписью.
       </p>
       <fieldset :disabled="saving || accounts.loading.value" class="min-w-0">
         <ScheduleTeacherSelect

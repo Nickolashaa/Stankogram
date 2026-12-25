@@ -289,16 +289,17 @@ function fileDetails(index: number) {
         <form class="panel" @submit.prevent="recheck">
           <h2>3. Согласование</h2>
           <p class="text-sm text-second">
-            Раскройте файл, чтобы сверить записи с оригиналом и выбрать значения из справочников.
-            Оставьте аудиторию пустой для дистанционного занятия.
+            Раскройте файл и сверьте записи с оригиналом. Начните вводить название или подпись,
+            чтобы выбрать вариант из справочника, или введите новое значение. Оставьте аудиторию
+            пустой для дистанционного занятия.
           </p>
-          <ScheduleCorrections v-model="files" :directory="directory" />
+          <ScheduleCorrections v-model="files" :directory="directory" :report="report" />
           <details v-if="teachers.length" class="hairline rounded-input p-4">
             <summary class="cursor-pointer text-sm font-semibold">
               Привязки преподавателей ({{ teachers.length }})
             </summary>
             <p class="mt-3 text-sm text-second">
-              Выберите аккаунт из предложенных совпадений или оставьте только подпись. Привязка
+              Введите ФИО или email для поиска аккаунта либо оставьте только подпись. Привязка
               действует для всех семестров.
             </p>
             <ScheduleTeacherSelect

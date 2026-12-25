@@ -1,38 +1,28 @@
 <script setup lang="ts">
 import { computed } from "vue"
+import SearchSelect from "@/components/search-select.vue"
 import { lessonTypes } from "@/lib/schedule"
 import type { ScheduleReportFragment } from "@/graphql/mutations/schedule/import.generated"
 import type { ScheduleDirectoryQuery } from "@/graphql/queries/schedule/admin.generated"
 
 const files = defineModel<ScheduleReportFragment["files"]>({ required: true })
-const props = defineProps<{ directory: ScheduleDirectoryQuery }>()
-const subjects = computed(
-  () =>
-    new Set([
-      ...props.directory.scheduleSubjects,
-      ...files.value.flatMap((f) => f.records.map((r) => r.subject)),
-    ]),
+const props = defineProps<{ directory: ScheduleDirectoryQuery; report: ScheduleReportFragment }>()
+
+function options(names: string[]) {
+  return [...new Set(names)].filter(Boolean).map((name) => ({ value: name, label: name }))
+}
+
+const groups = computed(() => options(props.directory.universityGroups.map((g) => g.title)))
+const subjects = computed(() =>
+  options([...props.directory.scheduleSubjects, ...props.report.newSubjects]),
 )
-const teachers = computed(
-  () =>
-    new Set([
-      ...props.directory.scheduleTeachers.map((t) => t.name),
-      ...files.value.flatMap((f) => f.records.map((r) => r.teacher)),
-    ]),
+const teachers = computed(() =>
+  options([...props.directory.scheduleTeachers, ...props.report.teachers].map((t) => t.name)),
 )
 const days = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб"]
 </script>
 
 <template>
-  <datalist id="group-options">
-    <option v-for="group in directory.universityGroups" :key="group.id" :value="group.title" />
-  </datalist>
-  <datalist id="subject-options">
-    <option v-for="name in subjects" :key="name" :value="name" />
-  </datalist>
-  <datalist id="teacher-options">
-    <option v-for="name in teachers" :key="name" :value="name" />
-  </datalist>
   <details
     v-for="file in files"
     :key="file.fileId"
@@ -44,13 +34,19 @@ const days = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб"]
     </summary>
     <p v-if="!file.records.length" class="mt-2">Отмените импорт и замените файл.</p>
     <template v-else>
-      <label class="my-4 block"
-        >Учебная группа<input
+      <div class="my-4">
+        Учебная группа
+        <SearchSelect
           v-model.trim="file.group"
-          list="group-options"
-          maxlength="100"
+          :options="groups"
+          class="mt-1"
+          label="Учебная группа"
+          placeholder="Название группы…"
+          :maxlength="100"
+          allow-custom
           required
-      /></label>
+        />
+      </div>
       <details
         v-for="(row, i) in file.records"
         :key="i"
@@ -66,13 +62,29 @@ const days = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб"]
         <p class="my-3 whitespace-pre-line rounded-input bg-main/5 p-3 text-xs">{{ row.raw }}</p>
         <p v-if="row.error" class="mb-2 text-red-500">{{ row.error }}</p>
         <div class="grid gap-3 sm:grid-cols-2">
-          <label>Предмет<input v-model="row.subject" list="subject-options" required /></label>
-          <label
-            >Подпись преподавателя<input
+          <div class="min-w-0">
+            Предмет
+            <SearchSelect
+              v-model="row.subject"
+              :options="subjects"
+              class="mt-1"
+              label="Предмет"
+              placeholder="Название предмета…"
+              allow-custom
+              required
+            />
+          </div>
+          <div class="min-w-0">
+            Подпись преподавателя
+            <SearchSelect
               v-model="row.teacher"
-              list="teacher-options"
+              :options="teachers"
+              class="mt-1"
+              label="Подпись преподавателя"
               placeholder="Без преподавателя"
-          /></label>
+              allow-custom
+            />
+          </div>
           <label
             >Вид занятия<select v-model="row.kind" required>
               <option v-for="(name, key) in lessonTypes" :key="key" :value="key">{{ name }}</option>
