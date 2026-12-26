@@ -225,7 +225,9 @@ class AuthMutation:
         self,
         info: AuthorizedAppInfo,
         input: UserIn,
-    ) -> CreatedUser | ObjectAlreadyExistsError | ObjectNotFoundError:
+    ) -> (
+        CreatedUser | ObjectAlreadyExistsError | ObjectNotFoundError | InvalidInputError
+    ):
         services = info.context.services
         try:
             instance = await services.auth_service.create(
@@ -237,6 +239,9 @@ class AuthMutation:
                 new_university_group_id=instance.user.university_group_id,
             )
             await info.context.session.commit()
+        except InvalidInput as e:
+            await info.context.session.rollback()
+            return InvalidInputError.from_service_exception(e)
         except ObjectAlreadyExists as e:
             await info.context.session.rollback()
             return ObjectAlreadyExistsError.from_service_exception(e)
@@ -289,11 +294,13 @@ class AuthMutation:
         info: AuthorizedAppInfo,
         id: int,
         input: UserIn,
-    ) -> User | ObjectAlreadyExistsError | ObjectNotFoundError:
+    ) -> User | ObjectAlreadyExistsError | ObjectNotFoundError | InvalidInputError:
         services = info.context.services
         try:
-            previous = await services.auth_service.get(id)
-            instance = await services.auth_service.update(
+            (
+                old_group_id,
+                instance,
+            ) = await services.auth_service.update_with_previous_group(
                 id=id, **input.to_update_service_params()
             )
             (
@@ -301,19 +308,22 @@ class AuthMutation:
                 added,
             ) = await services.chat_participant_service.move_to_university_group(
                 user_id=id,
-                old_university_group_id=previous.university_group_id,
+                old_university_group_id=old_group_id,
                 new_university_group_id=instance.university_group_id,
             )
             queues: list[QueueResponse] = []
             if (
-                previous.university_group_id is not None
-                and previous.university_group_id != instance.university_group_id
+                old_group_id is not None
+                and old_group_id != instance.university_group_id
             ):
                 queues = await services.queue_service.remove_user(
                     user_id=id,
-                    university_group_id=previous.university_group_id,
+                    university_group_id=old_group_id,
                 )
             await info.context.session.commit()
+        except InvalidInput as e:
+            await info.context.session.rollback()
+            return InvalidInputError.from_service_exception(e)
         except ObjectAlreadyExists as e:
             await info.context.session.rollback()
             return ObjectAlreadyExistsError.from_service_exception(e)

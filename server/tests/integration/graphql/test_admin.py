@@ -6,6 +6,7 @@ from openpyxl import load_workbook
 
 from server.services.auth import AuthService
 from server.services.presence import PresenceService
+from server.services.queues import QueueService
 from tests.helpers.graphql import user_input
 from tests.helpers.xlsx import spreadsheet
 
@@ -39,6 +40,48 @@ async def test_conflict_leaves_users_and_memberships_unchanged(
     assert await make.participants.count() == 0
 
 
+@pytest.mark.parametrize("change", ["create", "update"])
+async def test_teachers_cannot_be_assigned_a_group(api, make, change):
+    group = await make.group()
+    admin, student = await make.admin(), await make.user(group=group)
+    operation = (
+        "userCreate(input:$input)"
+        if change == "create"
+        else f"userUpdate(id:{student.id},input:$input)"
+    )
+    await api.mutate(
+        operation + " {__typename}",
+        admin,
+        declare="($input:UserIn!)",
+        variables={
+            "input": user_input("other@example.com", group.id) | {"role": "TEACHER"}
+        },
+        expect="InvalidInputError",
+    )
+    assert await AuthService(make.db).get_list() == [admin, student]
+
+
+async def test_change_to_teacher_leaves_group_chat_and_queue(api, make):
+    group = await make.group()
+    chat, queue = await make.chat(group=group), await make.queue(group)
+    admin, student = await make.admin(), await make.user(group=group)
+    await make.participant(chat, student)
+    queues = QueueService(make.db)
+    await queues.join(queue.id, student.id)
+    result = await api.mutate(
+        f"userUpdate(id:{student.id},input:$input)"
+        " {__typename ... on User {role universityGroup {id}}}",
+        admin,
+        declare="($input:UserIn!)",
+        variables={"input": user_input(student.email) | {"role": "TEACHER"}},
+        expect="User",
+    )
+    assert result["role"] == "TEACHER"
+    assert result["universityGroup"] is None
+    assert await make.participants.get_or_none(chat.id, student.id) is None
+    assert (await queues.get(queue.id)).members == []
+
+
 async def test_download_template_and_import_multipart(api, make):
     group = await make.group()
     chat = await make.chat(group=group)
@@ -51,7 +94,7 @@ async def test_download_template_and_import_multipart(api, make):
     sheet = book["Сотрудники"]
     headers = [cell.value for cell in sheet[1][:3]]
     assert headers == ["Фамилия", "Имя", "Отчество — если есть"]
-    row = ["Иванова", "Анна", "Петровна", "a@example.com", "TEACHER", group.title]
+    row = ["Иванова", "Анна", "Петровна", "a@example.com", "STUDENT", group.title]
     sheet.append(row)
     sheet.append(row)
     output = BytesIO()

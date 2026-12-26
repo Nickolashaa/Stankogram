@@ -4,6 +4,9 @@ mutation UserUpdate($id: Int!, $input: UserIn!) {
     ... on User {
       ...UserFields
     }
+    ... on InvalidInputError {
+      message
+    }
     ... on ObjectAlreadyExistsError {
       message
     }

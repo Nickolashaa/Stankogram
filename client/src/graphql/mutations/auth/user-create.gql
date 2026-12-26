@@ -7,6 +7,9 @@ mutation UserCreate($input: UserIn!) {
         ...UserFields
       }
     }
+    ... on InvalidInputError {
+      message
+    }
     ... on ObjectAlreadyExistsError {
       message
     }

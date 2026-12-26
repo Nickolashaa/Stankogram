@@ -4,10 +4,11 @@ from uuid import uuid4
 
 import pytest
 from openpyxl import load_workbook
-from sqlalchemy import select
+from sqlalchemy import select, text
+from sqlalchemy.exc import IntegrityError
 
 from server.config import settings
-from server.database.models.auth import CancelledToken
+from server.database.models.auth import CancelledToken, Student
 from server.enums.users import UserRole
 from server.services.auth import AuthService
 from server.services.base import BasePagination
@@ -18,6 +19,7 @@ from server.services.exceptions import (
     Unauthorized,
 )
 from server.services.password_reset import PasswordResetService
+from server.services.universities import UniversityGroupService
 from tests.factories import PASSWORD
 from tests.helpers.xlsx import spreadsheet
 
@@ -199,3 +201,50 @@ async def test_import_continues_after_row_write_failure(make, monkeypatch, dupli
     assert ("уже зарегистрирован" if duplicate else "Не удалось сохранить") in reason
     assert result.users == [await auth.get_by_email("next@example.com")]
     assert await auth.get(existing.id) == existing
+
+
+async def test_student_profile_follows_role_and_group(db, make):
+    auth = AuthService(db)
+    group = await make.group()
+    user = await make.user(role=UserRole.TEACHER)
+    assert await db.get(Student, user.id) is None
+    await auth.update(user.id, role=UserRole.STUDENT)
+    assert (await db.get(Student, user.id)).university_group_id is None
+    await auth.update(user.id, university_group_id=group.id)
+    assert (await auth.update(user.id, name="Jane")).university_group_id == group.id
+    assert (await auth.reset_password(user.id)).user.university_group_id == group.id
+    await auth.update(user.id, role=UserRole.TEACHER)
+    assert await db.get(Student, user.id) is None
+    await auth.update(user.id, role=UserRole.STUDENT, university_group_id=group.id)
+    await UniversityGroupService(db).delete(group.id)
+    assert (await db.get(Student, user.id)).university_group_id is None
+    await auth.delete(user.id)
+    assert await db.get(Student, user.id) is None
+    await db.execute(text("SET CONSTRAINTS ALL IMMEDIATE"))
+
+
+@pytest.mark.parametrize("role", [UserRole.TEACHER, UserRole.STUDENT])
+async def test_database_rejects_mismatched_student_profile(db, make, role):
+    user = await make.user(role=role)
+    if role == UserRole.STUDENT:
+        await db.delete(await db.get(Student, user.id))
+    else:
+        db.add(Student(user_id=user.id))
+    await db.flush()
+    with pytest.raises(IntegrityError, match="Student profile does not match"):
+        await db.execute(text("SET CONSTRAINTS ALL IMMEDIATE"))
+
+
+async def test_import_rejects_only_teachers_with_group(db, make):
+    group = await make.group()
+    report = await AuthService(db).import_users(
+        spreadsheet(
+            ("Smith", "Ann", None, "a@example.com", "TEACHER", group.title),
+            ("Smith", "Joe", None, "b@example.com", "Преподаватель", None),
+        )
+    )
+    assert (report.succeeded, report.failed) == (1, 1)
+    assert report.users[0].role == UserRole.TEACHER
+    assert await db.get(Student, report.users[0].id) is None
+    sheet = load_workbook(BytesIO(report.file.content))["Сотрудники"]
+    assert "только студенту" in sheet["I2"].value

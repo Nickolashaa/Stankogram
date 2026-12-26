@@ -3,7 +3,7 @@ from collections.abc import Sequence
 from sqlalchemy import delete, func, insert, select, update
 from sqlalchemy.exc import IntegrityError
 
-from ...database.models.auth import User
+from ...database.models.auth import Student
 from ...database.models.queues import Queue, QueueMember
 from ..base import BaseService
 from ..exceptions import InvalidInput, ObjectAlreadyExists, ObjectNotFound
@@ -155,7 +155,7 @@ class QueueService(BaseService):
         queue = await self._lock(id)
 
         res = await self._execute(
-            select(User.university_group_id).where(User.id == user_id)
+            select(Student.university_group_id).where(Student.user_id == user_id)
         )
         if res.scalar_one_or_none() != queue.university_group_id:
             raise InvalidInput("User is not in this university group")

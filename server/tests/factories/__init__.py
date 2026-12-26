@@ -4,7 +4,7 @@ from itertools import count
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from server.database.models.auth import User
+from server.database.models.auth import Student, User
 from server.dependencies.encryption import get_fernet
 from server.enums.chats import ChatType
 from server.enums.users import UserRole
@@ -42,9 +42,13 @@ class Factory:
             email=f"user{i}@example.com",
             role=UserRole.STUDENT,
             hashed_password=_password_hash(),
-            university_group_id=group.id if group else None,
         )
         instance = User(**(fields | values))
+        instance.student = (
+            Student(university_group_id=group.id if group else None)
+            if instance.role == UserRole.STUDENT
+            else None
+        )
         self.db.add(instance)
         await self.db.flush()
         return UserResponse.model_validate(instance)
