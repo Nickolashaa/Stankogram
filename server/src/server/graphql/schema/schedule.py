@@ -112,9 +112,14 @@ class ScheduleQuery:
 
     @strawberry.field(permission_classes=ADMIN)
     async def schedule_teachers(
-        self, info: AuthorizedAppInfo, search_query: str | None = None
+        self,
+        info: AuthorizedAppInfo,
+        search_query: str | None = None,
+        only_without_account: bool = False,
     ) -> list[TeacherMatch]:
-        return await info.context.services.schedule_service.teachers(search_query)
+        return await info.context.services.schedule_service.teachers(
+            search_query, only_without_account=only_without_account
+        )
 
     @strawberry.field(permission_classes=ADMIN)
     async def schedule_teacher_accounts(

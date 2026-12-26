@@ -408,6 +408,9 @@ async def test_directory_search(api, make, db):
         assert await search(teachers, query) == [{"name": "Смирнова И.А."}]
     assert await search(teachers, "teacher%") == []
     assert await search(teachers, "Базы данных") == [{"name": "Смирнова И.А."}]
+    assert await api.query(
+        "scheduleTeachers(onlyWithoutAccount:true){name}", admin
+    ) == [{"name": "Соколов А.В."}]
     assert await search(teachers, "  ") == await api.query(
         "scheduleTeachers {name}", admin
     )
@@ -461,10 +464,15 @@ async def test_same_signature_independent_accounts_per_subject(api, make, db):
         error="не найден",
     )
     await api.mutate(f"{link}null)", admin)
+    unlinked = 'scheduleTeachers(searchQuery:"Автор3 И.О.",onlyWithoutAccount:true)'
+    assert await api.query(f"{unlinked}{{subject}}", admin) == [
+        {"subject": row["subject"]}
+    ]
     await confirm(api, admin, stale, error="изменились")
     assert not (await api.query(CALENDAR, first))["available"]
     assert await subjects(second) == {"Дисциплина 17"}
     await api.mutate(f"{link}{second.id})", admin)
+    assert await api.query(f"{unlinked}{{subject}}", admin) == []
     assert await subjects(second) == set(choices)
     await AuthService(db).update(second.id, role=UserRole.STUDENT)
     assert all(r["userId"] is None for r in await api.query(query, admin))

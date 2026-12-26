@@ -73,7 +73,9 @@ class ScheduleService(BaseService):
         )
         return [TeacherAccount(*row) for row in await self._execute(stmt)]
 
-    async def teachers(self, search_query: str | None = None) -> list[TeacherMatch]:
+    async def teachers(
+        self, search_query: str | None = None, *, only_without_account: bool = False
+    ) -> list[TeacherMatch]:
         stmt = (
             select(ScheduleTeacher, Subject, ScheduleTeacherSubject.user_id)
             .select_from(ScheduleTeacherSubject)
@@ -81,6 +83,8 @@ class ScheduleService(BaseService):
             .join(Subject)
             .order_by(ScheduleTeacher.name, Subject.name)
         )
+        if only_without_account:
+            stmt = stmt.where(ScheduleTeacherSubject.user_id.is_(None))
         if query := normalize(search_query or ""):
             stmt = stmt.outerjoin(
                 User, User.id == ScheduleTeacherSubject.user_id

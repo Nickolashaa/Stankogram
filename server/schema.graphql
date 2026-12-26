@@ -414,7 +414,7 @@ type Query {
   scheduledGroupIds(year: Int!, term: ScheduleTerm!): [Int!]!
   adminGroupSchedule(groupId: Int!, start: Date!, end: Date!): PersonalSchedule!
   scheduleSubjects(searchQuery: String = null): [String!]!
-  scheduleTeachers(searchQuery: String = null): [TeacherMatch!]!
+  scheduleTeachers(searchQuery: String = null, onlyWithoutAccount: Boolean! = false): [TeacherMatch!]!
   scheduleTeacherAccounts: [TeacherAccount!]!
   adminStats(timezone: String! = "UTC", days: Int! = 14): AdminStats!
   universityGroups: [UniversityGroup!]!
