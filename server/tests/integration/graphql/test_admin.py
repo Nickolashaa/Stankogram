@@ -49,7 +49,9 @@ async def test_download_template_and_import_multipart(api, make):
     assert template["filename"].endswith(".xlsx")
     book = load_workbook(BytesIO(b64decode(template["content"])))
     sheet = book["Сотрудники"]
-    row = ["A", "B", None, "a@example.com", "TEACHER", group.title]
+    headers = [cell.value for cell in sheet[1][:3]]
+    assert headers == ["Фамилия", "Имя", "Отчество — если есть"]
+    row = ["Иванова", "Анна", "Петровна", "a@example.com", "TEACHER", group.title]
     sheet.append(row)
     sheet.append(row)
     output = BytesIO()
@@ -64,8 +66,12 @@ async def test_download_template_and_import_multipart(api, make):
     )
     assert (result["total"], result["succeeded"], result["failed"]) == (2, 1, 1)
     report = load_workbook(BytesIO(b64decode(result["file"]["content"])))
-    assert report["Сотрудники"]["G3"].value == "Ошибка"
+    sheet = report["Сотрудники"]
+    assert [cell.value for cell in sheet[1][:3]] == headers
+    assert [cell.value for cell in sheet[2][:3]] == row[:3]
+    assert sheet["G3"].value == "Ошибка"
     user = await AuthService(make.db).get_by_email("a@example.com")
+    assert user.full_name == "Иванова Анна Петровна"
     assert await make.participants.get_or_none(chat.id, user.id)
     await api.login(user.email, report["Сотрудники"]["H2"].value)
 

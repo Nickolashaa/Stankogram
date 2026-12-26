@@ -2,7 +2,7 @@ from io import BytesIO
 
 from openpyxl import Workbook
 
-HEADERS = ("Имя", "Фамилия", "Отчество", "Почта", "Роль", "Группа")
+HEADERS = ("Фамилия", "Имя", "Отчество", "Почта", "Роль", "Группа")
 
 
 def spreadsheet(*rows, headers=HEADERS):

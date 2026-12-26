@@ -74,7 +74,7 @@ _EMAIL_ADAPTER = TypeAdapter(EmailStr)
 _IMPORT_TEMPLATE_FILENAME = "Шаблон импорта сотрудников.xlsx"
 _IMPORT_REPORT_FILENAME = "Результат импорта сотрудников.xlsx"
 
-_IMPORT_HEADERS = ("Имя", "Фамилия", "Отчество", "Почта", "Роль", "Группа")
+_IMPORT_HEADERS = ("Фамилия", "Имя", "Отчество", "Почта", "Роль", "Группа")
 _IMPORT_RESULT_HEADERS = ("Результат", "Пароль", "Причина")
 _IMPORT_SUCCESS = "ОК"
 _IMPORT_FAILURE = "Ошибка"
@@ -112,7 +112,7 @@ _IMPORT_TEMPLATE_WIDTHS = (22, 22, 26, 34, 34, 26)
 
 _IMPORT_GUIDE_LINES = (
     f"Заполните лист «{_IMPORT_SHEET_TITLE}», начиная со второй строки.",
-    "Имя, Фамилия, Почта и Роль обязательны, Отчество можно оставить пустым.",
+    "Укажите фамилию, имя и отчество (если есть). Почта и роль обязательны.",
     "Почта должна быть корректной и не должна повторяться.",
     f"Роль выбирается из списка в ячейке: {_IMPORT_ROLE_HINT}.",
     "Группу можно не указывать. Если указана, она выбирается из списка в ячейке "
@@ -507,15 +507,15 @@ class AuthService(BaseService):
 
     @classmethod
     def _validate_import_row(cls, row: UserImportRowSchema) -> str | None:
-        if not row.name:
-            return "Не указано имя"
         if not row.surname:
             return "Не указана фамилия"
+        if not row.name:
+            return "Не указано имя"
         if not row.email:
             return "Не указана почта"
         for label, value in (
-            ("Имя", row.name),
             ("Фамилия", row.surname),
+            ("Имя", row.name),
             ("Отчество", row.patronymic or ""),
             ("Почта", row.email),
             ("Группа", row.university_group or ""),
@@ -566,7 +566,7 @@ class AuthService(BaseService):
             header = next(cells_rows, None)
             if header is None or not cls._is_import_header_valid(header):
                 raise InvalidInput(
-                    "Первая строка файла должна содержать колонки: "
+                    "Первая строка файла должна содержать столбцы в таком порядке: "
                     + ", ".join(_IMPORT_HEADERS)
                 )
 
@@ -585,11 +585,11 @@ class AuthService(BaseService):
                         "строк с сотрудниками"
                     )
 
-                name, surname, patronymic, email, role, university_group = cells
+                surname, name, patronymic, email, role, university_group = cells
                 rows.append(
                     UserImportRowSchema(
-                        name=name,
                         surname=surname,
+                        name=name,
                         patronymic=patronymic or None,
                         email=email,
                         role=role,
@@ -630,8 +630,8 @@ class AuthService(BaseService):
             headers=_IMPORT_DISPLAY_HEADERS + _IMPORT_RESULT_HEADERS,
             rows=[
                 (
-                    result.row.name,
                     result.row.surname,
+                    result.row.name,
                     result.row.patronymic or "",
                     result.row.email,
                     result.row.role,

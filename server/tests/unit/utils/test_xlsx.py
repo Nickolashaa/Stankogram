@@ -6,7 +6,7 @@ from server.services.exceptions import InvalidInput
 from server.utils.xlsx import read_rows
 from tests.helpers.xlsx import spreadsheet
 
-ROW = (" Alice ", "Smith", "", "a@example.com", "Студент")
+ROW = ("Smith", " Alice ", "", "a@example.com", "Студент")
 
 
 def test_read_rows_pads_trims_and_ignores_extra_columns():
@@ -16,7 +16,7 @@ def test_read_rows_pads_trims_and_ignores_extra_columns():
 
 def test_import_skips_blank_rows_and_normalizes_optional_fields():
     (row,) = AuthService._read_import_rows(spreadsheet((), ROW))
-    assert row.name == "Alice"
+    assert (row.surname, row.name) == ("Smith", "Alice")
     assert row.patronymic is row.university_group is None
     assert AuthService._validate_import_row(row) is None
 
@@ -26,6 +26,12 @@ def test_import_skips_blank_rows_and_normalizes_optional_fields():
     [
         (b"not a workbook", "формата xlsx"),
         (spreadsheet(headers=("wrong",)), "Первая строка"),
+        (
+            spreadsheet(
+                headers=("Имя", "Фамилия", "Отчество", "Почта", "Роль", "Группа")
+            ),
+            "Фамилия, Имя, Отчество",
+        ),
         (spreadsheet(), "нет ни одного"),
     ],
 )

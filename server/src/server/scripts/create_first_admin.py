@@ -17,8 +17,8 @@ async def _create_first_admin() -> None:
 
         service = AuthService(session)
         created = await service.create(
-            name=input("Name: "),
             surname=input("Surname: "),
+            name=input("Name: "),
             patronymic=input("Patronymic: "),
             email=input("Email: "),
             role=UserRole.STUDENT,

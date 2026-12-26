@@ -137,7 +137,7 @@ async def test_template_and_partial_import(db, make):
     assert len(workbook["Сотрудники"].data_validations.dataValidation) == 2
 
     def row(email, group="lab"):
-        return ("Ира", "Иванова", None, email, "студент", group)
+        return ("Иванова", "Ира", None, email, "студент", group)
 
     report = await auth.import_users(
         spreadsheet(
@@ -189,8 +189,8 @@ async def test_import_continues_after_row_write_failure(make, monkeypatch, dupli
     monkeypatch.setattr(auth, "_create_import_user", insert)
     result = await auth.import_users(
         spreadsheet(
-            ("Test", "User", None, existing.email, "STUDENT"),
-            ("Test", "Other", None, "next@example.com", "STUDENT"),
+            ("User", "Test", None, existing.email, "STUDENT"),
+            ("Other", "Test", None, "next@example.com", "STUDENT"),
         )
     )
     assert (result.failed, result.succeeded) == (1, 1)
