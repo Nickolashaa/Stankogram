@@ -83,8 +83,8 @@ function handleSubmit() {
       >
         <h2 class="m-0 text-xl font-semibold tracking-tight text-main">{{ title }}</h2>
 
-        <Input placeholder="Имя" v-model="name" />
         <Input placeholder="Фамилия" v-model="surname" />
+        <Input placeholder="Имя" v-model="name" />
         <Input placeholder="Отчество" v-model="patronymic" />
         <Input placeholder="Email" type="email" v-model="email" />
 
