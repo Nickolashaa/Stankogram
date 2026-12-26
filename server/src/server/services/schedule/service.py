@@ -47,15 +47,24 @@ from .schemas import (
 
 
 def matches(name: str, account: TeacherAccount) -> bool:
-    parts = normalize(account.name).split()
-    if not parts:
+    parts = normalize(account.name).replace("ё", "е").split()
+    if len(parts) < 2:
         return False
-    compact = re.sub(r"[.\s]", "", normalize(name))
-    return compact in {
-        "".join(parts),
-        "".join(parts[:2]),
-        parts[0] + "".join(p[0] for p in parts[1:]),
-    }
+    signature = normalize(name).replace("ё", "е")
+    surname, _, rest = signature.partition(" ")
+    initials = "".join(p[0] for p in parts[1:])
+    if surname != parts[0]:
+        # Some PDFs omit the space before the initials.
+        if rest or not surname.startswith(parts[0]):
+            return False
+        rest = surname.removeprefix(parts[0])
+        if "." not in rest:
+            return len(rest) > 1 and rest in {initials, parts[1], "".join(parts[1:])}
+    short = re.sub(r"[.\s]", "", rest)
+    if short in {"", parts[1], "".join(parts[1:]), initials[:1], initials}:
+        return True
+    # Accounts without a patronymic can still match the first of two initials.
+    return len(parts) == 2 and len(short) == 2 and short[0] == initials
 
 
 class ScheduleService(BaseService):

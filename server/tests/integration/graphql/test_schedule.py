@@ -408,9 +408,13 @@ async def test_directory_search(api, make, db):
         assert await search(teachers, query) == [{"name": "Смирнова И.А."}]
     assert await search(teachers, "teacher%") == []
     assert await search(teachers, "Базы данных") == [{"name": "Смирнова И.А."}]
+    candidate = await make.user(
+        role=UserRole.TEACHER, surname="Соколов", name="Андрей", patronymic=None
+    )
+    await make.user(surname="Соколов", name="Андрей", patronymic="Викторович")
     assert await api.query(
-        "scheduleTeachers(onlyWithoutAccount:true){name}", admin
-    ) == [{"name": "Соколов А.В."}]
+        "scheduleTeachers(onlyWithoutAccount:true){name userId candidates}", admin
+    ) == [{"name": "Соколов А.В.", "userId": None, "candidates": [candidate.id]}]
     assert await search(teachers, "  ") == await api.query(
         "scheduleTeachers {name}", admin
     )

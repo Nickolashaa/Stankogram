@@ -5,9 +5,37 @@ from pathlib import Path
 import pytest
 
 from server.services.schedule.parser import Term, expand, parse_pdf, parse_record
+from server.services.schedule.schemas import TeacherAccount
+from server.services.schedule.service import matches
 
 FIXTURES = Path(__file__).parents[2] / "fixtures" / "schedule"
 ORIGINALS = Path(__file__).parents[4] / "dev" / "Примеры расписаний"
+
+
+@pytest.mark.parametrize(
+    ("signature", "expected"),
+    [
+        ("Семёнов", [1, 2, 3]),
+        (" СЕМЕНОВ   И. ", [1, 2]),
+        ("Семёнов И. П.", [1, 2]),
+        ("СемёновИ.П.", [1, 2]),
+        ("СемёновИП", [1]),
+        ("Семёнов И.В.", [2]),
+        ("Семёнов Иван", [1]),
+        ("Семенов Иван Петрович", [1]),
+        ("Семенов А.П.", []),
+        ("Семёнова", []),
+        ("Семёнова И.", []),
+        ("Семён", []),
+    ],
+)
+def test_teacher_candidates(signature, expected):
+    accounts = [
+        TeacherAccount(1, "Семёнов Иван Петрович", "ivan@example.com"),
+        TeacherAccount(2, "Семенов Илья", "ilya@example.com"),
+        TeacherAccount(3, "Семёнов Пётр Иванович", "petr@example.com"),
+    ]
+    assert [a.id for a in accounts if matches(signature, a)] == expected
 
 
 @pytest.mark.parametrize("folder", [FIXTURES, ORIGINALS])
