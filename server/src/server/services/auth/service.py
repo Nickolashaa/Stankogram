@@ -388,7 +388,11 @@ class AuthService(BaseService):
         return user
 
     async def update_with_previous_group(
-        self, id: int, **values: Unpack[UserUpdateParams]
+        self,
+        id: int,
+        *,
+        require_student: bool = False,
+        **values: Unpack[UserUpdateParams],
     ) -> tuple[int | None, UserResponse]:
         # Read the profile after locking the account so concurrent transfers
         # leave the chat and queues of the actual previous group.
@@ -401,6 +405,9 @@ class AuthService(BaseService):
         user = (await self._execute(stmt)).scalar_one_or_none()
         if user is None:
             raise ObjectNotFound(f"User with id {id} not found")
+
+        if require_student and user.student is None:
+            raise InvalidInput(_TEACHER_GROUP_ERROR)
 
         old_group_id = user.student.university_group_id if user.student else None
         role = values.get("role", user.role)

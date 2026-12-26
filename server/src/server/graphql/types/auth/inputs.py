@@ -17,7 +17,7 @@ class UserIn:
     email: str
     role: EUserRole
     is_admin: bool
-    university_group_id: int | None
+    university_group_id: strawberry.Maybe[int | None]
 
     def to_create_service_params(self) -> UserCreateParams:
         return UserCreateParams(
@@ -27,19 +27,23 @@ class UserIn:
             email=self.email,
             role=self.role,
             is_admin=self.is_admin,
-            university_group_id=self.university_group_id,
+            university_group_id=self.university_group_id.value
+            if self.university_group_id
+            else None,
         )
 
     def to_update_service_params(self) -> UserUpdateParams:
-        return UserUpdateParams(
+        params = UserUpdateParams(
             name=self.name,
             surname=self.surname,
             patronymic=self.patronymic,
             email=self.email,
             role=self.role,
             is_admin=self.is_admin,
-            university_group_id=self.university_group_id,
         )
+        if self.university_group_id is not None:
+            params["university_group_id"] = self.university_group_id.value
+        return params
 
 
 @strawberry.input

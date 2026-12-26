@@ -14,6 +14,7 @@ from ....services.attachments.schemas import AttachmentResponse
 from ....services.attachments.service import AttachmentService
 from ....services.auth import AuthService
 from ....services.auth.schemas import JWTPayload
+from ....services.auth.types import UserUpdateParams
 from ....services.chats import ChatService
 from ....services.chats.participants.schemas import ChatParticipantResponse
 from ....services.events.schemas import ChatParticipantEventSchema
@@ -78,6 +79,51 @@ async def _publish_university_group_change(
 
     for queue in queues:
         await publish_queue_event(info, EventType.UPDATE_QUEUE, queue)
+
+
+async def _update_user(
+    info: AuthorizedAppInfo,
+    id: int,
+    params: UserUpdateParams,
+    *,
+    require_student: bool = False,
+) -> User | ObjectAlreadyExistsError | ObjectNotFoundError | InvalidInputError:
+    services = info.context.services
+    try:
+        (
+            old_group_id,
+            instance,
+        ) = await services.auth_service.update_with_previous_group(
+            id=id, require_student=require_student, **params
+        )
+        (
+            removed,
+            added,
+        ) = await services.chat_participant_service.move_to_university_group(
+            user_id=id,
+            old_university_group_id=old_group_id,
+            new_university_group_id=instance.university_group_id,
+        )
+        queues: list[QueueResponse] = []
+        if old_group_id is not None and old_group_id != instance.university_group_id:
+            queues = await services.queue_service.remove_user(
+                user_id=id,
+                university_group_id=old_group_id,
+            )
+        await info.context.session.commit()
+    except InvalidInput as e:
+        await info.context.session.rollback()
+        return InvalidInputError.from_service_exception(e)
+    except ObjectAlreadyExists as e:
+        await info.context.session.rollback()
+        return ObjectAlreadyExistsError.from_service_exception(e)
+    except ObjectNotFound as e:
+        await info.context.session.rollback()
+        return ObjectNotFoundError.from_service_exception(e)
+
+    await _publish_university_group_change(info, id, removed, added, queues)
+
+    return User.from_schema(instance)
 
 
 async def _set_user_blocked(
@@ -295,45 +341,22 @@ class AuthMutation:
         id: int,
         input: UserIn,
     ) -> User | ObjectAlreadyExistsError | ObjectNotFoundError | InvalidInputError:
-        services = info.context.services
-        try:
-            (
-                old_group_id,
-                instance,
-            ) = await services.auth_service.update_with_previous_group(
-                id=id, **input.to_update_service_params()
-            )
-            (
-                removed,
-                added,
-            ) = await services.chat_participant_service.move_to_university_group(
-                user_id=id,
-                old_university_group_id=old_group_id,
-                new_university_group_id=instance.university_group_id,
-            )
-            queues: list[QueueResponse] = []
-            if (
-                old_group_id is not None
-                and old_group_id != instance.university_group_id
-            ):
-                queues = await services.queue_service.remove_user(
-                    user_id=id,
-                    university_group_id=old_group_id,
-                )
-            await info.context.session.commit()
-        except InvalidInput as e:
-            await info.context.session.rollback()
-            return InvalidInputError.from_service_exception(e)
-        except ObjectAlreadyExists as e:
-            await info.context.session.rollback()
-            return ObjectAlreadyExistsError.from_service_exception(e)
-        except ObjectNotFound as e:
-            await info.context.session.rollback()
-            return ObjectNotFoundError.from_service_exception(e)
+        return await _update_user(info, id, input.to_update_service_params())
 
-        await _publish_university_group_change(info, id, removed, added, queues)
-
-        return User.from_schema(instance)
+    @strawberry.mutation(permission_classes=[IsAuthenticated, IsAdmin])
+    async def student_group_update(
+        self,
+        info: AuthorizedAppInfo,
+        user_id: int,
+        group_id: int | None = strawberry.UNSET,
+    ) -> User | ObjectAlreadyExistsError | ObjectNotFoundError | InvalidInputError:
+        if group_id is strawberry.UNSET:
+            return InvalidInputError(
+                message="Укажите группу или передайте null для снятия группы"
+            )
+        return await _update_user(
+            info, user_id, {"university_group_id": group_id}, require_student=True
+        )
 
     @strawberry.mutation(permission_classes=[IsAuthenticated, IsAdmin])
     async def user_delete(

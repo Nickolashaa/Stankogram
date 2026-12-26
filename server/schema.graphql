@@ -322,6 +322,7 @@ type Mutation {
   userCreate(input: UserIn!): CreatedUserObjectAlreadyExistsErrorObjectNotFoundErrorInvalidInputError!
   usersImport(file: Upload!): UsersImportReportInvalidInputError!
   userUpdate(id: Int!, input: UserIn!): UserObjectAlreadyExistsErrorObjectNotFoundErrorInvalidInputError!
+  studentGroupUpdate(userId: Int!, groupId: Int): UserObjectAlreadyExistsErrorObjectNotFoundErrorInvalidInputError!
   userDelete(id: Int!): Void
   userResetPassword(id: Int!): CreatedUserObjectNotFoundError!
   userBlock(id: Int!): UserObjectNotFoundErrorInvalidInputError!

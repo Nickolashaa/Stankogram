@@ -178,3 +178,69 @@ async def test_top_chats_omits_private_conversations(api, make):
             messages=1,
         )
     ]
+
+
+async def test_manage_student_group_independently_of_account(api, make):
+    admin = await make.admin()
+    first, second = await make.group(), await make.group()
+    old_chat, new_chat = await make.chat(group=first), await make.chat(group=second)
+    account = user_input("student@example.com")
+    del account["universityGroupId"]
+    created = await api.mutate(
+        "userCreate(input:$input) {__typename ... on CreatedUser {user {id}}}",
+        admin,
+        declare="($input:UserIn!)",
+        variables={"input": account},
+        expect="CreatedUser",
+    )
+    user_id = created["user"]["id"]
+
+    async def assign(group_id, expect="User"):
+        return await api.mutate(
+            """studentGroupUpdate(userId:$user,groupId:$group) {
+                __typename ... on User {name universityGroup {id}}
+            }""",
+            admin,
+            declare="($user:Int!,$group:Int)",
+            variables={"user": user_id, "group": group_id},
+            expect=expect,
+        )
+
+    await assign(first.id)
+    queue = await make.queue(first)
+    queues = QueueService(make.db)
+    await queues.join(queue.id, user_id)
+    account["name"] = "Updated"
+    edited = await api.mutate(
+        f"userUpdate(id:{user_id},input:$input) "
+        "{__typename ... on User {universityGroup {id}}}",
+        admin,
+        declare="($input:UserIn!)",
+        variables={"input": account},
+        expect="User",
+    )
+    assert edited["universityGroup"]["id"] == first.id
+    await assign(-1, "ObjectNotFoundError")
+    assert await make.participants.get_or_none(old_chat.id, user_id)
+    assert len((await queues.get(queue.id)).members) == 1
+    moved = await assign(second.id)
+    assert moved["name"] == "Updated"
+    assert moved["universityGroup"]["id"] == second.id
+    assert (await queues.get(queue.id)).members == []
+    assert await make.participants.get_or_none(old_chat.id, user_id) is None
+    assert await make.participants.get_or_none(new_chat.id, user_id)
+    assert (await assign(None))["universityGroup"] is None
+    assert await make.participants.get_or_none(new_chat.id, user_id) is None
+
+
+async def test_student_group_rejects_teacher_and_omitted_group(api, make):
+    admin = await make.admin()
+    group = await make.group()
+    student = await make.user(group=group)
+    for args in [f"userId:{admin.id},groupId:{group.id}", f"userId:{student.id}"]:
+        await api.mutate(
+            f"studentGroupUpdate({args}) {{__typename}}",
+            admin,
+            expect="InvalidInputError",
+        )
+    assert await AuthService(make.db).get(student.id) == student

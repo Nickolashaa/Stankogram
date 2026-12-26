@@ -233,6 +233,7 @@ async def test_regular_user_cannot_manage_accounts_or_university_groups(api, mak
     for field in [
         f"userCreate(input:{data})",
         f"userUpdate(id:{actor.id},input:{data})",
+        f"studentGroupUpdate(userId:{target.id},groupId:null)",
         f"userResetPassword(id:{target.id})",
         f"userUnblock(id:{target.id})",
         'createUniversityChat(input:{title:"Class",universityGroupTitle:"Group"})',
