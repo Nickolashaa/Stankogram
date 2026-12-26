@@ -151,7 +151,7 @@ async function handleSubmit() {
         <Input v-else v-model="title" placeholder="Название группы" />
 
         <span v-if="university" class="text-sm text-second">
-          Студенты попадают в чат группы автоматически, когда группа указана в их профиле
+          Назначьте группу на вкладке «Пользователи → Студенты». Студент войдёт в чат автоматически.
         </span>
 
         <div v-else class="flex min-h-0 flex-1 flex-col gap-3">

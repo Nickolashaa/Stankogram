@@ -1,13 +1,16 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from "vue"
-import { storeToRefs } from "pinia"
+import { computed, ref, watch } from "vue"
+import { refDebounced } from "@vueuse/core"
 import { useUserStore } from "@/stores/users"
 import { fullName } from "@/lib/format"
 import type { UserFieldsFragment } from "@/graphql/fragments/auth.generated"
-import type { EUserRole, UserIn } from "@/graphql/base-types"
+import { EUserRole, type UserIn, type UserFiltersIn } from "@/graphql/base-types"
 import Button from "@/components/button.vue"
 import AdminPage from "@/components/admin-page.vue"
-import AdminUserFilters from "@/components/admin-user-filters.vue"
+import Input from "@/components/input.vue"
+import UniversityGroupSelect from "@/components/university-group-select.vue"
+import AdminStudentGroupDialog from "@/components/admin-student-group-dialog.vue"
+import { useUniversityGroupsQuery } from "@/graphql/queries/universities/university-groups.generated"
 import AdminUsersTable from "@/components/admin-users-table.vue"
 import AdminUserFormDialog from "@/components/admin-user-form-dialog.vue"
 import AdminUsersImport from "@/components/admin-users-import.vue"
@@ -18,42 +21,78 @@ import { notify } from "@/lib/notify"
 const PAGE_SIZE = 20
 
 const userStore = useUserStore()
-const { users, totalCount } = storeToRefs(userStore)
-
-const searchQuery = ref("")
-const roleFilter = ref<"" | EUserRole>("")
-const isAdminFilter = ref<"" | "true" | "false">("")
-const isBlockedFilter = ref<"" | "true" | "false">("")
-
-const loading = ref(false)
-
-const filterQuery = computed(() => ({
-  searchQuery: searchQuery.value.trim() === "" ? undefined : searchQuery.value.trim(),
-  role: roleFilter.value === "" ? undefined : roleFilter.value,
-  isAdmin: isAdminFilter.value === "" ? undefined : isAdminFilter.value === "true",
-  isBlocked: isBlockedFilter.value === "" ? undefined : isBlockedFilter.value === "true",
+const props = defineProps<{ role?: EUserRole }>()
+const isStudents = computed(() => props.role === EUserRole.Student)
+const search = ref("")
+const searchQuery = refDebounced(search, 200)
+const groupFilter = ref("")
+const directory = useUniversityGroupsQuery(() => ({
+  enabled: isStudents.value,
+  fetchPolicy: "no-cache",
 }))
+const groups = computed(() => directory.result.value?.universityGroups ?? [])
+const groupStudent = ref<UserFieldsFragment>()
+const users = ref<UserFieldsFragment[]>([])
+const totalCount = ref(0)
+const loading = ref(false)
+const failed = ref(false)
+let request = 0
 
-async function fetchUsers() {
+const filterQuery = computed<UserFiltersIn>(() => {
+  const filters: UserFiltersIn = {
+    searchQuery: searchQuery.value.trim() || undefined,
+    role: props.role,
+  }
+  if (isStudents.value && groupFilter.value) {
+    filters.universityGroupId = groupFilter.value === "none" ? null : Number(groupFilter.value)
+  }
+  return filters
+})
+
+async function fetchUsers(append = false) {
+  const current = ++request
   loading.value = true
+  failed.value = false
   try {
-    await userStore.fetchUsers(filterQuery.value, PAGE_SIZE, 0)
+    const page = await userStore.queryUsers(
+      filterQuery.value,
+      PAGE_SIZE,
+      append ? users.value.length : 0,
+    )
+    if (current !== request) return
+    users.value = append ? [...users.value, ...page.users] : page.users
+    totalCount.value = page.count
+  } catch {
+    if (current === request) failed.value = true
   } finally {
-    loading.value = false
+    if (current === request) loading.value = false
   }
 }
 
-async function loadMore() {
-  await userStore.fetchUsers(filterQuery.value, PAGE_SIZE, users.value.length, {
-    append: true,
-  })
+const canLoadMore = computed(
+  () => !loading.value && !failed.value && users.value.length < totalCount.value,
+)
+
+watch(
+  filterQuery,
+  () => {
+    users.value = []
+    totalCount.value = 0
+    void fetchUsers()
+  },
+  { immediate: true },
+)
+
+function groupUpdated(id: number, group: UserFieldsFragment["universityGroup"]) {
+  groupStudent.value = undefined
+  if (groupFilter.value) {
+    void fetchUsers()
+  } else {
+    users.value = users.value.map((user) =>
+      user.id === id ? { ...user, universityGroup: group } : user,
+    )
+  }
 }
-
-const canLoadMore = computed(() => !loading.value && users.value.length < totalCount.value)
-
-watch(filterQuery, fetchUsers)
-
-onMounted(fetchUsers)
 
 const credentials = ref<{ email: string; password: string; title: string } | null>(null)
 
@@ -69,6 +108,16 @@ function openCreateDialog() {
 }
 
 const cardUser = ref<UserFieldsFragment | null>(null)
+
+watch(
+  () => props.role,
+  () => {
+    groupFilter.value = ""
+    groupStudent.value = undefined
+    cardUser.value = null
+    dialogOpen.value = false
+  },
+)
 
 function openEditDialog(user: UserFieldsFragment) {
   cardUser.value = null
@@ -196,29 +245,67 @@ async function handleToggleBlock(user: UserFieldsFragment) {
     title="Пользователи"
     :total="totalCount"
     :can-load-more="canLoadMore"
-    :load-more="loadMore"
+    :load-more="() => fetchUsers(true)"
   >
     <template #actions>
       <AdminUsersImport @imported="handleImported" />
-      <Button icon="plus" :short-mode="false" class="w-full sm:w-auto" @click="openCreateDialog"
+      <Button
+        icon="plus"
+        :short-mode="false"
+        class="w-full @xl/admin:w-auto"
+        @click="openCreateDialog"
         >Создать пользователя</Button
       >
     </template>
 
-    <AdminUserFilters
-      v-model:search="searchQuery"
-      v-model:role="roleFilter"
-      v-model:is-admin="isAdminFilter"
-      v-model:is-blocked="isBlockedFilter"
-    />
+    <slot />
+
+    <div class="flex flex-col gap-3 @lg/admin:flex-row">
+      <label class="flex min-w-0 flex-1 flex-col gap-1">
+        <span class="text-xs font-semibold tracking-wider text-second uppercase">Поиск</span>
+        <Input v-model="search" placeholder="ФИО или email" autofocus />
+      </label>
+      <div v-if="isStudents" class="flex min-w-0 flex-col gap-1 @lg/admin:w-56">
+        <span class="text-xs font-semibold tracking-wider text-second uppercase">Группа</span>
+        <UniversityGroupSelect v-model="groupFilter" :groups="groups" filter />
+      </div>
+    </div>
+
+    <p v-if="isStudents && directory.error.value" class="text-sm text-second">
+      Не удалось загрузить учебные группы.
+      <button class="cursor-pointer underline" @click="directory.refetch()">Повторить</button>
+    </p>
 
     <AdminUsersTable
+      :key="role"
       :users="users"
+      :show-group="isStudents"
+      :loading="loading"
+      :failed="failed"
+      @edit-group="groupStudent = $event"
       @open="cardUser = $event"
       @edit="openEditDialog"
       @delete="handleDelete"
       @toggle-block="handleToggleBlock"
       @reset-password="handleResetPassword"
+    />
+
+    <p v-if="failed" class="text-center text-sm text-second">
+      Не удалось загрузить пользователей.
+      <button class="cursor-pointer underline" @click="fetchUsers(!!users.length)">
+        Повторить
+      </button>
+    </p>
+
+    <AdminStudentGroupDialog
+      v-if="groupStudent"
+      :student="groupStudent"
+      :groups="groups"
+      :loading="directory.loading.value"
+      :failed="!!directory.error.value"
+      @retry="directory.refetch()"
+      @close="groupStudent = undefined"
+      @saved="groupUpdated"
     />
 
     <AdminUserCardDialog
@@ -241,6 +328,7 @@ async function handleToggleBlock(user: UserFieldsFragment) {
     <AdminUserFormDialog
       :open="dialogOpen"
       :title="dialogMode === 'create' ? 'Новый пользователь' : 'Редактирование пользователя'"
+      :default-role="role"
       :initial-user="editingUser"
       :submitting="saving"
       @close="closeDialog"
