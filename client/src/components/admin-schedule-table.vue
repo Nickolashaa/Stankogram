@@ -27,6 +27,7 @@ const searchQuery = defineModel<string>({ required: true })
       }}</span>
     </div>
     <Input id="schedule-search" v-model="searchQuery" type="search" :placeholder="placeholder" />
+    <slot name="filters" />
   </div>
   <div class="glass hairline shadow-card @container overflow-x-auto rounded-card">
     <table

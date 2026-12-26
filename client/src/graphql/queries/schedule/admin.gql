@@ -31,8 +31,8 @@ query ScheduleDirectory {
   }
 }
 
-query ScheduleTeachers($searchQuery: String) {
-  scheduleTeachers(searchQuery: $searchQuery) {
+query ScheduleTeachers($searchQuery: String, $onlyWithoutAccount: Boolean!) {
+  scheduleTeachers(searchQuery: $searchQuery, onlyWithoutAccount: $onlyWithoutAccount) {
     ...ScheduleTeacherFields
   }
 }

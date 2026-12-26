@@ -13,9 +13,13 @@ import { useScheduleTeacherLinkMutation } from "@/graphql/mutations/schedule/imp
 import { notify } from "@/lib/notify"
 
 const searchQuery = ref("")
+const onlyWithoutAccount = ref(false)
 const selected = ref<ScheduleTeacherFieldsFragment>()
 const { result, loading, error, refetch } = useScheduleTeachersQuery(
-  () => ({ searchQuery: searchQuery.value.trim() || undefined }),
+  () => ({
+    searchQuery: searchQuery.value.trim() || undefined,
+    onlyWithoutAccount: onlyWithoutAccount.value,
+  }),
   { fetchPolicy: "no-cache", debounce: 200 },
 )
 const accounts = useScheduleTeacherAccountsQuery({ fetchPolicy: "no-cache" })
@@ -65,6 +69,12 @@ async function changeLink(userId: number | null) {
     empty-text="Преподаватели не найдены"
     @retry="retry"
   >
+    <template #filters>
+      <label class="mt-2 flex w-fit cursor-pointer items-center gap-2 text-sm text-main">
+        <input v-model="onlyWithoutAccount" type="checkbox" class="size-4 shrink-0 accent-accent" />
+        Только преподаватели без аккаунта
+      </label>
+    </template>
     <template v-for="[id, entries] in rows" :key="id">
       <tr
         v-for="(teacher, index) in entries"

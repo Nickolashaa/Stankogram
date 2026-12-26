@@ -34,6 +34,7 @@ export type ScheduleDirectoryQuery = {
 
 export type ScheduleTeachersQueryVariables = Exact<{
   searchQuery?: string | null | undefined
+  onlyWithoutAccount: boolean
 }>
 
 export type ScheduleTeachersQuery = {
@@ -153,8 +154,8 @@ export type ScheduleDirectoryQueryCompositionFunctionResult = VueApolloComposabl
   ScheduleDirectoryQueryVariables
 >
 export const ScheduleTeachersDocument = gql`
-  query ScheduleTeachers($searchQuery: String) {
-    scheduleTeachers(searchQuery: $searchQuery) {
+  query ScheduleTeachers($searchQuery: String, $onlyWithoutAccount: Boolean!) {
+    scheduleTeachers(searchQuery: $searchQuery, onlyWithoutAccount: $onlyWithoutAccount) {
       ...ScheduleTeacherFields
     }
   }
@@ -174,13 +175,14 @@ export const ScheduleTeachersDocument = gql`
  * @example
  * const { result, loading, error } = useScheduleTeachersQuery({
  *   searchQuery: // value for 'searchQuery'
+ *   onlyWithoutAccount: // value for 'onlyWithoutAccount'
  * });
  */
 export function useScheduleTeachersQuery(
   variables:
     | ScheduleTeachersQueryVariables
     | VueCompositionApi.Ref<ScheduleTeachersQueryVariables>
-    | ReactiveFunction<ScheduleTeachersQueryVariables> = {},
+    | ReactiveFunction<ScheduleTeachersQueryVariables>,
   options:
     | VueApolloComposable.UseQueryOptions<ScheduleTeachersQuery, ScheduleTeachersQueryVariables>
     | VueCompositionApi.Ref<
@@ -197,10 +199,10 @@ export function useScheduleTeachersQuery(
   )
 }
 export function useScheduleTeachersLazyQuery(
-  variables:
+  variables?:
     | ScheduleTeachersQueryVariables
     | VueCompositionApi.Ref<ScheduleTeachersQueryVariables>
-    | ReactiveFunction<ScheduleTeachersQueryVariables> = {},
+    | ReactiveFunction<ScheduleTeachersQueryVariables>,
   options:
     | VueApolloComposable.UseQueryOptions<ScheduleTeachersQuery, ScheduleTeachersQueryVariables>
     | VueCompositionApi.Ref<

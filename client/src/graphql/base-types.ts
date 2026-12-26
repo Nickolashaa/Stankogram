@@ -727,6 +727,7 @@ export type QueryScheduleSubjectsArgs = {
 }
 
 export type QueryScheduleTeachersArgs = {
+  onlyWithoutAccount?: Scalars["Boolean"]["input"]
   searchQuery?: InputMaybe<Scalars["String"]["input"]>
 }
 
