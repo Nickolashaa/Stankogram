@@ -154,7 +154,7 @@ type CreatedUser {
   password: String!
 }
 
-union CreatedUserObjectAlreadyExistsErrorObjectNotFoundError = CreatedUser | ObjectAlreadyExistsError | ObjectNotFoundError
+union CreatedUserObjectAlreadyExistsErrorObjectNotFoundErrorInvalidInputError = CreatedUser | ObjectAlreadyExistsError | ObjectNotFoundError | InvalidInputError
 
 union CreatedUserObjectNotFoundError = CreatedUser | ObjectNotFoundError
 
@@ -319,9 +319,9 @@ type Mutation {
   login(input: UserCredentialsIn!): JWTsObjectNotFoundErrorUnauthorizedErrorTooManyRequestsError!
   refresh: JWTsUnauthorizedErrorObjectNotFoundError!
   logout: Void
-  userCreate(input: UserIn!): CreatedUserObjectAlreadyExistsErrorObjectNotFoundError!
+  userCreate(input: UserIn!): CreatedUserObjectAlreadyExistsErrorObjectNotFoundErrorInvalidInputError!
   usersImport(file: Upload!): UsersImportReportInvalidInputError!
-  userUpdate(id: Int!, input: UserIn!): UserObjectAlreadyExistsErrorObjectNotFoundError!
+  userUpdate(id: Int!, input: UserIn!): UserObjectAlreadyExistsErrorObjectNotFoundErrorInvalidInputError!
   userDelete(id: Int!): Void
   userResetPassword(id: Int!): CreatedUserObjectNotFoundError!
   userBlock(id: Int!): UserObjectNotFoundErrorInvalidInputError!
@@ -608,7 +608,7 @@ input UserIn {
 
 union UserInvalidInputError = User | InvalidInputError
 
-union UserObjectAlreadyExistsErrorObjectNotFoundError = User | ObjectAlreadyExistsError | ObjectNotFoundError
+union UserObjectAlreadyExistsErrorObjectNotFoundErrorInvalidInputError = User | ObjectAlreadyExistsError | ObjectNotFoundError | InvalidInputError
 
 union UserObjectNotFoundError = User | ObjectNotFoundError
 

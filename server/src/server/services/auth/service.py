@@ -12,9 +12,10 @@ from pydantic import TypeAdapter, ValidationError
 from pydantic.networks import EmailStr
 from sqlalchemy import Select, delete, func, insert, or_, select, update
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.orm import selectinload
 
 from ...config import settings
-from ...database.models.auth import CancelledToken, User
+from ...database.models.auth import CancelledToken, Student, User
 from ...database.models.schedule import ScheduleTeacherSubject
 from ...database.models.universities import UniversityGroup
 from ...enums.users import UserRole
@@ -115,9 +116,8 @@ _IMPORT_GUIDE_LINES = (
     "Укажите фамилию, имя и отчество (если есть). Почта и роль обязательны.",
     "Почта должна быть корректной и не должна повторяться.",
     f"Роль выбирается из списка в ячейке: {_IMPORT_ROLE_HINT}.",
-    "Группу можно не указывать. Если указана, она выбирается из списка в ячейке "
-    "и должна совпадать с названием существующей учебной группы — сотрудник "
-    "сразу попадёт в её чат.",
+    "Группу можно выбрать только для студента. Он сразу попадёт в её чат. "
+    "Для преподавателя оставьте ячейку пустой.",
     "Строки без данных пропускаются.",
     f"За один раз можно загрузить не больше {settings.USERS_IMPORT_MAX_ROWS} строк.",
     "В ответ вернётся тот же файл с колонками «Результат», «Пароль» и «Причина».",
@@ -127,6 +127,7 @@ _IMPORT_GUIDE_LINES = (
 )
 
 
+_TEACHER_GROUP_ERROR = "Учебную группу можно назначить только студенту"
 _INVALID_CREDENTIALS_MESSAGE = "Неверный email или пароль"
 _BLOCKED_USER_MESSAGE = "Учётная запись заблокирована, обратитесь к администратору"
 
@@ -215,41 +216,45 @@ class AuthService(BaseService):
         email: str | None,
         university_group_id: int | None,
     ) -> NoReturn:
-        if "fk_users_university_group_id_university_groups" in str(e.orig):
+        if "fk_students_university_group_id_university_groups" in str(e.orig):
             raise ObjectNotFound(
                 f"University group with id {university_group_id} not found"
             )
         raise ObjectAlreadyExists(f"User with email {email} already exists")
+
+    @staticmethod
+    def _set_student_profile(user: User, role: UserRole, group_id: int | None) -> None:
+        if role != UserRole.STUDENT:
+            if group_id is not None:
+                raise InvalidInput(_TEACHER_GROUP_ERROR)
+            user.student = None
+        elif user.student is None:
+            user.student = Student(university_group_id=group_id)
+        else:
+            user.student.university_group_id = group_id
+
+    async def _insert_user(
+        self, hashed_password: str, **values: Unpack[UserCreateParams]
+    ) -> UserResponse:
+        group_id = values.pop("university_group_id", None)
+        user = User(hashed_password=hashed_password, **values)
+        self._set_student_profile(user, user.role, group_id)
+        self._session.add(user)
+        await self._session.flush()
+        return UserResponse.model_validate(user)
 
     async def create(
         self,
         **values: Unpack[UserCreateParams],
     ) -> CreatedUserSchema:
         password = self._generate_password()
-        hashed_password = self._hash_password(password)
-
-        stmt = (
-            insert(User)
-            .values(
-                hashed_password=hashed_password,
-                **values,
-            )
-            .returning(User)
-        )
-
         try:
-            res = await self._execute(stmt)
+            user = await self._insert_user(self._hash_password(password), **values)
         except IntegrityError as e:
             self._raise_integrity_error(
                 e, values.get("email"), values.get("university_group_id")
             )
-
-        instance = res.scalar_one()
-
-        return CreatedUserSchema(
-            user=UserResponse.model_validate(instance),
-            password=password,
-        )
+        return CreatedUserSchema(user=user, password=password)
 
     async def get(
         self,
@@ -293,11 +298,14 @@ class AuthService(BaseService):
 
         if "university_group_id" in filters:
             university_group_id = filters["university_group_id"]
-            stmt = stmt.where(
-                User.university_group_id.is_(None)
-                if university_group_id is None
-                else User.university_group_id == university_group_id
-            )
+            if university_group_id is None:
+                stmt = stmt.where(
+                    ~User.student.has(Student.university_group_id.is_not(None))
+                )
+            else:
+                stmt = stmt.where(
+                    User.student.has(Student.university_group_id == university_group_id)
+                )
 
         return stmt
 
@@ -376,16 +384,38 @@ class AuthService(BaseService):
         id: int,
         **values: Unpack[UserUpdateParams],
     ) -> UserResponse:
-        await self.get(id)
+        _, user = await self.update_with_previous_group(id, **values)
+        return user
 
-        stmt = update(User).where(User.id == id).values(**values).returning(User)
+    async def update_with_previous_group(
+        self, id: int, **values: Unpack[UserUpdateParams]
+    ) -> tuple[int | None, UserResponse]:
+        # Read the profile after locking the account so concurrent transfers
+        # leave the chat and queues of the actual previous group.
+        stmt = (
+            select(User)
+            .where(User.id == id)
+            .with_for_update()
+            .options(selectinload(User.student))
+        )
+        user = (await self._execute(stmt)).scalar_one_or_none()
+        if user is None:
+            raise ObjectNotFound(f"User with id {id} not found")
 
+        old_group_id = user.student.university_group_id if user.student else None
+        role = values.get("role", user.role)
+        group_id = values.pop(
+            "university_group_id", old_group_id if role == UserRole.STUDENT else None
+        )
+        self._set_student_profile(user, role, group_id)
+        if old_group_id != group_id:
+            user.updated_at = datetime.now(UTC)
+        for key, value in values.items():
+            setattr(user, key, value)
         try:
-            res = await self._execute(stmt)
+            await self._session.flush()
         except IntegrityError as e:
-            self._raise_integrity_error(
-                e, values.get("email"), values.get("university_group_id")
-            )
+            self._raise_integrity_error(e, values.get("email"), group_id)
 
         if values.get("role") == UserRole.STUDENT:
             await self._execute(
@@ -393,10 +423,7 @@ class AuthService(BaseService):
                 .where(ScheduleTeacherSubject.user_id == id)
                 .values(user_id=None)
             )
-
-        instance = res.scalar_one()
-
-        return UserResponse.model_validate(instance)
+        return old_group_id, UserResponse.model_validate(user)
 
     async def reset_password_request(
         self,
@@ -463,23 +490,12 @@ class AuthService(BaseService):
         self,
         id: int,
     ) -> CreatedUserSchema:
-        await self.get(id)
-
         password = self._generate_password()
         hashed_password = await asyncio.to_thread(self._hash_password, password)
-
-        stmt = (
-            update(User)
-            .where(User.id == id)
-            .values(hashed_password=hashed_password)
-            .returning(User)
+        await self._execute(
+            update(User).where(User.id == id).values(hashed_password=hashed_password)
         )
-        res = await self._execute(stmt)
-
-        return CreatedUserSchema(
-            user=UserResponse.model_validate(res.scalar_one()),
-            password=password,
-        )
+        return CreatedUserSchema(user=await self.get(id), password=password)
 
     async def get_from_token(
         self,
@@ -528,10 +544,13 @@ class AuthService(BaseService):
             return "Некорректный формат почты"
         if not row.role:
             return "Не указана роль"
-        if cls._parse_import_role(row.role) is None:
+        role = cls._parse_import_role(row.role)
+        if role is None:
             return "Неизвестная роль, допустимо: " + ", ".join(
                 _IMPORT_ROLE_LABELS.values()
             )
+        if role != UserRole.STUDENT and row.university_group:
+            return _TEACHER_GROUP_ERROR
         return None
 
     @staticmethod
@@ -752,22 +771,17 @@ class AuthService(BaseService):
     ) -> UserResponse:
         hashed_password = await asyncio.to_thread(self._hash_password, password)
 
-        stmt = (
-            insert(User)
-            .values(
-                name=row.name,
-                surname=row.surname,
-                patronymic=row.patronymic,
-                email=row.email,
-                hashed_password=hashed_password,
-                role=self._parse_import_role(row.role),
-                university_group_id=university_group_id,
-            )
-            .returning(User)
+        role = self._parse_import_role(row.role)
+        assert role is not None
+        instance = await self._insert_user(
+            hashed_password,
+            name=row.name,
+            surname=row.surname,
+            patronymic=row.patronymic,
+            email=row.email,
+            role=role,
+            university_group_id=university_group_id,
         )
-
-        res = await self._execute(stmt)
-        instance = UserResponse.model_validate(res.scalar_one())
         await self._session.commit()
 
         return instance

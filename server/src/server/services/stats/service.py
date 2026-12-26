@@ -4,7 +4,7 @@ from sqlalchemy import DateTime, cast, distinct, func, select, text
 from sqlalchemy.sql.elements import ColumnElement
 
 from ...database.models.attachments import Attachment
-from ...database.models.auth import User
+from ...database.models.auth import Student, User
 from ...database.models.chats import Chat
 from ...database.models.messages import Message
 from ...database.models.universities import UniversityGroup
@@ -47,13 +47,17 @@ class StatsService(BaseService):
         return res.scalar_one()
 
     async def _users(self) -> UsersStatsSchema:
-        stmt = select(
-            func.count(),
-            func.count().filter(User.role == UserRole.STUDENT),
-            func.count().filter(User.role == UserRole.TEACHER),
-            func.count().filter(User.is_blocked.is_(True)),
-            func.count().filter(User.university_group_id.is_(None)),
-        ).select_from(User)
+        stmt = (
+            select(
+                func.count(),
+                func.count().filter(User.role == UserRole.STUDENT),
+                func.count().filter(User.role == UserRole.TEACHER),
+                func.count().filter(User.is_blocked.is_(True)),
+                func.count().filter(Student.university_group_id.is_(None)),
+            )
+            .select_from(User)
+            .outerjoin(User.student)
+        )
         total, students, teachers, blocked, without_group = (
             await self._execute(stmt)
         ).one()

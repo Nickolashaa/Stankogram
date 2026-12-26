@@ -2,6 +2,7 @@ from datetime import datetime
 from typing import Literal, Self
 
 import jwt
+from pydantic import AliasChoices, AliasPath, Field
 
 from ...config import settings
 from ...enums.users import UserRole
@@ -49,7 +50,12 @@ class UserResponse(BaseResponse):
     is_blocked: bool
     full_name: str
     last_online_at: datetime | None
-    university_group_id: int | None
+    university_group_id: int | None = Field(
+        default=None,
+        validation_alias=AliasChoices(
+            "university_group_id", AliasPath("student", "university_group_id")
+        ),
+    )
 
 
 class UserImportRowSchema(Schema):

@@ -1,13 +1,13 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import DateTime, ForeignKey, func
+from sqlalchemy import DateTime, ForeignKey, Index, func
 from sqlalchemy.ext.hybrid import hybrid_property
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import expression
 
 from ...enums.users import UserRole
-from ..connection import Base
+from ..connection import Base, Model
 from .universities import UniversityGroup
 
 
@@ -19,6 +19,7 @@ class CancelledToken(Base):
 
 class User(Base):
     __tablename__ = "users"
+    __mapper_args__ = {"eager_defaults": True}
 
     name: Mapped[str]
     surname: Mapped[str]
@@ -39,8 +40,8 @@ class User(Base):
         DateTime(timezone=True),
     )
 
-    university_group_id: Mapped[int | None] = mapped_column(
-        ForeignKey(UniversityGroup.id, ondelete="SET NULL"),
+    student: Mapped[Student | None] = relationship(
+        lazy="joined", cascade="all, delete-orphan", passive_deletes=True
     )
 
     @hybrid_property
@@ -52,3 +53,15 @@ class User(Base):
         return func.trim(
             cls.surname + " " + cls.name + " " + func.coalesce(cls.patronymic, "")
         )
+
+
+class Student(Model):
+    __tablename__ = "students"
+    __table_args__ = (Index("ix_students_university_group_id", "university_group_id"),)
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey(User.id, ondelete="CASCADE"), primary_key=True
+    )
+    university_group_id: Mapped[int | None] = mapped_column(
+        ForeignKey(UniversityGroup.id, ondelete="SET NULL"),
+    )
