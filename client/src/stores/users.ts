@@ -19,22 +19,19 @@ import type { UserFiltersIn, UserIn } from "@/graphql/base-types"
 
 export const useUserStore = defineStore("users", () => {
   const users = ref<UserFieldsFragment[]>([])
-  const totalCount = ref(0)
 
-  async function fetchUsers(
-    filters: UserFiltersIn,
-    limit: number,
-    offset: number,
-    options: { append?: boolean } = {},
-  ) {
+  async function queryUsers(filters: UserFiltersIn, limit: number, offset: number) {
     const { data } = await apolloClient.query({
       query: UsersDocument,
       variables: { filters, pagination: { limit, offset } },
       fetchPolicy: "network-only",
     })
 
-    users.value = options.append ? [...users.value, ...data.users.users] : data.users.users
-    totalCount.value = data.users.count
+    return data.users
+  }
+
+  async function fetchUsers(filters: UserFiltersIn, limit: number, offset: number) {
+    users.value = (await queryUsers(filters, limit, offset)).users
   }
 
   async function createUser(input: UserIn) {
@@ -132,7 +129,7 @@ export const useUserStore = defineStore("users", () => {
 
   return {
     users,
-    totalCount,
+    queryUsers,
     fetchUsers,
     createUser,
     updateUser,

@@ -4,15 +4,20 @@ import type { UserFieldsFragment } from "@/graphql/fragments/auth.generated"
 import { roleLabels } from "@/lib/roles"
 import { fullName } from "@/lib/format"
 import Badge from "@/components/badge.vue"
+import NavIcon from "@/components/nav-icon.vue"
 import ContextMenu from "@/components/context-menu.vue"
 
-const props = defineProps<{
+defineProps<{
   users: UserFieldsFragment[]
+  showGroup: boolean
+  loading: boolean
+  failed: boolean
 }>()
 
 const emit = defineEmits<{
   open: [user: UserFieldsFragment]
   edit: [user: UserFieldsFragment]
+  editGroup: [user: UserFieldsFragment]
   delete: [user: UserFieldsFragment]
   toggleBlock: [user: UserFieldsFragment]
   resetPassword: [user: UserFieldsFragment]
@@ -81,41 +86,65 @@ function handleDelete() {
 </script>
 
 <template>
-  <div class="glass hairline shadow-card overflow-x-auto rounded-card">
+  <div v-if="users.length || !failed" class="glass hairline shadow-card rounded-card @container">
     <table class="w-full border-collapse text-left text-[15px]">
-      <thead>
-        <tr class="hairline-b text-xs font-semibold tracking-wider text-second uppercase">
-          <th class="px-5 py-3 font-medium">ID</th>
-          <th class="px-5 py-3 font-medium">ФИО</th>
-          <th class="px-5 py-3 font-medium">Email</th>
-          <th class="px-5 py-3 font-medium">Роль</th>
-          <th class="px-5 py-3 font-medium">Админ</th>
-          <th class="px-5 py-3 font-medium">Статус</th>
+      <thead class="@max-2xl:hidden">
+        <tr
+          class="hairline-b text-xs tracking-wider text-second uppercase [&>th]:px-3 [&>th]:py-3 [&>th]:font-medium @4xl:[&>th]:px-5"
+        >
+          <th>ID</th>
+          <th>ФИО<span class="@4xl:hidden"> и email</span></th>
+          <th class="@max-4xl:hidden">Email</th>
+          <th v-if="showGroup">Группа</th>
+          <th>Роль</th>
+          <th>Админ</th>
+          <th>Статус</th>
         </tr>
       </thead>
       <tbody>
         <tr
-          v-for="user in props.users"
+          v-for="user in users"
           :key="user.id"
-          class="hairline-b cursor-pointer transition-colors duration-150 last:border-0 hover:bg-main/5"
+          class="hairline-b cursor-pointer text-main transition-colors duration-150 last:border-0 hover:bg-main/5 @max-2xl:flex @max-2xl:flex-wrap @max-2xl:items-center @max-2xl:gap-x-3 @max-2xl:gap-y-2 @max-2xl:px-4 @max-2xl:py-3 @max-2xl:text-sm @2xl:[&>td]:px-3 @2xl:[&>td]:py-3 @4xl:[&>td]:px-5"
           @click="emit('open', user)"
           @contextmenu="openContextMenu($event, user)"
         >
-          <td class="px-5 py-3 text-second">{{ user.id }}</td>
-          <td class="px-5 py-3 text-main">{{ fullName(user) }}</td>
-          <td class="px-5 py-3 text-main">{{ user.email }}</td>
-          <td class="px-5 py-3 text-main">
+          <td class="text-second @max-2xl:text-xs">
+            <span class="@2xl:hidden">#</span>{{ user.id }}
+          </td>
+          <td class="[overflow-wrap:anywhere] @max-2xl:order-first @max-2xl:w-full">
+            <span class="font-medium">{{ fullName(user) }}</span>
+            <span class="mt-0.5 block text-sm text-second @4xl:hidden">{{ user.email }}</span>
+          </td>
+          <td class="[overflow-wrap:anywhere] @max-4xl:hidden">{{ user.email }}</td>
+          <td v-if="showGroup" class="@max-2xl:order-last @max-2xl:w-full">
+            <button
+              type="button"
+              class="group focus-ring flex w-full cursor-pointer items-center justify-between gap-2 rounded-input py-1 text-left hover:text-accent @2xl:min-w-30"
+              :aria-label="'Изменить группу — ' + fullName(user)"
+              @click.stop="emit('editGroup', user)"
+            >
+              <span v-if="user.universityGroup" class="font-medium [overflow-wrap:anywhere]">{{
+                user.universityGroup.title
+              }}</span>
+              <span v-else class="text-second">Без группы</span>
+              <NavIcon name="edit" :size="16" class="text-second group-hover:text-accent" />
+            </button>
+          </td>
+          <td>
             <Badge variant="role" :label="roleLabels[user.role]" />
           </td>
-          <td class="px-5 py-3 text-main">{{ user.isAdmin ? "Да" : "Нет" }}</td>
-          <td class="px-5 py-3 text-main">
+          <td>
+            <span class="text-second @2xl:hidden">Админ: </span>{{ user.isAdmin ? "Да" : "Нет" }}
+          </td>
+          <td>
             <Badge v-if="user.isBlocked" variant="blocked" label="Заблокирован" />
             <span v-else class="text-second">Активен</span>
           </td>
         </tr>
-        <tr v-if="props.users.length === 0">
-          <td colspan="6" class="px-5 py-8 text-center text-sm text-second">
-            Пользователи не найдены
+        <tr v-if="users.length === 0">
+          <td :colspan="showGroup ? 7 : 6" class="px-5 py-8 text-center text-sm text-second">
+            {{ loading ? "Загрузка…" : "Пользователи не найдены" }}
           </td>
         </tr>
       </tbody>

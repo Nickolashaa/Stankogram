@@ -1,7 +1,9 @@
 import { canViewSchedule } from "./lib/schedule"
 import { createRouter, createWebHistory } from "vue-router"
 import { useAuthStore } from "./stores/auth"
-import { EChatType } from "./graphql/base-types"
+import { EChatType, EUserRole } from "./graphql/base-types"
+
+const adminUsers = () => import("./views/admin-users.vue")
 
 export const router = createRouter({
   routes: [
@@ -23,8 +25,15 @@ export const router = createRouter({
           meta: { requiresAdmin: true },
           children: [
             { path: "", redirect: "/admin/users" },
-            { path: "users", component: () => import("./views/admin-users.vue") },
-            { path: "students", component: () => import("./views/admin-students.vue") },
+            {
+              path: "users",
+              children: [
+                { path: "", component: adminUsers },
+                { path: "students", component: adminUsers, props: { role: EUserRole.Student } },
+                { path: "teachers", component: adminUsers, props: { role: EUserRole.Teacher } },
+              ],
+            },
+            { path: "students", redirect: "/admin/users/students" },
             {
               path: "schedule",
               component: () => import("./views/admin-schedule.vue"),

@@ -9,6 +9,7 @@ import type { UserFieldsFragment } from "@/graphql/fragments/auth.generated"
 const props = defineProps<{
   open: boolean
   title: string
+  defaultRole?: EUserRole
   initialUser?: UserFieldsFragment | null
   submitting?: boolean
 }>()
@@ -35,7 +36,7 @@ watch(
     surname.value = props.initialUser?.surname ?? ""
     patronymic.value = props.initialUser?.patronymic ?? ""
     email.value = props.initialUser?.email ?? ""
-    role.value = props.initialUser?.role ?? EUserRole.Student
+    role.value = props.initialUser?.role ?? props.defaultRole ?? EUserRole.Student
     isAdmin.value = props.initialUser?.isAdmin ?? false
   },
   { immediate: true },

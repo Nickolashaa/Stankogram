@@ -62,7 +62,7 @@ async function handleFileChange(event: Event) {
 </script>
 
 <template>
-  <div class="flex w-full gap-2 sm:w-auto">
+  <div class="flex w-full gap-2 @xl/admin:w-auto">
     <input ref="fileInput" type="file" accept=".xlsx" class="hidden" @change="handleFileChange" />
 
     <Button
@@ -70,7 +70,7 @@ async function handleFileChange(event: Event) {
       icon="download"
       :short-mode="false"
       :disabled="downloading"
-      class="flex-1 sm:flex-none"
+      class="flex-1 @xl/admin:flex-none"
       @click="downloadTemplate"
     >
       Шаблон
@@ -81,7 +81,7 @@ async function handleFileChange(event: Event) {
       icon="upload"
       :short-mode="false"
       :disabled="importing"
-      class="flex-1 sm:flex-none"
+      class="flex-1 @xl/admin:flex-none"
       @click="fileInput?.click()"
     >
       {{ importing ? "Импорт..." : "Импорт" }}
