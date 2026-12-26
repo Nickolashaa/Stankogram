@@ -5,6 +5,7 @@ import Modal from "@/components/modal.vue"
 import NavIcon from "@/components/nav-icon.vue"
 import ScheduleTeacherSelect from "@/components/schedule-teacher-select.vue"
 import {
+  type ScheduleAccountFieldsFragment,
   type ScheduleTeacherFieldsFragment,
   useScheduleTeachersQuery,
   useScheduleTeacherAccountsQuery,
@@ -26,13 +27,19 @@ const accounts = useScheduleTeacherAccountsQuery({ fetchPolicy: "no-cache" })
 const byId = computed(
   () => new Map(accounts.result.value?.scheduleTeacherAccounts.map((a) => [a.id, a])),
 )
+type TeacherRow = ScheduleTeacherFieldsFragment & { suggestions: ScheduleAccountFieldsFragment[] }
 const rows = computed(() => {
-  const groups = new Map<number, ScheduleTeacherFieldsFragment[]>()
+  const groups = new Map<number, TeacherRow[]>()
   for (const teacher of result.value?.scheduleTeachers ?? []) {
     if (teacher.id === null) continue
+    const suggestions =
+      teacher.userId === null
+        ? teacher.candidates.map((id) => byId.value.get(id)).filter((a) => a !== undefined)
+        : []
     const entries = groups.get(teacher.id)
-    if (entries) entries.push(teacher)
-    else groups.set(teacher.id, [teacher])
+    const row = { ...teacher, suggestions }
+    if (entries) entries.push(row)
+    else groups.set(teacher.id, [row])
   }
   return groups
 })
@@ -107,8 +114,10 @@ async function changeLink(userId: number | null) {
           <button
             type="button"
             class="focus-ring flex w-full cursor-pointer items-center justify-between gap-2 text-left text-main @max-xl:text-sm"
-            :aria-label="'Изменить привязку — ' + teacher.name + ' · ' + teacher.subject"
           >
+            <span class="sr-only"
+              >Изменить привязку — {{ teacher.name }} · {{ teacher.subject }}.
+            </span>
             <span
               v-if="teacher.userId !== null && byId.has(teacher.userId)"
               class="min-w-0 [overflow-wrap:anywhere]"
@@ -118,9 +127,18 @@ async function changeLink(userId: number | null) {
                 byId.get(teacher.userId)?.email
               }}</span>
             </span>
-            <span v-else-if="teacher.userId !== null && accounts.loading.value" class="text-second"
-              >Загрузка…</span
+            <span v-else-if="accounts.loading.value" class="text-second">Загрузка…</span>
+            <span
+              v-else-if="teacher.suggestions.length === 1"
+              class="min-w-0 [overflow-wrap:anywhere]"
             >
+              <span class="block text-[13px] font-medium text-accent">Возможное совпадение</span>
+              {{ teacher.suggestions[0]?.name }}
+              <span class="block text-[13px] text-second">{{ teacher.suggestions[0]?.email }}</span>
+            </span>
+            <span v-else-if="teacher.suggestions.length" class="text-accent">
+              Возможных совпадений — {{ teacher.suggestions.length }}
+            </span>
             <span v-else class="text-second">Без аккаунта</span>
             <NavIcon name="edit" :size="15" class="shrink-0 text-second group-hover:text-accent" />
           </button>
@@ -145,7 +163,7 @@ async function changeLink(userId: number | null) {
         </button>
       </div>
       <p class="text-sm text-second">
-        Выберите аккаунт по ФИО или email. Привязка сохранится для этого предмета во всех семестрах.
+        Сверьте ФИО и email перед выбором. Привязка сохранится для этого предмета во всех семестрах.
       </p>
       <fieldset :disabled="saving || accounts.loading.value" class="min-w-0">
         <ScheduleTeacherSelect
