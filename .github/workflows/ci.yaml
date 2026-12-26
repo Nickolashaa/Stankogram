@@ -51,7 +51,7 @@ jobs:
             caddyfile:
               - *ci
               - 'Caddyfile'
-  lint-py:
+  lint-server:
     needs: changes
     if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.py == 'true'
     runs-on: ubuntu-latest
@@ -106,7 +106,7 @@ jobs:
       - name: Remove test containers
         if: always()
         run: docker compose -f docker-compose.test.yaml down -v
-  lint-ts:
+  lint-client:
     needs: changes
     if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.ts == 'true'
     runs-on: ubuntu-latest
