@@ -65,7 +65,10 @@ function handleSubmit() {
     email: email.value,
     role: role.value,
     isAdmin: isAdmin.value,
-    universityGroupId: universityGroupId.value === "" ? null : Number(universityGroupId.value),
+    universityGroupId:
+      role.value === EUserRole.Student && universityGroupId.value !== ""
+        ? Number(universityGroupId.value)
+        : null,
   })
 }
 </script>
@@ -93,7 +96,11 @@ function handleSubmit() {
           <option value="TEACHER">Преподаватель</option>
         </Select>
 
-        <UniversityGroupSelect v-model="universityGroupId" :groups="universityGroups" />
+        <UniversityGroupSelect
+          v-if="role === EUserRole.Student"
+          v-model="universityGroupId"
+          :groups="universityGroups"
+        />
 
         <label
           class="press glass-field hairline flex cursor-pointer items-center gap-3 rounded-input px-4 py-3 text-[15px] text-main hover:border-accent/40"

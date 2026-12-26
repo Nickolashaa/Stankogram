@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { EUserRole } from "@/graphql/base-types"
 import type { UserFieldsFragment } from "@/graphql/fragments/auth.generated"
 import { userBadges } from "@/lib/badges"
 import { formatDateTime, fullName, initials } from "@/lib/format"
@@ -68,8 +69,10 @@ const emit = defineEmits<{
         <dd class="m-0 text-main">{{ user.id }}</dd>
         <dt class="text-second">Email</dt>
         <dd class="m-0 min-w-0 break-all text-main">{{ user.email }}</dd>
-        <dt class="text-second">Учебная группа</dt>
-        <dd class="m-0 text-main">{{ user.universityGroup?.title ?? "—" }}</dd>
+        <template v-if="user.role === EUserRole.Student">
+          <dt class="text-second">Учебная группа</dt>
+          <dd class="m-0 text-main">{{ user.universityGroup?.title ?? "—" }}</dd>
+        </template>
         <dt class="text-second">Администратор</dt>
         <dd class="m-0 text-main">{{ user.isAdmin ? "Да" : "Нет" }}</dd>
         <dt class="text-second">Статус</dt>

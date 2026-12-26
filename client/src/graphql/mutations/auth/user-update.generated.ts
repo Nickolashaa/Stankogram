@@ -29,6 +29,7 @@ export type UserUpdateMutationVariables = Exact<{
 
 export type UserUpdateMutation = {
   userUpdate:
+    | { __typename: "InvalidInputError"; message: string }
     | { __typename: "ObjectAlreadyExistsError"; message: string }
     | { __typename: "ObjectNotFoundError"; message: string }
     | {
@@ -56,6 +57,9 @@ export const UserUpdateDocument = gql`
       __typename
       ... on User {
         ...UserFields
+      }
+      ... on InvalidInputError {
+        message
       }
       ... on ObjectAlreadyExistsError {
         message

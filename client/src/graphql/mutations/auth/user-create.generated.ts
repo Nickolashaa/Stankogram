@@ -48,6 +48,7 @@ export type UserCreateMutation = {
           universityGroup: { id: number; title: string } | null
         }
       }
+    | { __typename: "InvalidInputError"; message: string }
     | { __typename: "ObjectAlreadyExistsError"; message: string }
     | { __typename: "ObjectNotFoundError"; message: string }
 }
@@ -61,6 +62,9 @@ export const UserCreateDocument = gql`
         user {
           ...UserFields
         }
+      }
+      ... on InvalidInputError {
+        message
       }
       ... on ObjectAlreadyExistsError {
         message

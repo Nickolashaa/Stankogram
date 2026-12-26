@@ -193,8 +193,8 @@ export type CreatedUser = {
   user: User
 }
 
-export type CreatedUserObjectAlreadyExistsErrorObjectNotFoundError =
-  CreatedUser | ObjectAlreadyExistsError | ObjectNotFoundError
+export type CreatedUserObjectAlreadyExistsErrorObjectNotFoundErrorInvalidInputError =
+  CreatedUser | InvalidInputError | ObjectAlreadyExistsError | ObjectNotFoundError
 
 export type CreatedUserObjectNotFoundError = CreatedUser | ObjectNotFoundError
 
@@ -411,13 +411,13 @@ export type Mutation = {
   userAvatarDelete: User
   userAvatarUpdate: UserInvalidInputError
   userBlock: UserObjectNotFoundErrorInvalidInputError
-  userCreate: CreatedUserObjectAlreadyExistsErrorObjectNotFoundError
+  userCreate: CreatedUserObjectAlreadyExistsErrorObjectNotFoundErrorInvalidInputError
   userDelete?: Maybe<Scalars["Void"]["output"]>
   userResetPassword: CreatedUserObjectNotFoundError
   userResetPasswordConfirm?: Maybe<ObjectNotFoundErrorTooManyRequestsError>
   userResetPasswordRequest?: Maybe<TooManyRequestsError>
   userUnblock: UserObjectNotFoundErrorInvalidInputError
-  userUpdate: UserObjectAlreadyExistsErrorObjectNotFoundError
+  userUpdate: UserObjectAlreadyExistsErrorObjectNotFoundErrorInvalidInputError
   usersImport: UsersImportReportInvalidInputError
 }
 
@@ -947,8 +947,8 @@ export type UserIn = {
 
 export type UserInvalidInputError = InvalidInputError | User
 
-export type UserObjectAlreadyExistsErrorObjectNotFoundError =
-  ObjectAlreadyExistsError | ObjectNotFoundError | User
+export type UserObjectAlreadyExistsErrorObjectNotFoundErrorInvalidInputError =
+  InvalidInputError | ObjectAlreadyExistsError | ObjectNotFoundError | User
 
 export type UserObjectNotFoundError = ObjectNotFoundError | User
 
