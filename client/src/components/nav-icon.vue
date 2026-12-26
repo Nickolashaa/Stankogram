@@ -4,6 +4,7 @@ export type IconName =
   | "chats"
   | "calendar"
   | "users"
+  | "student"
   | "admin"
   | "logout"
   | "login"
@@ -75,6 +76,11 @@ const props = withDefaults(
     <template v-else-if="name === 'calendar'">
       <rect x="3" y="5" width="18" height="16" rx="3" />
       <path d="M7 3v4m10-4v4M3 10h18M8 15h2m4 0h2" />
+    </template>
+
+    <template v-else-if="name === 'student'">
+      <path d="m3 5 9-3 9 3-9 3zM21 5v5" />
+      <path d="M8 7v3a4 4 0 0 0 8 0V7M4 22v-1a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v1" />
     </template>
 
     <template v-else-if="name === 'users'">

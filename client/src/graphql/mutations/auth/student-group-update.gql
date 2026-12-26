@@ -1,0 +1,21 @@
+mutation StudentGroupUpdate($userId: Int!, $groupId: Int) {
+  studentGroupUpdate(userId: $userId, groupId: $groupId) {
+    __typename
+    ... on User {
+      id
+      universityGroup {
+        id
+        title
+      }
+    }
+    ... on InvalidInputError {
+      message
+    }
+    ... on ObjectNotFoundError {
+      message
+    }
+    ... on ObjectAlreadyExistsError {
+      message
+    }
+  }
+}

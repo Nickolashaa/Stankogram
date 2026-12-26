@@ -402,6 +402,7 @@ export type Mutation = {
   scheduleImportPreview: ImportReport
   scheduleImportReview: ImportReport
   scheduleTeacherLink: Scalars["Boolean"]["output"]
+  studentGroupUpdate: UserObjectAlreadyExistsErrorObjectNotFoundErrorInvalidInputError
   unmarkRollCall: RollCallInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError
   updateChat: ChatInvalidInputErrorObjectNotFoundError
   updateChatParticipantPermissions: ChatParticipantObjectNotFoundError
@@ -541,6 +542,11 @@ export type MutationScheduleTeacherLinkArgs = {
   id: Scalars["Int"]["input"]
   subjectId: Scalars["Int"]["input"]
   userId?: InputMaybe<Scalars["Int"]["input"]>
+}
+
+export type MutationStudentGroupUpdateArgs = {
+  groupId?: InputMaybe<Scalars["Int"]["input"]>
+  userId: Scalars["Int"]["input"]
 }
 
 export type MutationUnmarkRollCallArgs = {

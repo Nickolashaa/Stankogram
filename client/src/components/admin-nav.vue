@@ -4,9 +4,10 @@ import NavIcon from "@/components/nav-icon.vue"
 const navItems: {
   to: string
   label: string
-  icon: "users" | "chats" | "graduation" | "chart" | "calendar"
+  icon: "users" | "student" | "chats" | "graduation" | "chart" | "calendar"
 }[] = [
   { to: "/admin/users", label: "Пользователи", icon: "users" },
+  { to: "/admin/students", label: "Студенты", icon: "student" },
   { to: "/admin/chats", label: "Групповые чаты", icon: "chats" },
   { to: "/admin/groups", label: "Учебные чаты", icon: "graduation" },
   { to: "/admin/schedule", label: "Расписание", icon: "calendar" },

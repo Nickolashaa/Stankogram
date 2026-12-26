@@ -24,6 +24,7 @@ export const router = createRouter({
           children: [
             { path: "", redirect: "/admin/users" },
             { path: "users", component: () => import("./views/admin-users.vue") },
+            { path: "students", component: () => import("./views/admin-students.vue") },
             {
               path: "schedule",
               component: () => import("./views/admin-schedule.vue"),
