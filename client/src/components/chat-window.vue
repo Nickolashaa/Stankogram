@@ -817,6 +817,7 @@ async function handleSubmit() {
             row.kind !== 'message'
               ? ['items-center', row.kind === 'day' ? 'py-2' : '']
               : [
+                  row.showTime ? '' : '-mb-1.5',
                   highlightedMessageId === row.message.id
                     ? 'bg-accent/10 ring-1 ring-accent/30'
                     : '',
@@ -963,12 +964,13 @@ async function handleSubmit() {
               </button>
             </div>
 
-            <span class="flex items-center gap-1 px-1.5 text-xs text-second/80">
+            <span
+              v-if="row.showTime || row.edited || row.message.pinnedAt"
+              class="flex items-center gap-1 px-1.5 text-xs text-second/80"
+            >
               <NavIcon v-if="row.message.pinnedAt" name="pin" :size="13" aria-label="Закреплено" />
-              <template v-if="row.message.updatedAt !== row.message.createdAt">
-                изменено ·
-              </template>
-              {{ formatTime(row.message.createdAt) }}
+              <template v-if="row.edited">изменено{{ row.showTime ? " ·" : "" }}</template>
+              <template v-if="row.showTime">{{ formatTime(row.message.createdAt) }}</template>
             </span>
           </template>
         </div>

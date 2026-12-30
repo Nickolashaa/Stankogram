@@ -4,18 +4,29 @@ import { formatDaySeparator, isSameDay, plural } from "./format"
 import { messagePreview } from "./media"
 
 export type HistoryRow =
-  | { kind: "message"; key: string; message: MessageItem }
+  | { kind: "message"; key: string; message: MessageItem; showTime: boolean; edited: boolean }
   | { kind: "service"; key: string; events: ServiceFieldsFragment[] }
   | { kind: "day"; key: string; label: string }
+
+function minuteOf(timestamp: string) {
+  return Math.floor(Date.parse(timestamp) / 60000)
+}
 
 // The chat uses column-reverse. The input and rows are newest first.
 export function historyRows(items: HistoryItem[]) {
   const rows: HistoryRow[] = []
   items.forEach((item, index) => {
+    const row = rows.at(-1)
     if (item.__typename === "Message") {
-      rows.push({ kind: "message", key: `message-${item.id}`, message: item })
+      rows.push({
+        kind: "message",
+        key: `message-${item.id}`,
+        message: item,
+        showTime:
+          row?.kind !== "message" || minuteOf(row.message.createdAt) !== minuteOf(item.createdAt),
+        edited: item.updatedAt !== item.createdAt,
+      })
     } else {
-      const row = rows.at(-1)
       const previous = row?.kind === "service" ? row.events[0] : null
       if (
         row?.kind === "service" &&
