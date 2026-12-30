@@ -50,8 +50,10 @@ function handleSunClick() {
 </script>
 
 <template>
-  <div class="flex min-h-full flex-col items-center justify-center gap-8 p-6 sm:gap-10 sm:p-10">
-    <div class="flex animate-rise flex-col items-center gap-6 text-center">
+  <div
+    class="flex min-h-full flex-col items-center justify-center gap-8 p-4 wrap-anywhere sm:gap-10 sm:p-10"
+  >
+    <div class="flex w-full animate-rise flex-col items-center gap-6 text-center">
       <div
         class="relative flex h-32 w-32 cursor-pointer items-center justify-center"
         @click="handleSunClick"
@@ -85,7 +87,7 @@ function handleSunClick() {
         </div>
       </div>
 
-      <div class="flex flex-col gap-2">
+      <div class="flex max-w-full flex-col gap-2">
         <h1
           class="gradient-text m-0 text-2xl font-semibold tracking-tight text-balance sm:text-4xl"
         >
@@ -103,7 +105,7 @@ function handleSunClick() {
       <div
         v-for="(mention, index) in mentions"
         :key="mention.id"
-        class="glass hairline shadow-card group flex animate-rise cursor-pointer items-start gap-4 rounded-card px-5 py-4 text-left transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-float"
+        class="glass hairline shadow-card group flex animate-rise cursor-pointer items-start gap-2 sm:gap-4 rounded-card px-3 sm:px-5 py-4 text-left transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-float"
         :style="{ animationDelay: `${index * 50}ms` }"
         @click="openMention(mention.message.chat.id, mention.message.id)"
       >

@@ -42,7 +42,7 @@ const options = computed(() =>
 </script>
 
 <template>
-  <div class="space-y-3">
+  <div class="space-y-3 wrap-anywhere">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h3 class="font-semibold text-main">
@@ -69,7 +69,7 @@ const options = computed(() =>
         empty-label="Выберите группу"
         placeholder="Поиск группы…"
         clear-label="Сбросить выбор группы"
-        class="w-full sm:w-64"
+        class="w-full @xl/admin:w-64"
       />
     </div>
     <details

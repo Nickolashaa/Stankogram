@@ -27,7 +27,7 @@ const infiniteScroll = useInfiniteScroll(
 <template>
   <div
     ref="scrollContainer"
-    class="h-full min-h-0 px-4 py-6 lg:px-10 lg:py-10 xl:px-14"
+    class="h-full min-h-0 min-w-0 px-[clamp(1rem,4cqw,3.5rem)] py-[clamp(1rem,4dvh,2.5rem)]"
     :class="fill ? 'overflow-hidden' : 'overflow-y-auto'"
   >
     <div
@@ -36,7 +36,7 @@ const infiniteScroll = useInfiniteScroll(
     >
       <div class="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <div class="flex flex-col gap-0.5">
-          <h1 class="m-0 text-2xl font-semibold tracking-tight text-main sm:text-3xl">
+          <h1 class="m-0 text-2xl font-semibold tracking-tight text-main @xl/admin:text-3xl">
             {{ title }}
           </h1>
           <span v-if="total !== undefined" class="text-sm text-second">Всего: {{ total }}</span>
@@ -44,7 +44,7 @@ const infiniteScroll = useInfiniteScroll(
 
         <div
           v-if="$slots.actions"
-          class="flex w-full flex-col gap-2 @xl/admin:w-auto @xl/admin:flex-row @xl/admin:items-center"
+          class="flex w-full max-w-full flex-col gap-2 @2xl/admin:w-auto @2xl/admin:flex-row @2xl/admin:items-center"
         >
           <slot name="actions" />
         </div>

@@ -87,7 +87,9 @@ function handleDelete() {
 
 <template>
   <div v-if="users.length || !failed" class="glass hairline shadow-card rounded-card @container">
-    <table class="w-full border-collapse text-left text-[15px]">
+    <table
+      class="w-full @max-2xl:block @max-2xl:[&>tbody]:block border-collapse text-left text-[15px]"
+    >
       <thead class="@max-2xl:hidden">
         <tr
           class="hairline-b text-xs tracking-wider text-second uppercase [&>th]:px-3 [&>th]:py-3 [&>th]:font-medium @4xl:[&>th]:px-5"

@@ -5,6 +5,7 @@ import { storeToRefs } from "pinia"
 import { useChatStore } from "@/stores/chats"
 import ChatsListPanel from "@/components/chats-list-panel.vue"
 import ChatWindow from "@/components/chat-window.vue"
+import CollapsiblePanel from "@/components/collapsible-panel.vue"
 import ChatMetaPanel from "@/components/chat-meta-panel.vue"
 import NavIcon from "@/components/nav-icon.vue"
 
@@ -27,6 +28,13 @@ const activeChat = computed(
 function selectChat(chatId: number) {
   router.push(`/chats/${chatId}`)
 }
+
+const meta = ref<InstanceType<typeof ChatMetaPanel>>()
+const sections = [
+  { icon: "info", label: "Информация о чате" },
+  { icon: "users", label: "Участники" },
+  { icon: "queue", label: "Очереди" },
+] as const
 
 const mobileInfoOpen = ref(false)
 
@@ -56,9 +64,40 @@ watch(activeChatId, () => {
         @back="router.push('/chats')"
         @open-info="mobileInfoOpen = true"
       />
-      <div v-if="activeChat" class="hidden h-full xl:block">
-        <ChatMetaPanel :chat="activeChat" @left="handleLeft" />
-      </div>
+      <CollapsiblePanel
+        v-if="activeChat"
+        panel="info"
+        label="Информация о чате"
+        v-slot="{ expanded, reveal }"
+      >
+        <div class="hidden min-h-0 flex-1 flex-col xl:flex">
+          <div
+            class="hairline-b flex shrink-0 items-center justify-center gap-1 pb-2"
+            :class="{ 'flex-col': !expanded }"
+            @click.capture="reveal"
+          >
+            <template v-for="section in sections" :key="section.icon">
+              <button
+                v-if="section.icon !== 'queue' || activeChat.universityGroup"
+                type="button"
+                class="press pill-idle grid size-10 cursor-pointer place-items-center rounded-input"
+                :aria-label="section.label"
+                :title="section.label"
+                @click="meta?.showSection(section.icon)"
+              >
+                <NavIcon :name="section.icon" />
+              </button>
+            </template>
+          </div>
+          <ChatMetaPanel
+            v-show="expanded"
+            ref="meta"
+            :key="activeChat.id"
+            :chat="activeChat"
+            @left="handleLeft"
+          />
+        </div>
+      </CollapsiblePanel>
 
       <div
         v-if="mobileInfoOpen && activeChat"
@@ -66,15 +105,13 @@ watch(activeChatId, () => {
         @click.self="mobileInfoOpen = false"
       >
         <div class="relative flex h-full w-full max-w-sm animate-pop flex-col">
-          <button
-            type="button"
-            class="press glass-strong hairline shadow-pop absolute top-4 right-4 z-10 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-second hover:text-main"
-            aria-label="Закрыть"
-            @click="mobileInfoOpen = false"
-          >
-            <NavIcon name="cancel" />
-          </button>
-          <ChatMetaPanel :chat="activeChat" variant="page" class="h-full" @left="handleLeft" />
+          <ChatMetaPanel
+            :chat="activeChat"
+            @close="mobileInfoOpen = false"
+            variant="page"
+            class="h-full"
+            @left="handleLeft"
+          />
         </div>
       </div>
     </template>

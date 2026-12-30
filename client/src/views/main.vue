@@ -163,7 +163,7 @@ onResult(({ data }) => {
       :class="
         isChatsRoute
           ? ''
-          : 'pb-[calc(var(--design-nav-offset)+env(safe-area-inset-bottom))] lg:pb-0'
+          : 'mb-[calc(var(--design-nav-offset)+env(safe-area-inset-bottom))] lg:mb-0'
       "
     >
       <RouterView />

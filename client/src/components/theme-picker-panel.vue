@@ -64,9 +64,11 @@ onUnmounted(() => window.removeEventListener("keydown", handleEscape))
       @click.self="handleClose"
     >
       <div
-        class="glass-strong hairline shadow-float flex h-[92vh] w-full max-w-6xl animate-pop flex-col overflow-hidden rounded-card lg:flex-row"
+        class="glass-strong hairline shadow-float flex h-[92dvh] w-full max-w-6xl animate-pop flex-col overflow-hidden rounded-card lg:flex-row"
       >
-        <div class="flex min-h-0 w-full flex-1 flex-col lg:w-100 lg:flex-none lg:hairline-r">
+        <div
+          class="flex min-h-0 overflow-y-auto w-full flex-1 flex-col lg:w-100 lg:flex-none lg:hairline-r"
+        >
           <div
             class="hairline-b flex shrink-0 items-center justify-between gap-4 px-4 py-5 lg:px-6"
           >
@@ -111,7 +113,7 @@ onUnmounted(() => window.removeEventListener("keydown", handleEscape))
             </button>
           </div>
 
-          <div class="flex flex-1 flex-col gap-1.5 overflow-y-auto px-4 pb-4 lg:px-6">
+          <div class="flex min-h-32 flex-1 flex-col gap-1.5 overflow-y-auto px-4 pb-4 lg:px-6">
             <button
               v-for="item in COLOR_SCHEMES"
               :key="item.id"
@@ -131,7 +133,9 @@ onUnmounted(() => window.removeEventListener("keydown", handleEscape))
                 }"
               />
               <span class="flex min-w-0 flex-col gap-0.5">
-                <span class="text-[15px] font-medium text-main">{{ item.label }}</span>
+                <span class="text-[15px] font-medium wrap-anywhere text-main">{{
+                  item.label
+                }}</span>
                 <span class="truncate text-xs text-second">{{ item.mood }}</span>
               </span>
               <NavIcon
@@ -143,7 +147,9 @@ onUnmounted(() => window.removeEventListener("keydown", handleEscape))
             </button>
           </div>
 
-          <div class="hairline-t flex shrink-0 gap-2 px-4 py-5 lg:px-6">
+          <div
+            class="hairline-t flex shrink-0 flex-col min-[420px]:flex-row gap-2 px-4 py-5 lg:px-6"
+          >
             <Button
               variant="ghost"
               icon="cancel"
@@ -159,7 +165,7 @@ onUnmounted(() => window.removeEventListener("keydown", handleEscape))
           </div>
         </div>
 
-        <div class="hidden flex-1 flex-col bg-main/4 p-6 lg:flex">
+        <div class="hidden min-w-0 flex-1 flex-col bg-main/4 p-6 lg:flex">
           <span class="mb-3 shrink-0 text-xs font-semibold tracking-wider text-second uppercase">
             Пример чата
           </span>

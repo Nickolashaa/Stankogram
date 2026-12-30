@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CollapsiblePanel from "@/components/collapsible-panel.vue"
 import { canViewSchedule } from "@/lib/schedule"
 import { computed, ref } from "vue"
 import { useRoute, useRouter } from "vue-router"
@@ -7,7 +8,6 @@ import { useAuthStore } from "@/stores/auth"
 import { useChatStore } from "@/stores/chats"
 import { shortName, initials } from "@/lib/format"
 import { roleLabels } from "@/lib/roles"
-import AppBrand from "@/components/app-brand.vue"
 import NavIcon from "@/components/nav-icon.vue"
 import Avatar from "@/components/avatar.vue"
 import AvatarPicker from "@/components/avatar-picker.vue"
@@ -60,13 +60,16 @@ function openThemePicker() {
 </script>
 
 <template>
-  <nav
-    class="glass hairline-r sticky top-0 hidden h-dvh w-68 shrink-0 flex-col justify-between overflow-y-auto px-4 py-8 lg:flex"
+  <CollapsiblePanel
+    panel="main"
+    label="Stankogram"
+    :keep-open="themePickerOpen"
+    v-slot="{ expanded }"
   >
-    <div class="flex flex-col gap-9">
-      <div class="px-1">
-        <AppBrand />
-      </div>
+    <nav
+      aria-label="Главное меню"
+      class="hidden flex-1 flex-col justify-between gap-6 px-1 pb-4 lg:flex"
+    >
       <div class="flex flex-col gap-1.5">
         <RouterLink
           v-for="item in navItems"
@@ -77,6 +80,8 @@ function openThemePicker() {
         >
           <a
             :href="href"
+            :title="item.label"
+            :aria-label="item.label"
             class="press group relative flex cursor-pointer items-center gap-3 overflow-hidden rounded-card px-2.5 py-2.5 text-[15px] font-medium"
             :class="isActive ? 'pill-active' : 'pill-idle'"
             @click="navigate"
@@ -89,60 +94,65 @@ function openThemePicker() {
             >
               <NavIcon :name="item.icon" :size="18" />
             </span>
-            {{ item.label }}
+            <span v-show="expanded" class="truncate">{{ item.label }}</span>
             <span
               v-if="item.unread"
-              class="glow-accent ml-auto h-2 w-2 shrink-0 rounded-full bg-accent"
+              class="glow-accent h-2 w-2 shrink-0 rounded-full bg-accent"
+              :class="expanded ? 'ml-auto' : 'absolute right-2 top-2'"
             />
           </a>
         </RouterLink>
       </div>
-    </div>
 
-    <div class="flex flex-col gap-1">
-      <div
-        v-if="user"
-        class="mb-3 flex items-center gap-3 rounded-card bg-main/4 px-3 py-3 ring-1 ring-main/6 ring-inset"
-      >
-        <AvatarPicker
-          :label="initials(user)"
-          :src="user.avatarUrl"
-          size="sm"
-          :upload="authStore.updateAvatar"
-          :remove="authStore.deleteAvatar"
-        />
-        <div class="flex min-w-0 flex-col">
-          <span class="truncate text-sm font-medium text-main">{{ shortName(user) }}</span>
-          <span class="truncate text-xs text-second">{{ roleLabels[user.role] }}</span>
+      <div class="flex flex-col gap-1">
+        <div
+          v-if="user"
+          class="mb-3 flex items-center gap-3 rounded-card bg-main/4 px-2.5 py-3 ring-1 ring-main/6 ring-inset"
+        >
+          <AvatarPicker
+            :label="initials(user)"
+            :src="user.avatarUrl"
+            size="sm"
+            :upload="authStore.updateAvatar"
+            :remove="authStore.deleteAvatar"
+          />
+          <div v-show="expanded" class="flex min-w-0 flex-col">
+            <span class="truncate text-sm font-medium text-main">{{ shortName(user) }}</span>
+            <span class="truncate text-xs text-second">{{ roleLabels[user.role] }}</span>
+          </div>
         </div>
-      </div>
 
-      <button
-        type="button"
-        class="press group flex cursor-pointer items-center gap-3 rounded-card px-2.5 py-2 text-[15px] font-medium text-second hover:bg-main/5 hover:text-main"
-        @click="themePickerOpen = true"
-      >
-        <span
-          class="chip-idle flex h-9 w-9 shrink-0 items-center justify-center group-hover:text-main"
+        <button
+          type="button"
+          class="press group flex cursor-pointer items-center gap-3 rounded-card px-2.5 py-2 text-[15px] font-medium text-second hover:bg-main/5 hover:text-main"
+          title="Тема"
+          aria-label="Тема"
+          @click="themePickerOpen = true"
         >
-          <NavIcon name="palette" :size="18" />
-        </span>
-        Тема
-      </button>
-      <button
-        type="button"
-        class="press group flex cursor-pointer items-center gap-3 rounded-card px-2.5 py-2 text-[15px] font-medium text-second hover:bg-red-500/8 hover:text-red-600 dark:hover:text-red-400"
-        @click="handleLogout"
-      >
-        <span
-          class="chip-idle flex h-9 w-9 shrink-0 items-center justify-center group-hover:bg-red-500/12 group-hover:text-red-600 dark:group-hover:text-red-400"
+          <span
+            class="chip-idle flex h-9 w-9 shrink-0 items-center justify-center group-hover:text-main"
+          >
+            <NavIcon name="palette" :size="18" />
+          </span>
+          <span v-show="expanded">Тема</span>
+        </button>
+        <button
+          type="button"
+          class="press group flex cursor-pointer items-center gap-3 rounded-card px-2.5 py-2 text-[15px] font-medium text-second hover:bg-red-500/8 hover:text-red-600 dark:hover:text-red-400"
+          title="Выйти"
+          aria-label="Выйти"
+          @click="handleLogout"
         >
-          <NavIcon name="logout" :size="18" />
-        </span>
-        Выйти
-      </button>
-    </div>
-  </nav>
+          <span
+            class="chip-idle flex h-9 w-9 shrink-0 items-center justify-center group-hover:bg-red-500/12 group-hover:text-red-600 dark:group-hover:text-red-400"
+          >
+            <NavIcon name="logout" :size="18" />
+          </span>
+          <span v-show="expanded">Выйти</span>
+        </button>
+      </div>
+    </nav>
+  </CollapsiblePanel>
 
   <nav
     v-if="!hideMobileNav"
@@ -191,7 +201,7 @@ function openThemePicker() {
     @click.self="mobileMenuOpen = false"
   >
     <div
-      class="glass-strong hairline shadow-float flex w-full animate-slide-up flex-col gap-1 rounded-t-card px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]"
+      class="glass-strong hairline shadow-float flex max-h-dvh overflow-y-auto w-full animate-slide-up flex-col gap-1 rounded-t-card px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]"
     >
       <span class="mx-auto mb-3 h-1 w-10 shrink-0 rounded-full bg-main/15" />
 

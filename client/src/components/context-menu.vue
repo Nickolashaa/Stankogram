@@ -54,6 +54,7 @@ onMounted(async () => {
   window.addEventListener("resize", place)
   await nextTick()
   place()
+  menuEl.value?.querySelector("button")?.focus({ preventScroll: true })
 })
 
 onUnmounted(() => {
@@ -64,11 +65,11 @@ onUnmounted(() => {
 
 <template>
   <Teleport to="body">
-    <div class="fixed inset-0 z-40" @click="emit('close')" @contextmenu.prevent="emit('close')" />
+    <div class="fixed inset-0 z-50" @click="emit('close')" @contextmenu.prevent="emit('close')" />
 
     <div
       ref="menuEl"
-      class="glass-strong hairline shadow-float fixed z-50 flex origin-top-left animate-pop flex-col gap-0.5 overflow-hidden rounded-card p-1.5"
+      class="glass-strong hairline shadow-float fixed z-50 flex origin-top-left animate-pop flex-col gap-0.5 max-h-[calc(100dvh-1rem)] max-w-[calc(100vw-1rem)] overflow-y-auto [&>*]:shrink-0 rounded-card p-1.5"
       :style="{ top: `${top}px`, left: `${left}px` }"
       v-bind="$attrs"
     >

@@ -69,11 +69,11 @@ const activeBar = computed(() => (active.value === null ? null : bars.value[acti
 <template>
   <div class="flex flex-col gap-2">
     <div class="flex gap-3">
-      <div class="relative h-56 w-10 shrink-0 text-right text-xs text-second tabular-nums">
+      <div class="relative h-56 w-12 shrink-0 text-right text-xs text-second tabular-nums">
         <span
           v-for="tick in ticks"
           :key="tick"
-          class="absolute right-0 translate-y-1/2 leading-none"
+          class="absolute right-0 translate-y-1/2 leading-none whitespace-nowrap"
           :style="{ bottom: `${(tick / axisMax) * 100}%` }"
         >
           {{ formatNumber(tick) }}
@@ -103,8 +103,11 @@ const activeBar = computed(() => (active.value === null ? null : bars.value[acti
           >
             <span
               v-if="bar.index === peakIndex"
-              class="pointer-events-none absolute text-xs font-medium text-main tabular-nums"
-              :style="{ bottom: `calc(${bar.height}% + 4px)` }"
+              class="pointer-events-none absolute text-xs whitespace-nowrap font-medium text-main tabular-nums"
+              :style="{
+                bottom: `calc(${bar.height}% + 4px)`,
+                right: bar.index === bars.length - 1 ? 0 : undefined,
+              }"
             >
               {{ formatNumber(bar.count) }}
             </span>
@@ -118,9 +121,9 @@ const activeBar = computed(() => (active.value === null ? null : bars.value[acti
 
         <div
           v-if="activeBar"
-          class="glass-strong hairline shadow-float pointer-events-none absolute z-10 flex -translate-x-1/2 flex-col gap-0.5 rounded-input px-3 py-2 text-xs whitespace-nowrap"
+          class="glass-strong hairline shadow-float pointer-events-none absolute z-10 flex w-max max-w-40 -translate-x-1/2 flex-col gap-0.5 rounded-input px-3 py-2 text-xs wrap-anywhere"
           :style="{
-            left: `${((activeBar.index + 0.5) / bars.length) * 100}%`,
+            left: `clamp(4rem, ${((activeBar.index + 0.5) / bars.length) * 100}%, 100% - 5rem)`,
             bottom: `calc(${Math.min(activeBar.height, 80)}% + 24px)`,
           }"
         >
@@ -134,13 +137,15 @@ const activeBar = computed(() => (active.value === null ? null : bars.value[acti
     </div>
 
     <div class="flex gap-3">
-      <div class="w-10 shrink-0" />
+      <div class="w-12 shrink-0" />
       <div class="relative h-4 min-w-0 flex-1 text-xs text-second">
         <template v-for="bar in bars" :key="bar.date">
           <span
             v-if="bar.showLabel"
             class="absolute top-0 -translate-x-1/2 whitespace-nowrap"
-            :style="{ left: `${((bar.index + 0.5) / bars.length) * 100}%` }"
+            :style="{
+              left: `clamp(1.5rem, ${((bar.index + 0.5) / bars.length) * 100}%, 100% - 1.5rem)`,
+            }"
           >
             {{ bar.short }}
           </span>

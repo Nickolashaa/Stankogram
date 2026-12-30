@@ -115,7 +115,7 @@ function handleSelect(emoji: string) {
 
   <div
     v-if="open"
-    class="glass-strong hairline shadow-float absolute right-0 bottom-full z-50 mb-3 flex w-full max-w-sm origin-bottom-right animate-pop flex-col overflow-hidden rounded-card"
+    class="bg-card hairline shadow-float absolute right-0 bottom-full z-50 mb-3 flex max-h-[min(60dvh,calc(75dvh-4rem-env(safe-area-inset-bottom)))] w-full max-w-sm origin-bottom-right animate-pop flex-col overflow-y-auto rounded-card"
   >
     <div class="shrink-0 px-2 pt-2">
       <Input v-model="query" placeholder="Поиск эмодзи..." />
@@ -147,7 +147,7 @@ function handleSelect(emoji: string) {
       Ничего не найдено
     </div>
 
-    <div v-else class="grid max-h-56 grid-cols-8 gap-0.5 overflow-y-auto p-2">
+    <div v-else class="grid min-h-14 max-h-56 grid-cols-8 gap-0.5 overflow-y-auto p-2">
       <button
         v-for="(emoji, index) in visibleEmojis"
         :key="`${emoji}-${index}`"

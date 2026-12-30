@@ -54,7 +54,7 @@ async function handleSubmit() {
   <form v-else class="flex animate-appear flex-col gap-3" @submit.prevent="handleSubmit">
     <p class="m-0 text-sm text-second">Введите email — пришлём ссылку для сброса пароля</p>
     <Input placeholder="Email" type="email" v-model="email" />
-    <div class="flex gap-2">
+    <div class="flex flex-col min-[420px]:flex-row gap-2">
       <Button
         type="button"
         variant="ghost"

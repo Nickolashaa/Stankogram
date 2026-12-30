@@ -252,7 +252,7 @@ async function handleToggleBlock(user: UserFieldsFragment) {
       <Button
         icon="plus"
         :short-mode="false"
-        class="w-full @xl/admin:w-auto"
+        class="w-full @2xl/admin:w-auto"
         @click="openCreateDialog"
         >Создать пользователя</Button
       >

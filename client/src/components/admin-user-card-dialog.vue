@@ -26,9 +26,9 @@ const emit = defineEmits<{
   <Modal :open="user !== null" @close="emit('close')">
     <div
       v-if="user"
-      class="glass-strong hairline shadow-float flex max-h-[calc(100dvh-2rem)] w-full max-w-md animate-pop flex-col gap-6 overflow-y-auto rounded-card p-5 sm:max-h-[85vh] sm:p-8"
+      class="glass-strong hairline shadow-float flex max-h-[calc(100dvh-2rem)] @container/card w-full max-w-md animate-pop flex-col gap-6 overflow-y-auto rounded-card p-5 sm:max-h-[85vh] sm:p-8"
     >
-      <div class="flex items-start gap-4">
+      <div class="flex items-start gap-2 wrap-anywhere sm:gap-4">
         <Avatar
           :label="initials(user)"
           :src="user.avatarUrl"
@@ -63,7 +63,9 @@ const emit = defineEmits<{
         </button>
       </div>
 
-      <dl class="m-0 grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 text-[15px]">
+      <dl
+        class="m-0 grid grid-cols-1 @xs/card:grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 @xs/card:gap-y-3 wrap-anywhere text-[15px]"
+      >
         <dt class="text-second">ID</dt>
         <dd class="m-0 text-main">{{ user.id }}</dd>
         <dt class="text-second">Email</dt>
@@ -78,7 +80,7 @@ const emit = defineEmits<{
         <dd class="m-0 text-main">{{ formatDateTime(user.updatedAt) }}</dd>
       </dl>
 
-      <div class="flex gap-2">
+      <div class="flex flex-col @sm/card:flex-row gap-2">
         <Button
           type="button"
           variant="soft"
@@ -101,7 +103,7 @@ const emit = defineEmits<{
         </Button>
       </div>
 
-      <div class="flex gap-2">
+      <div class="flex flex-col @sm/card:flex-row gap-2">
         <Button
           type="button"
           variant="danger"

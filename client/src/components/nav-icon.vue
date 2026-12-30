@@ -1,5 +1,6 @@
 <script setup lang="ts">
 export type IconName =
+  | "info"
   | "home"
   | "chats"
   | "calendar"
@@ -67,6 +68,11 @@ const props = withDefaults(
     <template v-if="name === 'home'">
       <path d="M3 11.5 12 4l9 7.5" />
       <path d="M5 10v9a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-9" />
+    </template>
+
+    <template v-else-if="name === 'info'">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v5m0-9v.5" />
     </template>
 
     <path

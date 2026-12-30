@@ -52,7 +52,7 @@ async function save() {
 <template>
   <Modal open @close="!saving && emit('close')">
     <form
-      class="glass-strong hairline shadow-float flex max-h-[calc(100dvh-2rem)] w-full max-w-md animate-pop flex-col gap-4 overflow-y-auto rounded-card p-5 sm:p-8 [@media(min-height:660px)]:overflow-visible"
+      class="glass-strong hairline shadow-float flex max-h-[calc(100dvh-2rem)] w-full max-w-md animate-pop flex-col gap-4 overflow-y-auto rounded-card p-5 sm:p-8 wrap-anywhere [&>*]:shrink-0"
       @submit.prevent="save"
     >
       <h2 class="text-xl font-semibold tracking-tight text-main">Учебная группа</h2>
@@ -80,7 +80,7 @@ async function save() {
       <p v-else class="text-sm text-second">
         Начните вводить название группы и выберите её из списка. Студент войдёт в чат группы.
       </p>
-      <div class="flex flex-wrap gap-2">
+      <div class="flex flex-wrap flex-col min-[420px]:flex-row gap-2">
         <Button
           variant="ghost"
           class="flex-1"

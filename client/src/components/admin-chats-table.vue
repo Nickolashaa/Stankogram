@@ -66,34 +66,45 @@ function adminNames(chat: ChatSummary) {
 </script>
 
 <template>
-  <div class="glass hairline shadow-card overflow-x-auto rounded-card">
-    <table class="w-full border-collapse text-left text-[15px]">
-      <thead>
+  <div class="glass hairline shadow-card @container rounded-card">
+    <table
+      class="w-full @max-4xl:block @max-4xl:[&>tbody]:block border-collapse text-left text-[15px]"
+    >
+      <thead class="@max-4xl:hidden whitespace-nowrap">
         <tr class="hairline-b text-xs font-semibold tracking-wider text-second uppercase">
-          <th class="px-5 py-3 font-medium">ID</th>
-          <th v-if="isUniversity" class="px-5 py-3 font-medium">Группа</th>
-          <th class="px-5 py-3 font-medium">{{ isUniversity ? "Чат" : "Название" }}</th>
-          <th class="px-5 py-3 font-medium">{{ isUniversity ? "Студентов" : "Участников" }}</th>
-          <th class="px-5 py-3 font-medium">{{ isUniversity ? "Старосты" : "Админы" }}</th>
-          <th class="px-5 py-3 font-medium">Создан</th>
+          <th class="px-4 py-3 font-medium">ID</th>
+          <th v-if="isUniversity" class="px-4 py-3 font-medium">Группа</th>
+          <th class="px-4 py-3 font-medium">{{ isUniversity ? "Чат" : "Название" }}</th>
+          <th class="px-4 py-3 font-medium">{{ isUniversity ? "Студентов" : "Участников" }}</th>
+          <th class="px-4 py-3 font-medium">{{ isUniversity ? "Старосты" : "Админы" }}</th>
+          <th class="px-4 py-3 font-medium">Создан</th>
         </tr>
       </thead>
       <tbody>
         <tr
           v-for="chat in props.chats"
           :key="chat.id"
-          class="hairline-b cursor-pointer transition-colors duration-150 last:border-0 hover:bg-main/5"
+          class="hairline-b cursor-pointer transition-colors duration-150 last:border-0 hover:bg-main/5 @max-4xl:grid @max-4xl:gap-1.5 @max-4xl:px-4 @max-4xl:py-3 @max-4xl:text-sm @4xl:[&>td]:px-4 @4xl:[&>td]:py-3"
           @click="emit('open', chat)"
           @contextmenu="openContextMenu($event, chat)"
         >
-          <td class="px-5 py-3 text-second">{{ chat.id }}</td>
-          <td v-if="isUniversity" class="px-5 py-3 font-medium text-main">
+          <td class="text-second"><span class="@4xl:hidden">#</span>{{ chat.id }}</td>
+          <td v-if="isUniversity" class="font-medium text-main wrap-anywhere @4xl:min-w-32">
             {{ chat.universityGroup?.title }}
           </td>
-          <td class="px-5 py-3 text-main">{{ chat.title }}</td>
-          <td class="px-5 py-3 text-main">{{ chat.participants.length }}</td>
-          <td class="px-5 py-3 text-main">{{ adminNames(chat) }}</td>
-          <td class="px-5 py-3 text-second">{{ formatDateTime(chat.createdAt) }}</td>
+          <td class="text-main wrap-anywhere @max-4xl:order-first @max-4xl:font-semibold">
+            {{ chat.title }}
+          </td>
+          <td class="text-main">
+            <span class="@4xl:hidden text-second"
+              >{{ isUniversity ? "Студентов" : "Участников" }}: </span
+            >{{ chat.participants.length }}
+          </td>
+          <td class="text-main wrap-anywhere">
+            <span class="@4xl:hidden text-second">{{ isUniversity ? "Старосты" : "Админы" }}: </span
+            >{{ adminNames(chat) }}
+          </td>
+          <td class="text-second @4xl:whitespace-nowrap">{{ formatDateTime(chat.createdAt) }}</td>
         </tr>
       </tbody>
     </table>

@@ -100,7 +100,7 @@ async function startChat(user: UserFieldsFragment) {
           </button>
         </div>
 
-        <div class="flex min-h-0 flex-1 flex-col gap-3">
+        <div class="flex shrink-0 flex-col gap-3">
           <Input v-model="searchQuery" placeholder="Имя, фамилия, email..." autofocus />
 
           <div
@@ -111,7 +111,7 @@ async function startChat(user: UserFieldsFragment) {
               v-for="user in searchResults"
               :key="user.id"
               type="button"
-              class="press flex w-full cursor-pointer items-center gap-3 px-3 py-2.5 text-left hover:bg-main/5 disabled:cursor-not-allowed disabled:opacity-60"
+              class="press flex w-full shrink-0 cursor-pointer items-center gap-3 px-3 py-2.5 text-left hover:bg-main/5 disabled:cursor-not-allowed disabled:opacity-60"
               :disabled="startingUserId !== null"
               @click="startChat(user)"
             >

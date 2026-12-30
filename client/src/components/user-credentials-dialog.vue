@@ -34,7 +34,7 @@ async function copyInvite() {
       @click.self="emit('close')"
     >
       <div
-        class="glass-strong hairline shadow-float flex w-full max-w-md animate-pop flex-col gap-4 rounded-card p-5 sm:p-8"
+        class="glass-strong hairline shadow-float flex max-h-[calc(100dvh-2rem)] overflow-y-auto [&>*]:shrink-0 w-full max-w-md animate-pop flex-col gap-4 rounded-card p-5 sm:p-8"
       >
         <h2 class="m-0 text-xl font-semibold tracking-tight text-main">{{ title }}</h2>
 
@@ -54,7 +54,7 @@ async function copyInvite() {
           </div>
         </div>
 
-        <div class="mt-2 flex gap-2">
+        <div class="mt-2 flex flex-col min-[420px]:flex-row gap-2">
           <Button
             v-if="isSupported"
             variant="soft"

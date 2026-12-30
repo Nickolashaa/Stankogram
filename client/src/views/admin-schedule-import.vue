@@ -217,7 +217,7 @@ function fileDetails(index: number) {
   <fieldset v-else :disabled="busy" class="min-w-0 space-y-4">
     <form v-if="!report" class="panel" @submit.prevent="preview">
       <h2>1. Загрузка расписаний групп</h2>
-      <div class="grid grid-cols-2 gap-3 text-sm">
+      <div class="grid @xs/admin:grid-cols-2 gap-3 text-sm">
         <label
           >Год<input v-model.number="year" type="number" min="1" max="9999" required class="field"
         /></label>
@@ -356,13 +356,13 @@ function fileDetails(index: number) {
 <style scoped>
 @reference "../root.css";
 .panel {
-  @apply glass hairline min-w-0 space-y-4 rounded-card p-4 shadow-card sm:p-6;
+  @apply glass hairline min-w-0 space-y-4 rounded-card p-4 shadow-card wrap-anywhere @xl/admin:p-6;
 }
 h2 {
   @apply text-lg font-semibold;
 }
 .field {
-  @apply hairline mt-1 block w-full rounded-input bg-bg p-3;
+  @apply hairline mt-1 block min-w-0 w-full rounded-input bg-bg p-3;
 }
 .approval {
   @apply flex items-center gap-3 text-sm;

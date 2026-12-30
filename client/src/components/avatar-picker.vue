@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePanelActivity } from "@/lib/panel"
 import { ref, watch } from "vue"
 import { AVATAR_ACCEPT } from "@/lib/media"
 import { notify } from "@/lib/notify"
@@ -23,6 +24,8 @@ const props = withDefaults(
 
 const input = ref<HTMLInputElement | null>(null)
 const busy = ref(false)
+const choosing = ref(false)
+usePanelActivity(() => choosing.value || busy.value)
 const missing = ref(false)
 
 watch(
@@ -44,7 +47,13 @@ async function run(action: () => Promise<void>, success: string) {
   }
 }
 
+function choosePhoto() {
+  choosing.value = true
+  input.value?.click()
+}
+
 async function handleChange(event: Event) {
+  choosing.value = false
   const target = event.target as HTMLInputElement
   const file = target.files?.[0]
   target.value = ""
@@ -67,7 +76,7 @@ async function handleDelete() {
       aria-label="Сменить фото"
       title="Сменить фото"
       :disabled="busy"
-      @click="input?.click()"
+      @click="choosePhoto"
     >
       <Avatar
         :label="label"
@@ -91,13 +100,20 @@ async function handleDelete() {
     <button
       v-if="!missing && !busy"
       type="button"
-      class="absolute -top-1 -right-1 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-card text-second opacity-0 shadow ring-1 ring-main/10 transition-opacity duration-150 group-hover:opacity-100 hover:text-red-600 pointer-coarse:opacity-100 dark:hover:text-red-400"
+      class="absolute -top-1 -right-1 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-card text-second opacity-0 shadow ring-1 ring-main/10 transition-opacity duration-150 group-hover:opacity-100 focus-visible:opacity-100 hover:text-red-600 pointer-coarse:opacity-100 dark:hover:text-red-400"
       aria-label="Удалить фото"
       title="Удалить фото"
       @click="handleDelete"
     >
       <NavIcon name="cancel" :size="12" />
     </button>
-    <input ref="input" type="file" :accept="AVATAR_ACCEPT" class="hidden" @change="handleChange" />
+    <input
+      ref="input"
+      type="file"
+      :accept="AVATAR_ACCEPT"
+      class="hidden"
+      @change="handleChange"
+      @cancel="choosing = false"
+    />
   </div>
 </template>
