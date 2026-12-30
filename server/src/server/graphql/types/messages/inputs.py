@@ -7,10 +7,11 @@ from ....services.messages.types import MessageGetListFilters, MessageUpdatePara
 
 @strawberry.input
 class MessageFiltersIn:
+    pinned_only: bool = False
     chat_id: int
 
     def to_service_params(self) -> MessageGetListFilters:
-        return MessageGetListFilters(chat_id=self.chat_id)
+        return MessageGetListFilters(chat_id=self.chat_id, pinned_only=self.pinned_only)
 
 
 @strawberry.input

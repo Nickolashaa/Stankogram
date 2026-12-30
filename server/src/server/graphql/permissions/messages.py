@@ -88,3 +88,14 @@ class CanReadMessage(BasePermission):
         )
 
         return link is not None
+
+
+class CanPinMessage(BasePermission):
+    message = "User cannot pin messages in this chat"
+
+    async def has_permission(
+        self, source: Any, info: AuthorizedAppInfo, **kwargs: Any
+    ) -> bool:
+        return await info.context.services.message_service.can_pin(
+            kwargs["message_id"], info.context.current_user.id
+        )

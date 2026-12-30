@@ -98,6 +98,11 @@ input ChatFiltersIn {
   searchQuery: String
 }
 
+type ChatHistoryMeta implements IBaseMeta {
+  count: Int!
+  items: [HistoryItem!]!
+}
+
 union ChatInvalidInputErrorObjectNotFoundError = Chat | InvalidInputError | ObjectNotFoundError
 
 union ChatInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError = Chat | InvalidInputError | ObjectNotFoundError | ObjectAlreadyExistsError
@@ -123,6 +128,23 @@ input ChatParticipantIn {
 union ChatParticipantObjectNotFoundError = ChatParticipant | ObjectNotFoundError
 
 union ChatParticipantObjectNotFoundErrorObjectAlreadyExistsErrorInvalidInputError = ChatParticipant | ObjectNotFoundError | ObjectAlreadyExistsError | InvalidInputError
+
+type ChatServiceMessage {
+  id: Int!
+  chatId: Int!
+  createdAt: DateTime!
+  kind: EServiceKind!
+  messageId: Int
+  queueId: Int
+  rollCallId: Int
+  actor: String!
+  target: String
+  title: String
+  previousTitle: String
+  amount: Int
+  fromPosition: Int
+  toPosition: Int
+}
 
 input ChatUpdateIn {
   title: String!
@@ -189,12 +211,44 @@ enum EChatType {
   UNIVERSITY
 }
 
+enum EServiceKind {
+  PIN
+  UNPIN
+  CHAT_CREATED
+  CHAT_RENAMED
+  AVATAR_CHANGED
+  AVATAR_DELETED
+  MEMBER_ADDED
+  MEMBER_REMOVED
+  MEMBER_LEFT
+  ADMIN_GRANTED
+  ADMIN_REVOKED
+  ADMIN_TRANSFERRED
+  HEAD_GRANTED
+  HEAD_REVOKED
+  MUTED
+  UNMUTED
+  GROUP_RENAMED
+  STUDENT_ADDED
+  STUDENT_REMOVED
+  MEMBERS_IMPORTED
+  ACCOUNT_DELETED
+  QUEUE_CREATED
+  QUEUE_RENAMED
+  QUEUE_DELETED
+  QUEUE_JOINED
+  QUEUE_LEFT
+  QUEUE_MOVED
+  ROLL_CALL_MARKED
+  ROLL_CALL_UNMARKED
+}
+
 enum EUserRole {
   STUDENT
   TEACHER
 }
 
-union Event = CreateMessage | UpdateMessage | DeleteMessage | AddChatParticipant | RemoveChatParticipant | CreateQueue | UpdateQueue | DeleteQueue | UpdateRollCall
+union Event = CreateMessage | UpdateMessage | DeleteMessage | AddChatParticipant | RemoveChatParticipant | CreateQueue | UpdateQueue | DeleteQueue | ChatServiceMessage | UpdateRollCall
 
 input GroupCorrection {
   fileId: Int!
@@ -217,6 +271,8 @@ type GroupReview {
   warnings: [String!]!
   conflicts: [String!]!
 }
+
+union HistoryItem = Message | ChatServiceMessage
 
 interface IAppError {
   message: String!
@@ -275,12 +331,14 @@ type Message implements IBaseType & IUser & IChat {
   user: User!
   chat: Chat!
   text: String!
+  pinnedAt: DateTime
   replyTo: Message
   attachments: [Attachment!]!
   rollCall: RollCall
 }
 
 input MessageFiltersIn {
+  pinnedOnly: Boolean! = false
   chatId: Int!
 }
 
@@ -346,6 +404,8 @@ type Mutation {
   createMessage(input: MessageIn!): MessageInvalidInputErrorObjectNotFoundError!
   updateMessage(messageId: Int!, input: MessageUpdateIn!): MessageObjectNotFoundError!
   deleteMessage(messageId: Int!): MessageObjectNotFoundError!
+  pinMessage(messageId: Int!): Message!
+  unpinMessage(messageId: Int!): Message!
   hideNotification(id: Int!): ObjectNotFoundError
   createQueue(universityGroupId: Int!, title: String!): QueueInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError!
   updateQueue(queueId: Int!, title: String!): QueueInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError!
@@ -407,7 +467,8 @@ type Query {
   meChats(pagination: BasePaginationIn = null, filters: ChatFiltersIn = null): ChatsMetaUnauthorizedError!
   chats(pagination: BasePaginationIn = null, filters: ChatFiltersIn = null): ChatsMeta!
   messages(filters: MessageFiltersIn!, pagination: BasePaginationIn = null): MessagesMeta!
-  messagePosition(messageId: Int!): Int!
+  messagePosition(messageId: Int!, includeServiceMessages: Boolean! = false): Int!
+  chatHistory(chatId: Int!, pagination: BasePaginationIn = null): ChatHistoryMeta!
   meNotifications(pagination: BasePaginationIn = null): NotificationsMeta!
   queues(universityGroupId: Int!): [Queue!]!
   mySchedule(start: Date!, end: Date!): PersonalSchedule!
@@ -503,7 +564,7 @@ enum ScheduleTerm {
 }
 
 type Subscription {
-  events: Event!
+  events(includeServiceMessages: Boolean! = false): Event!
 }
 
 type TeacherAccount {
