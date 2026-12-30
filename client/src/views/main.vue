@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted } from "vue"
+import { computed, onMounted, onUnmounted } from "vue"
 import { useRoute, useRouter } from "vue-router"
 import { useTitle } from "@vueuse/core"
+import { wsClient } from "@/api"
 import { useAuthStore } from "@/stores/auth"
 import { useChatStore } from "@/stores/chats"
 import { useMessageStore } from "@/stores/messages"
@@ -83,7 +84,25 @@ function alertAboutMessage(message: CreatedMessage) {
   })
 }
 
-const { onResult } = useEventsSubscription()
+const { onResult } = useEventsSubscription({ fetchPolicy: "no-cache" })
+
+const stopReconnect = wsClient.on("connected", (_socket, _payload, retry) => {
+  if (!retry) return
+  void chatStore.resync()
+  const id = messageStore.chatId
+  void messageStore.resync().catch((error: unknown) => {
+    if (id !== messageStore.chatId) return
+    if (error instanceof Error && error.message.includes("User is not chat participant")) {
+      messageStore.openChat(null)
+      void router.replace("/chats")
+      return
+    }
+    notify.error("Не удалось обновить историю чата")
+  })
+  const group = authStore.user?.universityGroup
+  if (group && queueStore.queuesByGroup[group.id]) void queueStore.fetchQueues(group.id)
+})
+onUnmounted(stopReconnect)
 
 onResult(({ data }) => {
   if (!data) {
@@ -93,6 +112,10 @@ onResult(({ data }) => {
   const event = data.events
 
   switch (event.__typename) {
+    case "ChatServiceMessage":
+      chatStore.handleServiceMessage(event)
+      void messageStore.handleServiceMessage(event)
+      break
     case "CreateMessage":
       chatStore.handleCreateMessage(event.message)
       messageStore.handleCreateMessage(event.message)
@@ -116,7 +139,7 @@ onResult(({ data }) => {
       chatStore.handleAddParticipant(event.chatId, event.participant)
       break
     case "RemoveChatParticipant":
-      handleRemoveParticipant(event.chatId, event.participant.user.id)
+      handleRemoveParticipant(event.chatId, event.userId)
       break
     case "CreateQueue":
     case "UpdateQueue":

@@ -12,3 +12,28 @@ query Messages($filters: MessageFiltersIn!, $pagination: BasePaginationIn) {
     }
   }
 }
+
+query PinnedMessages($chatId: Int!) {
+  messages(filters: { chatId: $chatId, pinnedOnly: true }, pagination: { limit: null, offset: 0 }) {
+    messages {
+      id
+      pinnedAt
+      createdAt
+      text
+      user {
+        name
+        surname
+      }
+      attachments {
+        kind
+        name
+      }
+      replyTo {
+        id
+      }
+      rollCall {
+        id
+      }
+    }
+  }
+}

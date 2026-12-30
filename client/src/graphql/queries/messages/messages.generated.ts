@@ -26,6 +26,7 @@ export type EUserRole = "STUDENT" | "TEACHER"
 
 export type MessageFiltersIn = {
   chatId: number
+  pinnedOnly?: boolean
 }
 
 export type MessagesQueryVariables = Exact<{
@@ -40,6 +41,7 @@ export type MessagesQuery = {
       id: number
       createdAt: string
       updatedAt: string
+      pinnedAt: string | null
       text: string
       user: {
         id: number
@@ -101,6 +103,25 @@ export type MessagesQuery = {
         text: string
         user: { id: number; name: string; surname: string }
       } | null
+    }>
+  }
+}
+
+export type PinnedMessagesQueryVariables = Exact<{
+  chatId: number
+}>
+
+export type PinnedMessagesQuery = {
+  messages: {
+    messages: Array<{
+      id: number
+      pinnedAt: string | null
+      createdAt: string
+      text: string
+      user: { name: string; surname: string }
+      attachments: Array<{ kind: Types.EAttachmentKind; name: string }>
+      replyTo: { id: number } | null
+      rollCall: { id: number } | null
     }>
   }
 }
@@ -184,4 +205,93 @@ export function useMessagesLazyQuery(
 export type MessagesQueryCompositionFunctionResult = VueApolloComposable.UseQueryReturn<
   MessagesQuery,
   MessagesQueryVariables
+>
+export const PinnedMessagesDocument = gql`
+  query PinnedMessages($chatId: Int!) {
+    messages(
+      filters: { chatId: $chatId, pinnedOnly: true }
+      pagination: { limit: null, offset: 0 }
+    ) {
+      messages {
+        id
+        pinnedAt
+        createdAt
+        text
+        user {
+          name
+          surname
+        }
+        attachments {
+          kind
+          name
+        }
+        replyTo {
+          id
+        }
+        rollCall {
+          id
+        }
+      }
+    }
+  }
+`
+
+/**
+ * __usePinnedMessagesQuery__
+ *
+ * To run a query within a Vue component, call `usePinnedMessagesQuery` and pass it any options that fit your needs.
+ * When your component renders, `usePinnedMessagesQuery` returns an object from Apollo Client that contains result, loading and error properties
+ * you can use to render your UI.
+ *
+ * @param variables that will be passed into the query
+ * @param options that will be passed into the query, supported options are listed on: https://v4.apollo.vuejs.org/guide-composable/query.html#options;
+ *
+ * @example
+ * const { result, loading, error } = usePinnedMessagesQuery({
+ *   chatId: // value for 'chatId'
+ * });
+ */
+export function usePinnedMessagesQuery(
+  variables:
+    | PinnedMessagesQueryVariables
+    | VueCompositionApi.Ref<PinnedMessagesQueryVariables>
+    | ReactiveFunction<PinnedMessagesQueryVariables>,
+  options:
+    | VueApolloComposable.UseQueryOptions<PinnedMessagesQuery, PinnedMessagesQueryVariables>
+    | VueCompositionApi.Ref<
+        VueApolloComposable.UseQueryOptions<PinnedMessagesQuery, PinnedMessagesQueryVariables>
+      >
+    | ReactiveFunction<
+        VueApolloComposable.UseQueryOptions<PinnedMessagesQuery, PinnedMessagesQueryVariables>
+      > = {},
+) {
+  return VueApolloComposable.useQuery<PinnedMessagesQuery, PinnedMessagesQueryVariables>(
+    PinnedMessagesDocument,
+    variables,
+    options,
+  )
+}
+export function usePinnedMessagesLazyQuery(
+  variables?:
+    | PinnedMessagesQueryVariables
+    | VueCompositionApi.Ref<PinnedMessagesQueryVariables>
+    | ReactiveFunction<PinnedMessagesQueryVariables>,
+  options:
+    | VueApolloComposable.UseQueryOptions<PinnedMessagesQuery, PinnedMessagesQueryVariables>
+    | VueCompositionApi.Ref<
+        VueApolloComposable.UseQueryOptions<PinnedMessagesQuery, PinnedMessagesQueryVariables>
+      >
+    | ReactiveFunction<
+        VueApolloComposable.UseQueryOptions<PinnedMessagesQuery, PinnedMessagesQueryVariables>
+      > = {},
+) {
+  return VueApolloComposable.useLazyQuery<PinnedMessagesQuery, PinnedMessagesQueryVariables>(
+    PinnedMessagesDocument,
+    variables,
+    options,
+  )
+}
+export type PinnedMessagesQueryCompositionFunctionResult = VueApolloComposable.UseQueryReturn<
+  PinnedMessagesQuery,
+  PinnedMessagesQueryVariables
 >

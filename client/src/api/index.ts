@@ -20,15 +20,24 @@ const httpLink = new HttpLink({
   credentials: "include",
 })
 
-const wsLink = new GraphQLWsLink(
-  createClient({
-    url: toWebSocketUrl(API_URL),
-    connectionParams: () => {
-      const { accessToken } = useAuthStore()
-      return accessToken !== undefined ? { Authorization: `Bearer ${accessToken}` } : {}
+let reconnecting = false
+export const wsClient = createClient({
+  retryAttempts: Infinity,
+  on: {
+    connecting: (retry) => {
+      reconnecting = retry
     },
-  }),
-)
+  },
+  url: toWebSocketUrl(API_URL),
+  connectionParams: async () => {
+    const auth = useAuthStore()
+    // The HTTP link refreshes expired credentials before we resubscribe.
+    if (reconnecting && auth.accessToken) await auth.fetchUser()
+    const { accessToken } = auth
+    return accessToken !== undefined ? { Authorization: `Bearer ${accessToken}` } : {}
+  },
+})
+const wsLink = new GraphQLWsLink(wsClient)
 
 const authLink = setContext((_operation, prevContext) => {
   const { accessToken } = useAuthStore()

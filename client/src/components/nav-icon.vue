@@ -24,6 +24,8 @@ export type IconName =
   | "upload"
   | "download"
   | "reply"
+  | "pin"
+  | "list"
   | "play"
   | "image"
   | "file"
@@ -71,6 +73,12 @@ const props = withDefaults(
       v-else-if="name === 'chats'"
       d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"
     />
+
+    <g v-else-if="name === 'pin'" transform="rotate(40 12 12)">
+      <path d="M7 3h10M9 3v7l-4 4v1h14v-1l-4-4V3M12 15v7" />
+    </g>
+
+    <path v-else-if="name === 'list'" d="M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5" />
 
     <template v-else-if="name === 'calendar'">
       <rect x="3" y="5" width="18" height="16" rx="3" />
