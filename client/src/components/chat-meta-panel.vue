@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue"
+import { usePanelActivity } from "@/lib/panel"
+import { computed, nextTick, ref, watch } from "vue"
 import { storeToRefs } from "pinia"
 import type { ChatSummary, ChatParticipantItem } from "@/stores/chats"
 import { useAuthStore } from "@/stores/auth"
@@ -33,7 +34,7 @@ const props = withDefaults(
 const emit = defineEmits<{ left: []; close: []; delete: [] }>()
 
 const variantClasses = {
-  sidebar: "glass h-full xl:w-84 xl:shrink-0 xl:hairline-l",
+  sidebar: "min-h-28 flex-1",
   page: "glass h-full hairline shadow-card min-w-0 flex-1 rounded-card",
   dialog:
     "glass-strong hairline shadow-float max-h-[calc(100dvh-2rem)] max-w-lg animate-pop rounded-card sm:max-h-[85vh]",
@@ -208,6 +209,27 @@ type ParticipantContextMenu = {
 
 const contextMenu = ref<ParticipantContextMenu | null>(null)
 
+usePanelActivity(
+  () =>
+    editingTitle.value ||
+    editingGroupName.value ||
+    addParticipantsOpen.value ||
+    !!contextMenu.value,
+)
+
+const info = ref<HTMLElement>()
+const users = ref<HTMLElement>()
+const queue = ref<HTMLElement>()
+
+async function showSection(section: "info" | "users" | "queue") {
+  await nextTick()
+  const target = { info, users, queue }[section].value
+  target?.focus({ preventScroll: true })
+  target?.scrollIntoView({ block: "start" })
+}
+
+defineExpose({ showSection })
+
 function closeContextMenu() {
   contextMenu.value = null
 }
@@ -217,9 +239,11 @@ function handleContextMenu(event: MouseEvent, participant: ChatParticipantItem) 
     return
   }
   event.preventDefault()
+  const trigger = event.currentTarget
+  const button = trigger instanceof HTMLButtonElement ? trigger.getBoundingClientRect() : null
   contextMenu.value = {
-    x: event.clientX,
-    y: event.clientY,
+    x: button?.left ?? event.clientX,
+    y: button?.bottom ?? event.clientY,
     participant,
   }
 }
@@ -255,10 +279,18 @@ watch(
 </script>
 
 <template>
-  <div class="flex w-full flex-col overflow-y-auto" :class="variantClasses[variant]">
-    <div class="hairline-b flex items-center gap-3 px-4 py-5 lg:px-6 lg:py-6">
+  <div
+    class="@container/meta flex min-w-0 w-full flex-col overflow-y-auto wrap-anywhere [&>*]:shrink-0"
+    :class="variantClasses[variant]"
+  >
+    <div
+      ref="info"
+      tabindex="-1"
+      class="hairline-b flex items-center gap-2 px-3 py-5 @sm/meta:px-6 @sm/meta:gap-3"
+    >
       <AvatarPicker
         v-if="isCurrentUserAdmin"
+        v-show="!editingTitle"
         :label="chatInitials(chat.title)"
         :src="chat.avatarUrl"
         size="lg"
@@ -275,7 +307,7 @@ watch(
       />
 
       <div class="flex min-w-0 flex-1 flex-col gap-1">
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-1">
           <template v-if="editingTitle">
             <input
               v-model="titleDraft"
@@ -302,7 +334,10 @@ watch(
             />
           </template>
           <template v-else>
-            <h2 class="m-0 min-w-0 flex-1 truncate text-lg font-semibold text-main">
+            <h2
+              :title="chat.title"
+              class="m-0 min-w-0 flex-1 truncate text-lg font-semibold text-main"
+            >
               {{ chat.title }}
             </h2>
             <Button
@@ -324,7 +359,7 @@ watch(
       </div>
 
       <button
-        v-if="variant === 'dialog'"
+        v-if="variant !== 'sidebar'"
         type="button"
         class="press flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center self-start rounded-full text-second hover:bg-main/6 hover:text-main"
         aria-label="Закрыть"
@@ -334,7 +369,7 @@ watch(
       </button>
     </div>
 
-    <div v-if="isUniversity" class="hairline-b flex flex-col gap-2 px-4 py-5 lg:px-6">
+    <div v-if="isUniversity" class="hairline-b flex flex-col gap-2 px-4 py-5 @sm/meta:px-6">
       <span class="text-xs font-semibold tracking-wider text-second uppercase">
         Учебная группа
       </span>
@@ -380,15 +415,15 @@ watch(
       </div>
     </div>
 
-    <UniversityQueues
-      v-if="chat.universityGroup"
-      :university-group-id="chat.universityGroup.id"
-      :can-manage="isCurrentUserAdmin"
-      :can-join="currentParticipant !== null"
-    />
-
-    <div class="flex flex-col gap-3 px-4 py-5 lg:px-6">
-      <div class="flex items-center justify-between gap-2">
+    <div v-if="chat.universityGroup" ref="queue" tabindex="-1">
+      <UniversityQueues
+        :university-group-id="chat.universityGroup.id"
+        :can-manage="isCurrentUserAdmin"
+        :can-join="currentParticipant !== null"
+      />
+    </div>
+    <div ref="users" tabindex="-1" class="flex flex-col gap-3 px-4 py-5 @sm/meta:px-6">
+      <div class="flex flex-wrap items-center justify-between gap-2">
         <span class="text-xs font-semibold tracking-wider text-second uppercase">
           Участники ({{ chat.participants.length }})
         </span>
@@ -419,7 +454,10 @@ watch(
             :online="participant.user.isOnline"
           />
           <div class="flex min-w-0 flex-1 flex-col gap-1.5">
-            <span class="truncate text-[15px] font-medium text-main">
+            <span
+              :title="fullName(participant.user)"
+              class="truncate text-[15px] font-medium text-main"
+            >
               {{ fullName(participant.user) }}
             </span>
             <span
@@ -439,15 +477,25 @@ watch(
               />
             </div>
           </div>
+          <button
+            v-if="canManageParticipants"
+            type="button"
+            class="press pill-idle grid size-8 shrink-0 cursor-pointer place-items-center rounded-input"
+            title="Права участника"
+            :aria-label="'Права участника — ' + fullName(participant.user)"
+            @click="handleContextMenu($event, participant)"
+          >
+            <NavIcon name="edit" :size="16" />
+          </button>
         </div>
       </div>
 
       <span v-if="canManageParticipants" class="text-xs text-second">
-        Нажмите правой кнопкой мыши на участника, чтобы изменить его права
+        Чтобы изменить права участника, нажмите на карандаш рядом с его именем
       </span>
     </div>
 
-    <div v-if="canLeave" class="hairline-t mt-auto px-4 py-4 lg:px-6">
+    <div v-if="canLeave" class="hairline-t mt-auto px-4 py-4 @sm/meta:px-6">
       <button
         type="button"
         class="press flex w-full cursor-pointer items-center justify-center gap-2 rounded-input bg-red-500/10 px-4 py-3 text-sm font-medium text-red-600 ring-1 ring-red-500/20 ring-inset hover:bg-red-500/18 disabled:cursor-not-allowed disabled:opacity-60 dark:text-red-400"
@@ -459,7 +507,7 @@ watch(
       </button>
     </div>
 
-    <div v-if="manage" class="hairline-t mt-auto px-4 py-4 lg:px-6">
+    <div v-if="manage" class="hairline-t mt-auto px-4 py-4 @sm/meta:px-6">
       <button
         type="button"
         class="press flex w-full cursor-pointer items-center justify-center gap-2 rounded-input bg-red-500/10 px-4 py-3 text-sm font-medium text-red-600 ring-1 ring-red-500/20 ring-inset hover:bg-red-500/18 dark:text-red-400"

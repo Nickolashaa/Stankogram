@@ -10,10 +10,12 @@ defineProps<{
 </script>
 
 <template>
-  <div class="glass hairline shadow-card flex min-w-0 flex-col gap-3 rounded-card p-5">
+  <div
+    class="glass hairline shadow-card flex min-w-0 flex-col gap-3 @container/tile rounded-card p-4 wrap-anywhere"
+  >
     <div class="flex items-center gap-2 text-second">
       <span
-        class="chip-idle hidden h-8 w-8 shrink-0 items-center justify-center rounded-input sm:flex"
+        class="chip-idle hidden h-8 w-8 shrink-0 items-center justify-center rounded-input @min-[13rem]/tile:flex"
       >
         <NavIcon :name="icon" :size="16" />
       </span>
@@ -21,7 +23,10 @@ defineProps<{
         label
       }}</span>
     </div>
-    <span class="text-3xl font-semibold tracking-tight text-main tabular-nums">{{ value }}</span>
+    <span
+      class="text-2xl @min-[13rem]/tile:text-3xl font-semibold tracking-tight text-main tabular-nums"
+      >{{ value }}</span
+    >
     <span v-if="hint" class="text-sm text-second">{{ hint }}</span>
   </div>
 </template>

@@ -30,9 +30,9 @@ onMounted(async () => {
 </script>
 
 <template>
-  <main>
+  <main class="p-4">
     <div
-      class="glass-strong hairline shadow-float mx-4 flex w-full max-w-[400px] animate-rise flex-col gap-7 rounded-card px-6 py-10 text-center sm:px-10 sm:py-12"
+      class="glass-strong hairline shadow-float flex w-full shrink-0 max-w-[400px] animate-rise flex-col gap-5 rounded-card px-4 py-7 sm:gap-7 text-center sm:px-10 sm:py-12"
     >
       <AppBrand />
 

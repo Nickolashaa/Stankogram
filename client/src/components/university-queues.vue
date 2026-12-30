@@ -118,8 +118,8 @@ async function moveMember(queue: QueueFieldsFragment, userId: number, position: 
 </script>
 
 <template>
-  <div class="hairline-b flex flex-col gap-3 px-4 py-5 lg:px-6">
-    <div class="flex items-center justify-between gap-2">
+  <div class="hairline-b flex flex-col gap-3 px-4 py-5 @sm/meta:px-6">
+    <div class="flex flex-wrap items-center justify-between gap-2">
       <span class="text-xs font-semibold tracking-wider text-second uppercase">
         Очереди ({{ queues.length }})
       </span>
@@ -141,10 +141,11 @@ async function moveMember(queue: QueueFieldsFragment, userId: number, position: 
       :key="queue.id"
       class="glass-field hairline flex flex-col gap-2 rounded-card px-3 py-2.5"
     >
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap justify-end items-center gap-1">
         <button
           type="button"
-          class="press flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left"
+          class="press flex min-w-0 grow basis-36 cursor-pointer items-center gap-2 text-left"
+          :title="queue.title"
           @click="toggleExpanded(queue.id)"
         >
           <NavIcon name="queue" :size="16" class="text-second" />
@@ -156,7 +157,7 @@ async function moveMember(queue: QueueFieldsFragment, userId: number, position: 
             class="text-second"
           />
         </button>
-        <template v-if="canManage">
+        <div v-if="canManage" class="flex shrink-0">
           <Button
             variant="ghost"
             icon="edit"
@@ -173,7 +174,7 @@ async function moveMember(queue: QueueFieldsFragment, userId: number, position: 
             :disabled="busyIds.has(queue.id)"
             @click="deleteQueue(queue)"
           />
-        </template>
+        </div>
       </div>
 
       <button
@@ -202,7 +203,7 @@ async function moveMember(queue: QueueFieldsFragment, userId: number, position: 
         <div
           v-for="member in queue.members"
           :key="member.id"
-          class="flex items-center gap-2.5 rounded-input px-1 py-1"
+          class="flex flex-wrap justify-end items-center gap-1 rounded-input px-1 py-1"
           :class="member.user.id === currentUser?.id ? 'bg-accent/8' : ''"
         >
           <span class="w-6 shrink-0 text-right text-sm font-semibold text-second">
@@ -214,10 +215,13 @@ async function moveMember(queue: QueueFieldsFragment, userId: number, position: 
             :name="fullName(member.user)"
             size="sm"
           />
-          <span class="min-w-0 flex-1 truncate text-sm text-main">
+          <span
+            class="min-w-0 grow basis-20 truncate text-sm text-main"
+            :title="fullName(member.user)"
+          >
             {{ fullName(member.user) }}
           </span>
-          <template v-if="canManage">
+          <div v-if="canManage" class="flex shrink-0">
             <Button
               variant="ghost"
               icon="chevron-up"
@@ -234,7 +238,7 @@ async function moveMember(queue: QueueFieldsFragment, userId: number, position: 
               :disabled="busyIds.has(queue.id) || member.position === queue.members.length - 1"
               @click="moveMember(queue, member.user.id, member.position + 1)"
             />
-          </template>
+          </div>
         </div>
       </div>
     </div>

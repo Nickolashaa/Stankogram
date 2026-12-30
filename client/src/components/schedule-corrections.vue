@@ -26,7 +26,7 @@ const days = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб"]
   <details
     v-for="file in files"
     :key="file.fileId"
-    class="hairline rounded-input p-4 text-sm"
+    class="@container/record hairline rounded-input p-3 text-sm"
     :open="!!file.errors.length"
   >
     <summary class="cursor-pointer break-words font-semibold">
@@ -61,7 +61,7 @@ const days = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб"]
         </summary>
         <p class="my-3 whitespace-pre-line rounded-input bg-main/5 p-3 text-xs">{{ row.raw }}</p>
         <p v-if="row.error" class="mb-2 text-red-500">{{ row.error }}</p>
-        <div class="grid gap-3 sm:grid-cols-2">
+        <div class="grid grid-cols-1 gap-3 @lg/record:grid-cols-2">
           <div class="min-w-0">
             Предмет
             <SearchSelect
@@ -122,6 +122,7 @@ input,
 select {
   display: block;
   width: 100%;
+  min-width: 0;
   margin-top: 0.25rem;
   padding: 0.65rem;
   background: var(--color-bg);

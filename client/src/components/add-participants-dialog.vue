@@ -118,22 +118,22 @@ async function handleSubmit() {
           </button>
         </div>
 
-        <div class="flex min-h-0 flex-1 flex-col gap-3">
+        <div class="flex shrink-0 flex-col gap-3">
           <div v-if="selectedUsers.length > 0" class="flex flex-wrap gap-2">
             <span
               v-for="user in selectedUsers"
               :key="user.id"
-              class="flex items-center gap-1.5 rounded-full bg-accent/12 py-1 pr-1.5 pl-1 text-sm text-main ring-1 ring-accent/20 ring-inset"
+              class="flex min-w-0 max-w-full items-center gap-1.5 rounded-full bg-accent/12 py-1 pr-1.5 pl-1 text-sm text-main ring-1 ring-accent/20 ring-inset"
             >
               <span
                 class="accent-surface flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold text-bg"
               >
                 {{ initials(user) }}
               </span>
-              {{ fullName(user) }}
+              <span class="truncate">{{ fullName(user) }}</span>
               <button
                 type="button"
-                class="press flex h-5 w-5 cursor-pointer items-center justify-center rounded-full text-accent/70 hover:bg-accent/25 hover:text-accent"
+                class="press flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-full text-accent/70 hover:bg-accent/25 hover:text-accent"
                 aria-label="Убрать участника"
                 @click="unselectUser(user)"
               >
@@ -152,7 +152,7 @@ async function handleSubmit() {
               v-for="user in searchResults"
               :key="user.id"
               type="button"
-              class="press flex w-full cursor-pointer items-center gap-3 px-3 py-2.5 text-left hover:bg-main/5"
+              class="press flex w-full shrink-0 cursor-pointer items-center gap-3 px-3 py-2.5 text-left hover:bg-main/5"
               @click="selectUser(user)"
             >
               <Avatar
@@ -176,7 +176,7 @@ async function handleSubmit() {
           </div>
         </div>
 
-        <div class="mt-1 flex gap-2">
+        <div class="mt-1 flex flex-col min-[420px]:flex-row gap-2">
           <Button
             type="button"
             variant="ghost"

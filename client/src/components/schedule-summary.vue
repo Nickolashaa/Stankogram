@@ -10,8 +10,8 @@ const conflicts = computed(() => new Set(props.report.files.flatMap((f) => f.con
 </script>
 
 <template>
-  <div class="space-y-3 break-words">
-    <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+  <div class="space-y-3 wrap-anywhere">
+    <div class="grid grid-cols-2 gap-2 @xl/admin:grid-cols-4">
       <div
         v-for="[label, count] in [
           ['Занятий', total('total')],

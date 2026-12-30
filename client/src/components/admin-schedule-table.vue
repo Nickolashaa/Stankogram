@@ -29,7 +29,7 @@ const searchQuery = defineModel<string>({ required: true })
     <Input id="schedule-search" v-model="searchQuery" type="search" :placeholder="placeholder" />
     <slot name="filters" />
   </div>
-  <div class="glass hairline shadow-card @container overflow-x-auto rounded-card">
+  <div class="glass hairline shadow-card @container rounded-card">
     <table
       class="w-full border-collapse text-left text-[15px]"
       :class="{ '@max-xl:block @max-xl:[&>tbody]:block': stackOnNarrow && !failed && total > 0 }"
@@ -42,7 +42,7 @@ const searchQuery = defineModel<string>({ required: true })
           </th>
         </tr>
       </thead>
-      <tbody>
+      <tbody class="wrap-anywhere">
         <tr v-if="failed || total === 0">
           <td :colspan="columns.length" class="px-5 py-8 text-center text-sm text-second">
             <template v-if="failed"

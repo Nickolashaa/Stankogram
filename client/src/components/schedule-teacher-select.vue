@@ -27,47 +27,54 @@ const options = computed(() =>
 </script>
 
 <template>
-  <div class="grid items-center gap-2 py-3 text-sm sm:grid-cols-[minmax(10rem,1fr)_2fr]">
-    <span class="min-w-0 font-medium [overflow-wrap:anywhere]">
-      {{ teacher.name }}
-      <span class="mt-0.5 block text-[13px] leading-snug text-accent">{{ teacher.subject }}</span>
-    </span>
-    <div class="min-w-0">
-      <SearchSelect
-        :model-value="String(teacher.userId ?? '')"
-        :options="options"
-        :label="'Аккаунт — ' + teacher.name + ' · ' + teacher.subject"
-        placeholder="ФИО или email…"
-        empty-label="Без аккаунта"
-        @update:model-value="emit('select', Number($event))"
-      />
-      <button
-        v-if="teacher.userId !== null"
-        type="button"
-        class="focus-ring mt-2 cursor-pointer text-sm text-accent hover:underline"
-        @click="emit('select', null)"
-      >
-        Снять привязку
-      </button>
-    </div>
-    <div v-if="teacher.userId === null && candidates.length" class="min-w-0 sm:col-span-2">
-      <p class="mb-1 text-[13px] font-medium text-accent">
-        {{ candidates.length === 1 ? "Возможное совпадение" : "Возможные совпадения" }}
-      </p>
-      <div class="grid max-h-44 gap-1 overflow-y-auto overscroll-contain">
+  <div class="@container/teacher">
+    <div
+      class="grid grid-cols-1 items-center gap-2 py-3 text-sm @md/teacher:grid-cols-[minmax(10rem,1fr)_minmax(0,2fr)]"
+    >
+      <span class="min-w-0 font-medium [overflow-wrap:anywhere]">
+        {{ teacher.name }}
+        <span class="mt-0.5 block text-[13px] leading-snug text-accent">{{ teacher.subject }}</span>
+      </span>
+      <div class="min-w-0">
+        <SearchSelect
+          :model-value="String(teacher.userId ?? '')"
+          :options="options"
+          :label="'Аккаунт — ' + teacher.name + ' · ' + teacher.subject"
+          placeholder="ФИО или email…"
+          empty-label="Без аккаунта"
+          @update:model-value="emit('select', Number($event))"
+        />
         <button
-          v-for="account in candidates"
-          :key="account.id"
+          v-if="teacher.userId !== null"
           type="button"
-          class="focus-ring flex min-w-0 cursor-pointer items-center justify-between gap-2 rounded-input bg-accent/5 px-3 py-2 text-left text-main hover:bg-accent/10"
-          @click="emit('select', account.id)"
+          class="focus-ring mt-2 cursor-pointer text-sm text-accent hover:underline"
+          @click="emit('select', null)"
         >
-          <span class="min-w-0 [overflow-wrap:anywhere]">
-            {{ account.name }}
-            <span class="block text-[13px] text-second">{{ account.email }}</span>
-          </span>
-          <span class="font-medium text-accent">Привязать</span>
+          Снять привязку
         </button>
+      </div>
+      <div
+        v-if="teacher.userId === null && candidates.length"
+        class="min-w-0 @md/teacher:col-span-2"
+      >
+        <p class="mb-1 text-[13px] font-medium text-accent">
+          {{ candidates.length === 1 ? "Возможное совпадение" : "Возможные совпадения" }}
+        </p>
+        <div class="grid max-h-44 gap-1 overflow-y-auto overscroll-contain">
+          <button
+            v-for="account in candidates"
+            :key="account.id"
+            type="button"
+            class="focus-ring flex min-w-0 cursor-pointer items-center justify-between gap-2 rounded-input bg-accent/5 px-3 py-2 text-left text-main hover:bg-accent/10"
+            @click="emit('select', account.id)"
+          >
+            <span class="min-w-0 [overflow-wrap:anywhere]">
+              {{ account.name }}
+              <span class="block text-[13px] text-second">{{ account.email }}</span>
+            </span>
+            <span class="font-medium text-accent">Привязать</span>
+          </button>
+        </div>
       </div>
     </div>
   </div>

@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import CollapsiblePanel from "@/components/collapsible-panel.vue"
 import { computed, onMounted, ref, watch } from "vue"
 import { storeToRefs } from "pinia"
 import { useRouter } from "vue-router"
 import {
+  onClickOutside,
   useDocumentVisibility,
   useInfiniteScroll,
   useIntervalFn,
@@ -62,6 +64,10 @@ const showNotificationsBanner = computed(
 const createGroupOpen = ref(false)
 const createPrivateOpen = ref(false)
 const createMenuOpen = ref(false)
+const createMenu = ref<HTMLElement>()
+onClickOutside(createMenu, () => {
+  createMenuOpen.value = false
+})
 
 function openPrivateChatDialog() {
   createMenuOpen.value = false
@@ -149,158 +155,186 @@ function lastMessagePreview(chat: (typeof chats.value)[number]) {
 </script>
 
 <template>
-  <div
-    class="glass h-full w-full shrink-0 flex-col lg:flex lg:w-84 lg:hairline-r"
-    :class="mobileHidden ? 'hidden' : 'flex'"
+  <CollapsiblePanel
+    panel="chats"
+    label="Список чатов"
+    :keep-open="activeChatId === null || createMenuOpen || createPrivateOpen || createGroupOpen"
+    v-slot="{ expanded }"
   >
-    <div class="hairline-b flex shrink-0 items-center justify-between gap-2 px-5 py-4">
-      <h2 class="m-0 text-xl font-semibold tracking-tight text-main">Чаты</h2>
-
-      <div class="relative">
-        <Button
-          icon="plus"
-          title="Новый чат"
-          aria-label="Новый чат"
-          @click="createMenuOpen = !createMenuOpen"
-        />
-
-        <div v-if="createMenuOpen" class="fixed inset-0 z-40" @click="createMenuOpen = false" />
-
-        <div
-          v-if="createMenuOpen"
-          class="glass-strong hairline shadow-float absolute top-full right-0 z-50 mt-2 flex w-68 origin-top-right animate-pop flex-col gap-1 rounded-card p-2"
-        >
-          <button
-            type="button"
-            class="press flex cursor-pointer items-center gap-3 rounded-input px-3 py-2.5 text-left hover:bg-main/5"
-            @click="openPrivateChatDialog"
-          >
-            <span class="chip-accent flex h-9 w-9 shrink-0 items-center justify-center">
-              <NavIcon name="users" :size="18" />
-            </span>
-            <span class="flex min-w-0 flex-col gap-0.5">
-              <span class="text-[15px] font-medium text-main">Личный чат</span>
-              <span class="truncate text-xs text-second">Найти коллегу и написать ему</span>
-            </span>
-          </button>
-
-          <button
-            type="button"
-            class="press flex cursor-pointer items-center gap-3 rounded-input px-3 py-2.5 text-left hover:bg-main/5"
-            @click="openGroupChatDialog"
-          >
-            <span class="chip-accent flex h-9 w-9 shrink-0 items-center justify-center">
-              <NavIcon name="chats" :size="18" />
-            </span>
-            <span class="flex min-w-0 flex-col gap-0.5">
-              <span class="text-[15px] font-medium text-main">Групповой чат</span>
-              <span class="truncate text-xs text-second">Создать группу с участниками</span>
-            </span>
-          </button>
-        </div>
-      </div>
-    </div>
-
     <div
-      v-if="showNotificationsBanner"
-      class="hairline-b flex shrink-0 items-center gap-3 bg-accent/8 px-4 py-3"
+      class="max-lg:glass min-h-0 max-lg:overflow-y-auto max-lg:mb-[calc(var(--design-nav-offset)+env(safe-area-inset-bottom))] w-full flex-1 flex-col lg:flex"
+      :class="mobileHidden ? 'hidden' : 'flex'"
     >
-      <span class="chip-accent flex h-9 w-9 shrink-0 items-center justify-center">
-        <NavIcon name="bell" :size="18" />
-      </span>
-      <button
-        type="button"
-        class="press flex min-w-0 flex-1 cursor-pointer flex-col gap-0.5 text-left"
-        @click="requestNotificationPermission"
+      <div
+        class="hairline-b relative flex min-h-16 shrink-0 flex-wrap lg:flex-nowrap items-center justify-between gap-2 px-2.5 py-2"
+        @keydown.esc="createMenuOpen = false"
       >
-        <span class="text-sm font-medium text-main">Включить уведомления</span>
-        <span class="text-xs text-second">Чтобы не пропускать новые сообщения</span>
-      </button>
-      <Button
-        icon="cancel"
-        variant="ghost"
-        title="Скрыть"
-        aria-label="Скрыть"
-        @click="notificationsBannerDismissed = true"
-      />
-    </div>
+        <h2 class="m-0 text-xl font-semibold tracking-tight text-main lg:hidden">Чаты</h2>
 
-    <div class="hairline-b shrink-0 px-4 py-3">
-      <Input v-model="searchQuery" placeholder="Поиск по чатам..." />
-    </div>
-
-    <div
-      ref="scrollContainer"
-      class="relative flex flex-1 flex-col gap-1 overflow-y-auto px-2.5 pt-2.5 pb-[calc(var(--design-nav-offset)+env(safe-area-inset-bottom))] lg:pb-3"
-    >
-      <TransitionGroup name="row" @before-leave="pinForLeave">
-        <button
-          v-for="chat in chats"
-          :key="chat.id"
-          type="button"
-          class="press flex w-full cursor-pointer items-center gap-3 rounded-card px-3 py-2.5 text-left"
-          :class="chat.id === activeChatId ? 'pill-active' : 'pill-idle'"
-          @click="emit('select', chat.id)"
-        >
-          <Avatar
-            :label="chatInitials(chat.title)"
-            :src="chat.avatarUrl"
-            :name="chat.title"
-            :online="isPeerOnline(chat)"
+        <div ref="createMenu" class="shrink-0">
+          <Button
+            icon="plus"
+            title="Новый чат"
+            :aria-expanded="createMenuOpen"
+            aria-label="Новый чат"
+            @click="createMenuOpen = !createMenuOpen"
           />
 
-          <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-            <div class="flex items-center justify-between gap-2">
-              <span
-                class="truncate text-[15px] text-main"
-                :class="isUnread(chat) ? 'font-semibold' : 'font-medium'"
-              >
-                {{ chat.title }}
+          <div
+            v-if="createMenuOpen"
+            class="bg-card hairline shadow-float absolute top-15 right-2.5 lg:right-auto lg:left-2.5 z-50 flex w-[calc(100%-1.25rem)] max-w-68 max-h-[calc(100dvh-10rem)] lg:max-h-[calc(100dvh-8rem)] overflow-y-auto origin-top-right lg:origin-top-left animate-pop flex-col gap-1 rounded-card p-2"
+          >
+            <button
+              type="button"
+              class="press flex cursor-pointer items-center gap-3 rounded-input px-3 py-2.5 text-left hover:bg-main/5"
+              @click="openPrivateChatDialog"
+            >
+              <span class="chip-accent flex h-9 w-9 shrink-0 items-center justify-center">
+                <NavIcon name="users" :size="18" />
               </span>
-              <span v-if="chat.lastMessage" class="shrink-0 text-xs text-second/80">
-                {{ formatTime(chat.lastMessage.createdAt) }}
+              <span class="flex min-w-0 flex-col gap-0.5">
+                <span class="text-[15px] font-medium text-main">Личный чат</span>
+                <span class="truncate text-xs text-second">Найти коллегу и написать ему</span>
               </span>
-            </div>
-            <div class="flex items-center justify-between gap-2">
-              <span
-                class="truncate text-sm"
-                :class="isUnread(chat) ? 'font-medium text-main' : 'text-second'"
-              >
-                <template v-if="draftStore.getDraft(chat.id)">
-                  <span class="text-accent">Черновик:</span> {{ draftStore.getDraft(chat.id) }}
-                </template>
-                <template v-else>{{ lastMessagePreview(chat) }}</template>
-              </span>
-              <span
-                v-if="isUnread(chat)"
-                class="glow-accent h-2 w-2 shrink-0 rounded-full bg-accent"
-              />
-            </div>
-          </div>
-        </button>
-      </TransitionGroup>
+            </button>
 
-      <div v-if="chats.length === 0" class="px-5 py-8 text-center text-sm text-second">
-        {{ filters === undefined ? "Чатов пока нет" : "Ничего не найдено" }}
+            <button
+              type="button"
+              class="press flex cursor-pointer items-center gap-3 rounded-input px-3 py-2.5 text-left hover:bg-main/5"
+              @click="openGroupChatDialog"
+            >
+              <span class="chip-accent flex h-9 w-9 shrink-0 items-center justify-center">
+                <NavIcon name="chats" :size="18" />
+              </span>
+              <span class="flex min-w-0 flex-col gap-0.5">
+                <span class="text-[15px] font-medium text-main">Групповой чат</span>
+                <span class="truncate text-xs text-second">Создать группу с участниками</span>
+              </span>
+            </button>
+          </div>
+        </div>
+        <div v-show="expanded" class="min-w-0 w-full lg:flex-1">
+          <Input v-model="searchQuery" placeholder="Поиск по чатам..." />
+        </div>
       </div>
 
-      <Transition name="fade">
-        <div v-if="infiniteScroll.isLoading.value" class="py-4 text-center text-sm text-second">
-          Загрузка...
+      <div
+        v-if="showNotificationsBanner"
+        class="hairline-b flex shrink-0 items-center gap-2 bg-accent/8 px-3 py-3 lg:h-16"
+      >
+        <button
+          type="button"
+          aria-label="Включить уведомления"
+          title="Включить уведомления"
+          class="press flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left"
+          @click="requestNotificationPermission"
+        >
+          <span class="chip-accent flex h-9 w-9 shrink-0 items-center justify-center">
+            <NavIcon name="bell" :size="18" />
+          </span>
+          <span v-show="expanded">
+            <span class="block text-sm font-medium text-main">Включить уведомления</span>
+            <span class="block text-xs text-second lg:hidden"
+              >Чтобы не пропускать новые сообщения</span
+            >
+          </span>
+        </button>
+        <Button
+          v-show="expanded"
+          icon="cancel"
+          variant="ghost"
+          title="Скрыть"
+          aria-label="Скрыть"
+          @click="notificationsBannerDismissed = true"
+        />
+      </div>
+
+      <div
+        ref="scrollContainer"
+        class="relative flex min-h-28 flex-1 flex-col gap-1 overflow-y-auto px-1 pt-2.5 pb-3"
+      >
+        <TransitionGroup name="row" @before-leave="pinForLeave">
+          <button
+            v-for="chat in chats"
+            :key="chat.id"
+            type="button"
+            :title="chat.title"
+            :aria-label="chat.title"
+            class="press relative flex w-full shrink-0 cursor-pointer items-center gap-3 rounded-card px-1.5 py-2.5 text-left"
+            :class="chat.id === activeChatId ? 'pill-active' : 'pill-idle'"
+            @click="emit('select', chat.id)"
+          >
+            <Avatar
+              :label="chatInitials(chat.title)"
+              :src="chat.avatarUrl"
+              :name="chat.title"
+              :zoom="expanded"
+              :online="isPeerOnline(chat)"
+            />
+
+            <span
+              v-if="!expanded && isUnread(chat)"
+              class="absolute top-2 right-1 h-2.5 w-2.5 rounded-full bg-accent ring-2 ring-card"
+            />
+            <div v-show="expanded" class="flex min-w-0 flex-1 flex-col gap-0.5">
+              <div class="flex items-center justify-between gap-2">
+                <span
+                  class="truncate text-[15px] text-main"
+                  :class="isUnread(chat) ? 'font-semibold' : 'font-medium'"
+                >
+                  {{ chat.title }}
+                </span>
+                <span v-if="chat.lastMessage" class="shrink-0 text-xs text-second/80">
+                  {{ formatTime(chat.lastMessage.createdAt) }}
+                </span>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <span
+                  class="truncate text-sm"
+                  :class="isUnread(chat) ? 'font-medium text-main' : 'text-second'"
+                >
+                  <template v-if="draftStore.getDraft(chat.id)">
+                    <span class="text-accent">Черновик:</span> {{ draftStore.getDraft(chat.id) }}
+                  </template>
+                  <template v-else>{{ lastMessagePreview(chat) }}</template>
+                </span>
+                <span
+                  v-if="isUnread(chat)"
+                  class="glow-accent h-2 w-2 shrink-0 rounded-full bg-accent"
+                />
+              </div>
+            </div>
+          </button>
+        </TransitionGroup>
+
+        <div
+          v-if="expanded && chats.length === 0"
+          class="px-5 py-8 text-center text-sm text-second"
+        >
+          {{ filters === undefined ? "Чатов пока нет" : "Ничего не найдено" }}
         </div>
-      </Transition>
+
+        <Transition name="fade">
+          <div
+            v-if="expanded && infiniteScroll.isLoading.value"
+            class="py-4 text-center text-sm text-second"
+          >
+            Загрузка...
+          </div>
+        </Transition>
+      </div>
+
+      <CreatePrivateChatDialog
+        :open="createPrivateOpen"
+        @close="createPrivateOpen = false"
+        @created="handlePrivateCreated"
+      />
+
+      <CreateGroupChatDialog
+        :open="createGroupOpen"
+        @close="createGroupOpen = false"
+        @created="handleGroupCreated"
+      />
     </div>
-
-    <CreatePrivateChatDialog
-      :open="createPrivateOpen"
-      @close="createPrivateOpen = false"
-      @created="handlePrivateCreated"
-    />
-
-    <CreateGroupChatDialog
-      :open="createGroupOpen"
-      @close="createGroupOpen = false"
-      @created="handleGroupCreated"
-    />
-  </div>
+  </CollapsiblePanel>
 </template>

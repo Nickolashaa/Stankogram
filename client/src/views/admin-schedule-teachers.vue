@@ -149,7 +149,7 @@ async function changeLink(userId: number | null) {
   <Modal :open="!!selected" @close="selected = undefined">
     <div
       v-if="selected"
-      class="glass-strong hairline shadow-float flex w-full max-w-xl animate-pop flex-col gap-4 rounded-card p-5 sm:p-8"
+      class="glass-strong hairline shadow-float flex max-h-[calc(100dvh-2rem)] overflow-y-auto [&>*]:shrink-0 w-full max-w-xl animate-pop flex-col gap-4 rounded-card p-5 sm:p-8"
     >
       <div class="flex items-center justify-between gap-2">
         <h2 class="text-xl font-semibold tracking-tight text-main">Привязка преподавателя</h2>

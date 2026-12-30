@@ -23,7 +23,7 @@ const pages = [
       >
         <a
           :href="href"
-          class="press rounded-input px-2 py-2 text-center text-sm font-medium sm:px-3"
+          class="press rounded-input px-2 py-2 text-center text-sm font-medium @lg/admin:px-3"
           :class="isExactActive ? 'pill-active' : 'pill-idle'"
           :aria-current="isExactActive ? 'page' : undefined"
           @click="navigate"

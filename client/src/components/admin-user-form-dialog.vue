@@ -88,7 +88,7 @@ function handleSubmit() {
           Права администратора
         </label>
 
-        <div class="mt-2 flex gap-2">
+        <div class="mt-2 flex flex-col min-[420px]:flex-row gap-2">
           <Button
             type="button"
             variant="ghost"

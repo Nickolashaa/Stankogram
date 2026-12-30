@@ -130,7 +130,7 @@ function handleKey(event: KeyboardEvent) {
       ref="list"
       role="listbox"
       :aria-label="label"
-      class="hairline shadow-float absolute inset-x-0 top-full z-30 mt-1 max-h-56 overflow-y-auto overscroll-contain rounded-input bg-bg p-1 text-sm font-medium text-main"
+      class="hairline shadow-float absolute inset-x-0 top-full z-30 mt-1 max-h-[min(14rem,40dvh)] overflow-y-auto overscroll-contain rounded-input bg-bg p-1 text-sm font-medium text-main"
       @mousedown.prevent
     >
       <li

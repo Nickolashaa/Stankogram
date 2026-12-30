@@ -11,7 +11,10 @@ const pages = [
 
 <template>
   <AdminPage title="Расписание">
-    <nav aria-label="Разделы расписания" class="grid grid-cols-2 gap-1 sm:flex sm:flex-wrap">
+    <nav
+      aria-label="Разделы расписания"
+      class="grid grid-cols-2 gap-1 @lg/admin:flex @lg/admin:flex-wrap"
+    >
       <RouterLink
         v-for="page in pages"
         :key="page.to"
@@ -21,7 +24,7 @@ const pages = [
       >
         <a
           :href="href"
-          class="press rounded-input px-3 py-2 text-center text-sm font-medium"
+          class="press rounded-input px-1 @lg/admin:px-3 py-2 text-center text-sm font-medium"
           :class="isExactActive ? 'pill-active' : 'pill-idle'"
           :aria-current="isExactActive ? 'page' : undefined"
           @click="navigate"

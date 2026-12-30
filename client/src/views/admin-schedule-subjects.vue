@@ -26,7 +26,7 @@ const { result, loading, error, refetch } = useScheduleSubjectsQuery(
       :key="name"
       class="hairline-b transition-colors duration-150 last:border-0 hover:bg-main/5"
     >
-      <td class="w-px px-5 py-3 text-second">{{ index + 1 }}</td>
+      <td class="w-px whitespace-nowrap px-5 py-3 text-second">{{ index + 1 }}</td>
       <td class="px-5 py-3 text-main">{{ name }}</td>
     </tr>
   </AdminScheduleTable>

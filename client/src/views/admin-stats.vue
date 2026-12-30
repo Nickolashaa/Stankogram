@@ -47,7 +47,7 @@ function count(value: number, forms: [string, string, string]) {
         variant="soft"
         icon="refresh"
         :short-mode="false"
-        class="w-full sm:w-auto"
+        class="w-full @xl/admin:w-auto"
         :disabled="loading"
         @click="load"
       >
@@ -60,7 +60,9 @@ function count(value: number, forms: [string, string, string]) {
     </p>
 
     <template v-else>
-      <div class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <div
+        class="grid grid-cols-1 gap-3 @sm/admin:grid-cols-2 @2xl/admin:gap-4 @5xl/admin:grid-cols-4"
+      >
         <AdminStatTile
           icon="users"
           label="Пользователи"
@@ -87,9 +89,9 @@ function count(value: number, forms: [string, string, string]) {
         />
       </div>
 
-      <div class="grid grid-cols-1 gap-4 xl:grid-cols-3">
+      <div class="grid grid-cols-1 gap-4 @5xl/admin:grid-cols-3">
         <section
-          class="glass hairline shadow-card flex min-w-0 flex-col gap-5 rounded-card p-5 xl:col-span-2"
+          class="glass hairline shadow-card flex min-w-0 flex-col gap-5 rounded-card p-5 @5xl/admin:col-span-2"
         >
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="flex flex-col gap-0.5">
@@ -127,7 +129,9 @@ function count(value: number, forms: [string, string, string]) {
         </section>
       </div>
 
-      <div class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <div
+        class="grid grid-cols-1 gap-3 @sm/admin:grid-cols-2 @2xl/admin:gap-4 @5xl/admin:grid-cols-4"
+      >
         <AdminStatTile
           icon="graduation"
           label="Учебные чаты"

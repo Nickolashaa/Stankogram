@@ -2,7 +2,13 @@
 import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref, watch } from "vue"
 import { useRoute } from "vue-router"
 import { storeToRefs } from "pinia"
-import { onLongPress, useDebounceFn, useInfiniteScroll } from "@vueuse/core"
+import {
+  onClickOutside,
+  onLongPress,
+  useDebounceFn,
+  useInfiniteScroll,
+  useResizeObserver,
+} from "@vueuse/core"
 import { useMessageStore, type MessageItem } from "@/stores/messages"
 import { useAuthStore } from "@/stores/auth"
 import {
@@ -457,6 +463,7 @@ watch(text, (value) => {
 })
 
 onUnmounted(() => {
+  cancelAnimationFrame(composerFrame)
   draftStore.setDraft(props.chatId, text.value)
   if (messageStore.chatId === props.chatId) messageStore.openChat(null)
   clearPending()
@@ -569,6 +576,44 @@ function resizeComposer() {
   el.style.height = `${el.scrollHeight}px`
 }
 
+let composerWidth = 0
+let composerFrame = 0
+useResizeObserver(composerEl, ([entry]) => {
+  if (!entry || entry.contentRect.width === composerWidth) return
+  composerWidth = entry.contentRect.width
+  // Changing the observed textarea's height during delivery starts another resize cycle.
+  cancelAnimationFrame(composerFrame)
+  composerFrame = requestAnimationFrame(resizeComposer)
+})
+
+// History is laid out bottom-up. At the bottom the browser keeps scrollTop at zero.
+// Further back, keep the same visible message in place as the bubbles reflow.
+let anchor: { row: HTMLElement; top: number } | undefined
+function rememberPosition() {
+  const list = scrollContainer.value
+  anchor = undefined
+  if (!list || list.scrollTop >= -1) return
+  // Rows run newest to oldest. Locate the row at the top without scanning the loaded history.
+  const rows = list.children
+  let start = 0
+  let end = rows.length - 1
+  while (start < end) {
+    const mid = Math.floor((start + end) / 2)
+    const row = rows[mid]
+    if (row instanceof HTMLElement && row.offsetTop > list.scrollTop) start = mid + 1
+    else end = mid
+  }
+  const row = rows[start]
+  if (row instanceof HTMLElement) anchor = { row, top: row.offsetTop - list.scrollTop }
+}
+
+useResizeObserver(scrollContainer, () => {
+  const list = scrollContainer.value
+  if (list && anchor?.row.parentElement === list) {
+    list.scrollTop = anchor.row.offsetTop - anchor.top
+  }
+})
+
 function handleComposerInput(event: Event) {
   text.value = (event.target as HTMLTextAreaElement).value
   mentionDismissed.value = false
@@ -577,6 +622,14 @@ function handleComposerInput(event: Event) {
 }
 
 const emojiPickerOpen = ref(false)
+const composerForm = ref<HTMLFormElement>()
+
+function closeComposerMenus() {
+  emojiPickerOpen.value = false
+  attachMenuOpen.value = false
+}
+
+onClickOutside(composerForm, closeComposerMenus)
 
 function insertEmoji(emoji: string) {
   const el = composerEl.value
@@ -761,7 +814,7 @@ async function handleSubmit() {
 </script>
 
 <template>
-  <div class="flex h-full w-full min-w-0 flex-1 flex-col">
+  <div class="@container/chat flex h-full min-w-0 flex-1 flex-col overflow-y-auto">
     <div class="glass hairline-b z-10 flex shrink-0 items-center gap-3 px-3 py-3 lg:px-5">
       <button
         type="button"
@@ -805,14 +858,15 @@ async function handleSubmit() {
 
     <div
       ref="scrollContainer"
-      class="relative flex flex-1 flex-col-reverse gap-3 overflow-y-auto px-4 py-3 lg:px-6 lg:py-4"
+      @scroll.passive="rememberPosition"
+      class="relative flex min-h-24 flex-1 flex-col-reverse wrap-anywhere gap-3 overflow-y-auto px-4 py-3 lg:px-6 lg:py-4"
     >
       <TransitionGroup name="msg" @before-leave="pinForLeave">
         <div
           v-for="row in rows"
           :key="row.key"
           v-bind="row.kind === 'message' ? { 'data-message-id': row.message.id } : {}"
-          class="group flex flex-col gap-1 rounded-card transition-colors duration-300"
+          class="group flex shrink-0 flex-col gap-1 rounded-card transition-colors duration-300"
           :class="
             row.kind !== 'message'
               ? ['items-center', row.kind === 'day' ? 'py-2' : '']
@@ -860,7 +914,7 @@ async function handleSubmit() {
                     @keydown.enter.exact.prevent="saveEdit"
                     @keydown.esc="cancelEdit"
                   />
-                  <div class="flex items-center justify-end gap-2">
+                  <div class="flex flex-wrap items-center justify-end gap-2">
                     <button
                       type="button"
                       class="press cursor-pointer rounded-full px-2.5 py-1 text-xs font-medium text-second hover:bg-main/6 hover:text-main"
@@ -880,7 +934,7 @@ async function handleSubmit() {
                 </div>
                 <div
                   v-else
-                  class="max-w-[min(28rem,85%)] rounded-card transition-transform duration-150"
+                  class="min-w-0 max-w-[min(28rem,85%)] rounded-card transition-transform duration-150"
                   :class="[
                     isEmojiBubble(row.message)
                       ? 'px-1 py-0.5 text-5xl leading-tight'
@@ -914,7 +968,7 @@ async function handleSubmit() {
                     <span class="w-full truncate text-xs font-semibold">
                       {{ shortName(row.message.replyTo.user) }}
                     </span>
-                    <span class="line-clamp-2 break-words text-xs">
+                    <span class="line-clamp-2 wrap-anywhere text-xs">
                       {{ row.message.replyTo.text || "Вложение" }}
                     </span>
                   </button>
@@ -925,7 +979,7 @@ async function handleSubmit() {
                   />
                   <AttachmentFiles :attachments="filesOf(row.message)" />
 
-                  <div v-if="row.message.text !== ''" class="whitespace-pre-wrap break-words">
+                  <div v-if="row.message.text !== ''" class="whitespace-pre-wrap wrap-anywhere">
                     <template
                       v-for="(segment, segmentIndex) in linkify(row.message.text)"
                       :key="segmentIndex"
@@ -954,7 +1008,7 @@ async function handleSubmit() {
               <button
                 v-if="!isMuted && editingMessageId !== row.message.id"
                 type="button"
-                class="press glass hairline flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-second opacity-100 transition-opacity hover:text-main lg:opacity-0 lg:group-hover:opacity-100"
+                class="press glass hairline flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-second opacity-100 transition-opacity hover:text-main pointer-fine:lg:opacity-0 pointer-fine:lg:group-hover:opacity-100 focus-visible:opacity-100!"
                 title="Ответить"
                 aria-label="Ответить"
                 @click.stop="startReply(row.message)"
@@ -1016,9 +1070,9 @@ async function handleSubmit() {
       <input
         v-model="rollCallDeadline"
         type="datetime-local"
-        class="glass-field hairline h-8 rounded-input px-2 text-xs text-main outline-none focus-glow"
+        class="glass-field hairline h-8 min-w-0 max-w-full rounded-input px-2 text-xs text-main outline-none focus-glow"
       />
-      <span class="min-w-0 flex-1 truncate text-xs text-second">
+      <span class="min-w-0 grow basis-36 text-xs text-second">
         Текст сообщения станет вопросом переклички
       </span>
       <button
@@ -1082,7 +1136,9 @@ async function handleSubmit() {
 
     <form
       v-if="!isMuted"
-      class="glass hairline-t relative flex shrink-0 items-end gap-2.5 px-3 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] lg:px-5 lg:py-4"
+      ref="composerForm"
+      @keydown.esc="closeComposerMenus"
+      class="glass hairline-t relative z-20 flex shrink-0 items-end gap-1 px-2 @sm/chat:gap-2.5 @sm/chat:px-3 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] lg:px-5 lg:py-4"
       @submit.prevent="handleSubmit"
     >
       <EmojiPicker
@@ -1094,7 +1150,7 @@ async function handleSubmit() {
 
       <div
         v-if="mentionCandidates.length > 0"
-        class="glass-strong hairline shadow-float absolute bottom-[calc(100%-0.5rem)] left-3 z-20 flex w-[min(20rem,calc(100%-1.5rem))] flex-col gap-0.5 rounded-card p-1.5 lg:left-5"
+        class="glass-strong hairline shadow-float absolute bottom-[calc(100%-0.5rem)] left-3 z-20 flex max-h-[50dvh] overflow-y-auto w-[min(20rem,calc(100%-1.5rem))] flex-col gap-0.5 rounded-card p-1.5 lg:left-5"
       >
         <button
           v-for="(candidate, candidateIndex) in mentionCandidates"
@@ -1127,7 +1183,7 @@ async function handleSubmit() {
         autocorrect="on"
         spellcheck="true"
         :enterkeyhint="sendsOnEnter ? 'send' : 'enter'"
-        class="glass-field hairline box-border max-h-40 min-h-12 min-w-0 flex-1 resize-none overflow-y-auto rounded-card px-4 py-3 font-sans text-[15px] leading-6 text-main outline-none transition-[border-color,box-shadow] duration-150 placeholder:overflow-hidden placeholder:text-ellipsis placeholder:whitespace-nowrap placeholder:text-second/80 focus-glow"
+        class="glass-field hairline box-border max-h-[min(10rem,25dvh)] min-h-12 min-w-0 flex-1 resize-none overflow-y-auto rounded-card px-2 @sm/chat:px-4 py-3 font-sans text-[15px] leading-6 text-main outline-none transition-[border-color,box-shadow] duration-150 placeholder:overflow-hidden placeholder:text-ellipsis placeholder:whitespace-nowrap placeholder:text-second/80 focus-glow"
         @input="handleComposerInput"
         @paste="handlePaste"
         @keydown="handleComposerKeydown"
@@ -1137,7 +1193,7 @@ async function handleSubmit() {
       <div v-if="attachMenuOpen" class="fixed inset-0 z-40" @click="attachMenuOpen = false" />
       <div
         v-if="attachMenuOpen"
-        class="glass-strong hairline shadow-float absolute right-3 bottom-full z-50 mb-3 flex w-52 origin-bottom-right animate-pop flex-col gap-0.5 rounded-card p-1.5 lg:right-5"
+        class="glass-strong hairline shadow-float absolute right-3 bottom-full z-50 mb-3 flex max-h-[50dvh] overflow-y-auto w-52 origin-bottom-right animate-pop flex-col gap-0.5 rounded-card p-1.5 lg:right-5"
       >
         <button
           type="button"

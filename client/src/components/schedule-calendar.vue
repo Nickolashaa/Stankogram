@@ -71,9 +71,11 @@ const agenda = computed(() => {
 
 <template>
   <div class="@container">
-    <div class="grid gap-4 @min-[38rem]:grid-cols-[minmax(0,1fr)_298px] @min-[38rem]:gap-6">
+    <div
+      class="grid grid-cols-1 gap-4 @min-[38rem]:grid-cols-[minmax(0,1fr)_298px] @min-[38rem]:gap-6"
+    >
       <aside
-        class="space-y-4 self-start @min-[38rem]:sticky @min-[38rem]:top-4 @min-[38rem]:col-start-2 @min-[38rem]:row-start-1"
+        class="space-y-4 self-start [@media(min-height:440px)]:@min-[38rem]:sticky @min-[38rem]:top-4 @min-[38rem]:col-start-2 @min-[38rem]:row-start-1"
       >
         <div
           class="hairline grid grid-cols-2 overflow-hidden rounded-lg bg-white text-sm [.dark_&]:bg-card"
@@ -149,7 +151,7 @@ const agenda = computed(() => {
                 <article
                   v-for="lesson in block.items"
                   :key="lesson.id + lesson.subgroup"
-                  class="break-words p-3 @sm/agenda:p-4"
+                  class="wrap-anywhere p-3 @sm/agenda:p-4"
                 >
                   <div
                     class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-second"
@@ -169,7 +171,7 @@ const agenda = computed(() => {
                     <span>{{ lesson.format === "REMOTE" ? "Дистанционно" : "Очно" }}</span>
                   </div>
                   <h3
-                    class="flex items-start justify-between gap-2 font-semibold leading-snug break-words @sm/agenda:text-lg"
+                    class="flex items-start justify-between gap-2 font-semibold leading-snug wrap-anywhere @sm/agenda:text-lg"
                   >
                     <span class="min-w-0">{{ lesson.subject }}</span>
                     <span

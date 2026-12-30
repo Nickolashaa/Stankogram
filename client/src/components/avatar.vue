@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePanelActivity } from "@/lib/panel"
 import { computed, ref, watch } from "vue"
 import AvatarViewer from "@/components/avatar-viewer.vue"
 
@@ -27,6 +28,7 @@ const emit = defineEmits<{
 const failed = ref(false)
 const loaded = ref(false)
 const viewerOpen = ref(false)
+usePanelActivity(() => viewerOpen.value)
 
 const zoomable = computed(() => props.zoom && loaded.value && props.src !== null)
 

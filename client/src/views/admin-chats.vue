@@ -137,7 +137,12 @@ async function deleteChat(chat: ChatSummary) {
     :load-more="loadMore"
   >
     <template v-if="isUniversity" #actions>
-      <Button icon="plus" :short-mode="false" class="w-full sm:w-auto" @click="createOpen = true">
+      <Button
+        icon="plus"
+        :short-mode="false"
+        class="w-full @xl/admin:w-auto"
+        @click="createOpen = true"
+      >
         Создать группу
       </Button>
     </template>

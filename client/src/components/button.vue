@@ -20,9 +20,13 @@ const props = withDefaults(
 
 const shapeClasses = computed(() => {
   if (props.variant === "primary" || props.variant === "soft" || props.variant === "danger") {
-    return props.shortMode ? "h-11 w-11 rounded-input" : "h-11 rounded-input px-5 text-[15px]"
+    return props.shortMode
+      ? "h-11 w-11 shrink-0 rounded-input"
+      : "min-h-11 max-w-full rounded-input px-4 py-2 text-[15px]"
   }
-  return props.shortMode ? "h-10 w-10 rounded-full" : "h-11 rounded-input px-4 text-sm"
+  return props.shortMode
+    ? "h-10 w-10 shrink-0 rounded-full"
+    : "min-h-11 max-w-full rounded-input px-4 py-2 text-sm"
 })
 
 const toneClasses = computed(() => {
