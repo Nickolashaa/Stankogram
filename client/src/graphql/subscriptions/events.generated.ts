@@ -9,6 +9,7 @@ import gql from "graphql-tag"
 import {
   AttachmentFieldsFragmentDoc,
   MessageFieldsFragmentDoc,
+  ServiceFieldsFragmentDoc,
 } from "../fragments/messages.generated"
 import { UserFieldsFragmentDoc } from "../fragments/auth.generated"
 import { RollCallFieldsFragmentDoc } from "../mutations/roll-calls/mark-roll-call.generated"
@@ -17,6 +18,37 @@ import * as VueApolloComposable from "@vue/apollo-composable"
 import * as VueCompositionApi from "vue"
 export type ReactiveFunction<TParam> = () => TParam
 export type EAttachmentKind = "FILE" | "IMAGE" | "VIDEO"
+
+export type EServiceKind =
+  | "ACCOUNT_DELETED"
+  | "ADMIN_GRANTED"
+  | "ADMIN_REVOKED"
+  | "ADMIN_TRANSFERRED"
+  | "AVATAR_CHANGED"
+  | "AVATAR_DELETED"
+  | "CHAT_CREATED"
+  | "CHAT_RENAMED"
+  | "GROUP_RENAMED"
+  | "HEAD_GRANTED"
+  | "HEAD_REVOKED"
+  | "MEMBERS_IMPORTED"
+  | "MEMBER_ADDED"
+  | "MEMBER_LEFT"
+  | "MEMBER_REMOVED"
+  | "MUTED"
+  | "PIN"
+  | "QUEUE_CREATED"
+  | "QUEUE_DELETED"
+  | "QUEUE_JOINED"
+  | "QUEUE_LEFT"
+  | "QUEUE_MOVED"
+  | "QUEUE_RENAMED"
+  | "ROLL_CALL_MARKED"
+  | "ROLL_CALL_UNMARKED"
+  | "STUDENT_ADDED"
+  | "STUDENT_REMOVED"
+  | "UNMUTED"
+  | "UNPIN"
 
 export type EUserRole = "STUDENT" | "TEACHER"
 
@@ -51,11 +83,30 @@ export type EventsSubscription = {
         }
       }
     | {
+        __typename: "ChatServiceMessage"
+        id: number
+        chatId: number
+        createdAt: string
+        kind: Types.EServiceKind
+        actor: string
+        target: string | null
+        targetId: number | null
+        title: string | null
+        previousTitle: string | null
+        amount: number | null
+        fromPosition: number | null
+        toPosition: number | null
+        messageId: number | null
+        queueId: number | null
+        rollCallId: number | null
+      }
+    | {
         __typename: "CreateMessage"
         message: {
           id: number
           createdAt: string
           updatedAt: string
+          pinnedAt: string | null
           text: string
           user: {
             id: number
@@ -150,17 +201,14 @@ export type EventsSubscription = {
       }
     | { __typename: "DeleteMessage"; message: { id: number; chat: { id: number } } }
     | { __typename: "DeleteQueue"; queue: { id: number; universityGroupId: number } }
-    | {
-        __typename: "RemoveChatParticipant"
-        chatId: number
-        participant: { id: number; user: { id: number } }
-      }
+    | { __typename: "RemoveChatParticipant"; chatId: number; userId: number }
     | {
         __typename: "UpdateMessage"
         message: {
           id: number
           createdAt: string
           updatedAt: string
+          pinnedAt: string | null
           text: string
           user: {
             id: number
@@ -260,7 +308,8 @@ export type EventsSubscription = {
 
 export const EventsDocument = gql`
   subscription Events {
-    events {
+    events(includeServiceMessages: true) {
+      ...ServiceFields
       __typename
       ... on CreateMessage {
         message {
@@ -309,12 +358,7 @@ export const EventsDocument = gql`
       }
       ... on RemoveChatParticipant {
         chatId
-        participant {
-          id
-          user {
-            id
-          }
-        }
+        userId
       }
       ... on CreateQueue {
         queue {
@@ -339,6 +383,7 @@ export const EventsDocument = gql`
       }
     }
   }
+  ${ServiceFieldsFragmentDoc}
   ${MessageFieldsFragmentDoc}
   ${UserFieldsFragmentDoc}
   ${RollCallFieldsFragmentDoc}

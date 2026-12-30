@@ -24,8 +24,11 @@ import { MeChatsDocument } from "@/graphql/queries/chats/me-chats.generated"
 import { ChatsDocument } from "@/graphql/queries/chats/chats.generated"
 import type { ChatFieldsFragment } from "@/graphql/fragments/chats.generated"
 import type { UserFieldsFragment } from "@/graphql/fragments/auth.generated"
-import type { MessageFieldsFragment } from "@/graphql/fragments/messages.generated"
-import { EChatType, type ChatFiltersIn } from "@/graphql/base-types"
+import type {
+  MessageFieldsFragment,
+  ServiceFieldsFragment,
+} from "@/graphql/fragments/messages.generated"
+import { EChatType, EServiceKind, type ChatFiltersIn } from "@/graphql/base-types"
 
 const RESYNC_PAGE_SIZE = 30
 
@@ -458,6 +461,51 @@ export const useChatStore = defineStore("chats", () => {
     removeParticipantIn(chats, chatId, userId)
   }
 
+  function resync() {
+    return fetchChats(activeFilters.value, Math.max(RESYNC_PAGE_SIZE, chats.value.length), 0)
+  }
+
+  function handleServiceMessage(event: ServiceFieldsFragment) {
+    const { chatId, kind, targetId, title } = event
+    const chat = chats.value.find((item) => item.id === chatId)
+    if (!chat) return
+    const participant = chat.participants.find((item) => item.user.id === targetId)
+    switch (kind) {
+      case EServiceKind.ChatRenamed:
+        if (title !== null) patchChat(chatId, { title })
+        break
+      case EServiceKind.GroupRenamed:
+        if (title !== null && chat.universityGroup) {
+          patchChat(chatId, { universityGroup: { ...chat.universityGroup, title } })
+          if (authStore.user?.universityGroup?.id === chat.universityGroup.id)
+            void authStore.fetchUser()
+        }
+        break
+      case EServiceKind.AvatarDeleted:
+        patchChat(chatId, { avatarUrl: null })
+        break
+      case EServiceKind.AvatarChanged:
+      case EServiceKind.AccountDeleted:
+        void resync()
+        break
+      case EServiceKind.Muted:
+      case EServiceKind.Unmuted:
+        if (participant)
+          patchParticipant(chatId, { ...participant, isMuted: kind === EServiceKind.Muted })
+        break
+      case EServiceKind.AdminTransferred:
+      case EServiceKind.HeadGranted:
+      case EServiceKind.HeadRevoked:
+      case EServiceKind.AdminGranted:
+      case EServiceKind.AdminRevoked:
+        if (participant)
+          patchParticipant(chatId, {
+            ...participant,
+            isAdmin: kind !== EServiceKind.HeadRevoked && kind !== EServiceKind.AdminRevoked,
+          })
+    }
+  }
+
   function handleCreateMessage(
     message: MessageFieldsFragment & { user: UserFieldsFragment; chat: { id: number } },
   ) {
@@ -531,6 +579,8 @@ export const useChatStore = defineStore("chats", () => {
     markChatRead,
     handleAddParticipant,
     handleRemoveParticipant,
+    handleServiceMessage,
+    resync,
     handleCreateMessage,
     handleUpdateMessage,
     handleDeleteMessage,

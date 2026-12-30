@@ -1,3 +1,4 @@
+from collections import Counter
 from typing import Union, cast
 from uuid import UUID
 
@@ -8,7 +9,7 @@ from strawberry.file_uploads import Upload
 
 from ....config import settings
 from ....enums.chats import ChatType
-from ....enums.events import EventType
+from ....enums.events import EventType, ServiceKind
 from ....enums.rate_limit import RateLimitScope
 from ....services.attachments.schemas import AttachmentResponse
 from ....services.attachments.service import AttachmentService
@@ -110,7 +111,16 @@ async def _update_user(
                 user_id=id,
                 university_group_id=old_group_id,
             )
-        await info.context.session.commit()
+        history = info.context.history()
+        if removed:
+            await history.record(
+                removed.chat_id, ServiceKind.STUDENT_REMOVED, target_id=id
+            )
+        if added:
+            await history.record(added.chat_id, ServiceKind.STUDENT_ADDED, target_id=id)
+        for queue in queues:
+            await history.queue(ServiceKind.QUEUE_LEFT, queue, target_id=id)
+        await history.commit()
     except InvalidInput as e:
         await info.context.session.rollback()
         return InvalidInputError.from_service_exception(e)
@@ -284,7 +294,12 @@ class AuthMutation:
                 old_university_group_id=None,
                 new_university_group_id=instance.user.university_group_id,
             )
-            await info.context.session.commit()
+            history = info.context.history()
+            if added:
+                await history.record(
+                    added.chat_id, ServiceKind.STUDENT_ADDED, target_id=added.user_id
+                )
+            await history.commit()
         except InvalidInput as e:
             await info.context.session.rollback()
             return InvalidInputError.from_service_exception(e)
@@ -325,7 +340,11 @@ class AuthMutation:
             )
             if participant is not None:
                 added.append(participant)
-        await info.context.session.commit()
+        history = info.context.history()
+        counts = Counter(link.chat_id for link in added)
+        for chat_id, count in counts.items():
+            await history.record(chat_id, ServiceKind.MEMBERS_IMPORTED, amount=count)
+        await history.commit()
 
         for participant in added:
             await _publish_university_group_change(
@@ -401,9 +420,23 @@ class AuthMutation:
         )
 
         queues = await services.queue_service.remove_user(user_id=id)
-        await services.chat_participant_service.purge_user(id)
+        history = info.context.history()
+        for queue in queues:
+            await history.queue(ServiceKind.QUEUE_LEFT, queue, target_id=id)
+        for link in links:
+            if link.chat_id not in orphaned_chat_ids:
+                await history.record(
+                    link.chat_id, ServiceKind.ACCOUNT_DELETED, target_id=id
+                )
+        transfers = await services.chat_participant_service.purge_user(id)
+        for transfer in transfers:
+            await history.record(
+                transfer.chat_id,
+                ServiceKind.ADMIN_TRANSFERRED,
+                target_id=transfer.user_id,
+            )
         await services.auth_service.delete(id)
-        await info.context.session.commit()
+        await history.commit()
 
         for queue in queues:
             await publish_queue_event(info, EventType.UPDATE_QUEUE, queue)

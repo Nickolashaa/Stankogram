@@ -8,7 +8,7 @@ from strawberry.file_uploads import Upload
 
 from ....config import settings
 from ....enums.chats import ChatType
-from ....enums.events import EventType
+from ....enums.events import EventType, ServiceKind
 from ....services.attachments.schemas import AttachmentResponse
 from ....services.attachments.service import AttachmentService
 from ....services.auth import AuthService
@@ -129,7 +129,15 @@ class ChatMutation:
                             user_id=participant_id,
                         )
                     )
-            await info.context.session.commit()
+            history = info.context.history()
+            await history.record(
+                instance.id, ServiceKind.CHAT_CREATED, title=instance.title
+            )
+            for participant in participants:
+                await history.record(
+                    instance.id, ServiceKind.MEMBER_ADDED, target_id=participant.user_id
+                )
+            await history.commit()
 
             for participant in participants:
                 await info.context.services.event_service.publish(
@@ -166,7 +174,11 @@ class ChatMutation:
                 title=input.title,
                 university_group_id=group.id,
             )
-            await info.context.session.commit()
+            history = info.context.history()
+            await history.record(
+                instance.id, ServiceKind.CHAT_CREATED, title=instance.title
+            )
+            await history.commit()
 
             return Chat.from_schema(instance)
         except InvalidInput as e:
@@ -231,10 +243,19 @@ class ChatMutation:
         input: ChatUpdateIn,
     ) -> Chat | InvalidInputError | ObjectNotFoundError:
         try:
+            previous = await info.context.services.chat_service.get(chat_id, lock=True)
             instance = await info.context.services.chat_service.update(
                 id=chat_id, **input.to_service_params()
             )
-            await info.context.session.commit()
+            history = info.context.history()
+            if previous.title != instance.title:
+                await history.record(
+                    chat_id,
+                    ServiceKind.CHAT_RENAMED,
+                    title=instance.title,
+                    previous_title=previous.title,
+                )
+            await history.commit()
             return Chat.from_schema(instance)
         except InvalidInput as e:
             await info.context.session.rollback()
@@ -251,7 +272,7 @@ class ChatMutation:
         file: Upload,
     ) -> Chat | InvalidInputError | ObjectNotFoundError:
         try:
-            instance = await info.context.services.chat_service.get(chat_id)
+            instance = await info.context.services.chat_service.get(chat_id, lock=True)
         except ObjectNotFound as e:
             return ObjectNotFoundError.from_service_exception(e)
 
@@ -265,9 +286,12 @@ class ChatMutation:
         except InvalidInput as e:
             return InvalidInputError.from_service_exception(e)
 
-        await info.context.services.storage_service.upload(
-            ChatService.avatar_key(chat_id), content, "image/jpeg"
-        )
+        if await info.context.services.storage_service.change_avatar(
+            ChatService.avatar_key(chat_id), content
+        ):
+            history = info.context.history()
+            await history.record(chat_id, ServiceKind.AVATAR_CHANGED)
+            await history.commit()
 
         return Chat.from_schema(instance)
 
@@ -278,16 +302,19 @@ class ChatMutation:
         chat_id: int,
     ) -> Chat | InvalidInputError | ObjectNotFoundError:
         try:
-            instance = await info.context.services.chat_service.get(chat_id)
+            instance = await info.context.services.chat_service.get(chat_id, lock=True)
         except ObjectNotFound as e:
             return ObjectNotFoundError.from_service_exception(e)
 
         if instance.type == ChatType.PRIVATE:
             return InvalidInputError(message="Private chat avatar cannot be changed")
 
-        await info.context.services.storage_service.delete(
-            [ChatService.avatar_key(chat_id)]
-        )
+        if await info.context.services.storage_service.change_avatar(
+            ChatService.avatar_key(chat_id), None
+        ):
+            history = info.context.history()
+            await history.record(chat_id, ServiceKind.AVATAR_DELETED)
+            await history.commit()
 
         return Chat.from_schema(instance)
 
@@ -312,7 +339,12 @@ class ChatMutation:
             instance = await info.context.services.chat_participant_service.create(
                 **input.to_create_service_params(),
             )
-            await info.context.session.commit()
+            history = info.context.history()
+            await history.record(
+                instance.chat_id, ServiceKind.MEMBER_ADDED, target_id=instance.user_id
+            )
+            await history.permissions(instance)
+            await history.commit()
 
             await info.context.services.event_service.publish(
                 await _participant_ids(info, instance.chat_id),
@@ -349,6 +381,7 @@ class ChatMutation:
         instance = await info.context.services.chat_participant_service.get_or_none(
             chat_id=chat_id,
             user_id=user_id,
+            lock=True,
         )
         recipient_ids = await _participant_ids(info, chat_id)
 
@@ -356,7 +389,10 @@ class ChatMutation:
             chat_id=chat_id,
             user_id=user_id,
         )
-        await info.context.session.commit()
+        history = info.context.history()
+        if instance is not None:
+            await history.record(chat_id, ServiceKind.MEMBER_REMOVED, target_id=user_id)
+        await history.commit()
 
         if instance is not None:
             await info.context.services.event_service.publish(
@@ -391,7 +427,7 @@ class ChatMutation:
                 chat_id=chat_id
             )
 
-            await info.context.services.chat_participant_service.leave(
+            transfer = await info.context.services.chat_participant_service.leave(
                 chat_id=chat_id,
                 user_id=info.context.current_user.id,
             )
@@ -402,7 +438,16 @@ class ChatMutation:
             )
             if participants_count == 0:
                 await info.context.services.chat_service.delete(chat_id)
-            await info.context.session.commit()
+            history = info.context.history()
+            if participants_count:
+                await history.record(chat_id, ServiceKind.MEMBER_LEFT)
+                if transfer:
+                    await history.record(
+                        chat_id,
+                        ServiceKind.ADMIN_TRANSFERRED,
+                        target_id=transfer.user_id,
+                    )
+            await history.commit()
 
             if participants_count == 0:
                 await _delete_chat_objects(info, chat_id, attachments)
@@ -433,10 +478,15 @@ class ChatMutation:
         input: ChatParticipantIn,
     ) -> ChatParticipant | ObjectNotFoundError:
         try:
+            previous = await info.context.services.chat_participant_service.get_or_none(
+                chat_id=input.chat_id, user_id=input.user_id, lock=True
+            )
             instance = await info.context.services.chat_participant_service.update(
                 **input.to_create_service_params()
             )
-            await info.context.session.commit()
+            history = info.context.history()
+            await history.permissions(instance, previous)
+            await history.commit()
             return ChatParticipant.from_schema(instance)
         except ObjectNotFound as e:
             await info.context.session.rollback()

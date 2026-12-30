@@ -2,7 +2,7 @@
 import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref, watch } from "vue"
 import { useRoute } from "vue-router"
 import { storeToRefs } from "pinia"
-import { useDebounceFn, useInfiniteScroll } from "@vueuse/core"
+import { onLongPress, useDebounceFn, useInfiniteScroll } from "@vueuse/core"
 import { useMessageStore, type MessageItem } from "@/stores/messages"
 import { useAuthStore } from "@/stores/auth"
 import {
@@ -14,15 +14,7 @@ import {
 import { useDraftStore } from "@/stores/drafts"
 import { EAttachmentKind, EChatType } from "@/graphql/base-types"
 import { notify } from "@/lib/notify"
-import {
-  shortName,
-  fullName,
-  initials,
-  formatTime,
-  chatInitials,
-  isSameDay,
-  formatDaySeparator,
-} from "@/lib/format"
+import { shortName, fullName, initials, formatTime, chatInitials } from "@/lib/format"
 import { linkify } from "@/lib/linkify"
 import {
   FILE_ACCEPT,
@@ -48,6 +40,9 @@ import ContextMenu from "@/components/context-menu.vue"
 import MediaGrid from "@/components/media-grid.vue"
 import AttachmentFiles from "@/components/attachment-files.vue"
 import MediaViewer from "@/components/media-viewer.vue"
+import { historyRows } from "@/lib/chat-history"
+import ChatServiceRow from "@/components/chat-service-row.vue"
+import PinnedMessageBar from "@/components/pinned-message-bar.vue"
 import RollCallCard from "@/components/roll-call-card.vue"
 
 const EmojiPicker = defineAsyncComponent(() => import("@/components/emoji-picker.vue"))
@@ -68,7 +63,7 @@ const emit = defineEmits<{
 const route = useRoute()
 
 const messageStore = useMessageStore()
-const { messages, totalCount } = storeToRefs(messageStore)
+const { messages, pins, totalCount } = storeToRefs(messageStore)
 
 const authStore = useAuthStore()
 const { user: currentUser } = storeToRefs(authStore)
@@ -212,7 +207,7 @@ function handleMessageContextMenu(event: MouseEvent, message: MessageItem) {
   if (!canOpenMessageMenu(message)) {
     return
   }
-  event.preventDefault()
+  if (event.type === "contextmenu") event.preventDefault()
   contextMenu.value = {
     x: event.clientX,
     y: event.clientY,
@@ -284,6 +279,26 @@ function handleMenuEdit() {
   closeContextMenu()
   if (message !== undefined) {
     startEdit(message)
+  }
+}
+
+const canPin = computed(() => {
+  const id = currentUser.value?.id
+  const member = id === undefined ? undefined : participantsByUserId.value.get(id)
+  return member && !member.isMuted && (member.isAdmin || props.chat?.type === EChatType.Private)
+})
+
+async function handleMenuPin() {
+  const message = contextMenu.value?.message
+  closeContextMenu()
+  if (!message || !canPin.value) return
+  const pin = message.pinnedAt === null
+  const action = pin ? "Закрепить" : "Открепить"
+  if (!window.confirm(`${action} сообщение для всех участников?`)) return
+  try {
+    await messageStore.setPinned(message.id, pin)
+  } catch {
+    notify.error(pin ? "Не удалось закрепить сообщение" : "Не удалось открепить сообщение")
   }
 }
 
@@ -443,6 +458,7 @@ watch(text, (value) => {
 
 onUnmounted(() => {
   draftStore.setDraft(props.chatId, text.value)
+  if (messageStore.chatId === props.chatId) messageStore.openChat(null)
   clearPending()
 })
 
@@ -599,30 +615,23 @@ function handleComposerKeydown(event: KeyboardEvent) {
   handleSubmit()
 }
 
-type MessageRow =
-  | { kind: "message"; key: string; message: MessageItem }
-  | { kind: "day"; key: string; label: string }
-
-const rows = computed(() => {
-  const list: MessageRow[] = []
-
-  messages.value.forEach((message, index) => {
-    list.push({ kind: "message", key: `message-${message.id}`, message })
-
-    const older = messages.value[index + 1]
-    if (older === undefined || !isSameDay(message.createdAt, older.createdAt)) {
-      const label = formatDaySeparator(message.createdAt)
-      list.push({ kind: "day", key: `day-${label}`, label })
-    }
-  })
-
-  return list
+// Some touch browsers do not dispatch a contextmenu event on long press.
+onLongPress(scrollContainer, (event) => {
+  if (event.pointerType !== "touch" || !(event.target instanceof Element)) return
+  if (event.target.closest("textarea, a")) return
+  const row = event.target.closest<HTMLElement>("[data-message-id]")
+  if (!row) return
+  const id = Number(row.dataset.messageId)
+  const item = messages.value.find((item) => item.id === id)
+  if (item?.__typename === "Message") handleMessageContextMenu(event, item)
 })
+
+const rows = computed(() => historyRows(messages.value))
 
 const infiniteScroll = useInfiniteScroll(
   scrollContainer,
   async () => {
-    await messageStore.fetchMessages(PAGE_SIZE, messages.value.length, { append: true })
+    await messageStore.fetchMessages(PAGE_SIZE, true)
   },
   {
     direction: "top",
@@ -634,19 +643,29 @@ const infiniteScroll = useInfiniteScroll(
 const highlightedMessageId = ref<number | null>(null)
 
 async function jumpToMessage(messageId: number) {
+  try {
+    await scrollToMessage(messageId)
+  } catch {
+    if (messageStore.chatId === props.chatId) notify.error("Не удалось открыть сообщение")
+  }
+}
+
+async function scrollToMessage(messageId: number) {
   if (!messages.value.some((message) => message.id === messageId)) {
     const position = await messageStore.fetchMessagePosition(messageId)
-    if (messages.value.length <= position) {
-      await messageStore.fetchMessages(position + 1, 0)
+    if (messageStore.chatId !== props.chatId) return
+    if (!messages.value.some((item) => item.id === messageId)) {
+      await messageStore.fetchMessages(position + PAGE_SIZE)
       infiniteScroll.reset()
     }
   }
 
   await nextTick()
 
-  scrollContainer.value
-    ?.querySelector(`[data-message-id="${messageId}"]`)
-    ?.scrollIntoView({ block: "center", behavior: "smooth" })
+  if (messageStore.chatId !== props.chatId) return
+  const target = scrollContainer.value?.querySelector(`[data-message-id="${messageId}"]`)
+  if (!target) throw new Error("Message unavailable")
+  target.scrollIntoView({ block: "center", behavior: "smooth" })
 
   highlightedMessageId.value = messageId
   setTimeout(() => {
@@ -668,11 +687,7 @@ async function openTargetMessage() {
     return
   }
 
-  try {
-    await jumpToMessage(messageId)
-  } catch {
-    notify.error("Не удалось открыть сообщение")
-  }
+  await jumpToMessage(messageId)
 }
 
 watch(
@@ -689,13 +704,19 @@ onMounted(async () => {
   }
 
   messageStore.openChat(props.chatId)
-  await messageStore.fetchMessages(PAGE_SIZE, 0)
+  try {
+    await messageStore.resync()
+  } catch {
+    if (messageStore.chatId === props.chatId) notify.error("Не удалось загрузить историю чата")
+    return
+  }
+  if (messageStore.chatId !== props.chatId) return
   infiniteScroll.reset()
   await openTargetMessage()
 })
 
 watch(
-  () => messages.value[0]?.id,
+  () => messages.value.find((item) => item.__typename === "Message")?.id,
   (newestMessageId) => {
     if (newestMessageId !== undefined) {
       chatStore.markChatRead(props.chatId)
@@ -780,6 +801,8 @@ async function handleSubmit() {
       </button>
     </div>
 
+    <PinnedMessageBar v-if="pins.length" :pins="pins" @jump="jumpToMessage" />
+
     <div
       ref="scrollContainer"
       class="relative flex flex-1 flex-col-reverse gap-3 overflow-y-auto px-4 py-3 lg:px-6 lg:py-4"
@@ -791,8 +814,8 @@ async function handleSubmit() {
           v-bind="row.kind === 'message' ? { 'data-message-id': row.message.id } : {}"
           class="group flex flex-col gap-1 rounded-card transition-colors duration-300"
           :class="
-            row.kind === 'day'
-              ? 'items-center py-2'
+            row.kind !== 'message'
+              ? ['items-center', row.kind === 'day' ? 'py-2' : '']
               : [
                   highlightedMessageId === row.message.id
                     ? 'bg-accent/10 ring-1 ring-accent/30'
@@ -812,6 +835,11 @@ async function handleSubmit() {
           >
             {{ row.label }}
           </span>
+          <ChatServiceRow
+            v-else-if="row.kind === 'service'"
+            :events="row.events"
+            @jump="jumpToMessage"
+          />
 
           <template v-else>
             <div
@@ -936,6 +964,7 @@ async function handleSubmit() {
             </div>
 
             <span class="flex items-center gap-1 px-1.5 text-xs text-second/80">
+              <NavIcon v-if="row.message.pinnedAt" name="pin" :size="13" aria-label="Закреплено" />
               <template v-if="row.message.updatedAt !== row.message.createdAt">
                 изменено ·
               </template>
@@ -1182,6 +1211,15 @@ async function handleSubmit() {
         @click="handleMenuReply"
       >
         Ответить
+      </button>
+
+      <button
+        v-if="canPin"
+        type="button"
+        class="press cursor-pointer rounded-input px-3 py-2 text-left text-sm text-main hover:bg-main/6"
+        @click="handleMenuPin"
+      >
+        {{ contextMenu.message.pinnedAt ? "Открепить" : "Закрепить" }}
       </button>
 
       <button

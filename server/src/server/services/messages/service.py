@@ -1,14 +1,16 @@
 from typing import Unpack
 
 from cryptography.fernet import Fernet
-from sqlalchemy import Select, and_, delete, func, insert, or_, select, update
+from sqlalchemy import Select, and_, delete, func, insert, literal, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ...database.models.messages import Message
+from ...database.models.chats import Chat, ChatParticipant
+from ...database.models.messages import ChatServiceMessage, Message
+from ...enums.chats import ChatType
 from ..base import BasePagination, BaseService
 from ..exceptions import ObjectNotFound
-from .schemas import MessageResponse
+from .schemas import MessageResponse, ServiceMessageResponse
 from .types import MessageCreateParams, MessageGetListFilters, MessageUpdateParams
 
 
@@ -96,7 +98,86 @@ class MessageService(BaseService):
 
         return MessageResponse.from_ORM(fernet=self._fernet, instance=instance)
 
-    async def get_position(self, id: int) -> int:
+    async def can_pin(self, message_id: int, user_id: int) -> bool:
+        stmt = (
+            select(ChatParticipant.id)
+            .join(Chat, Chat.id == ChatParticipant.chat_id)
+            .join(Message, Message.chat_id == Chat.id)
+            .where(
+                Message.id == message_id,
+                ChatParticipant.user_id == user_id,
+                ChatParticipant.is_muted.is_(False),
+                or_(Chat.type == ChatType.PRIVATE, ChatParticipant.is_admin),
+            )
+            .with_for_update(of=ChatParticipant, read=True)
+        )
+        return (await self._execute(stmt)).scalar_one_or_none() is not None
+
+    async def set_pinned(self, id: int, pinned: bool) -> tuple[MessageResponse, bool]:
+        stmt = (
+            update(Message)
+            .where(
+                Message.id == id,
+                Message.pinned_at.is_(None)
+                if pinned
+                else Message.pinned_at.is_not(None),
+            )
+            .values(
+                pinned_at=func.clock_timestamp() if pinned else None,
+                updated_at=Message.updated_at,
+            )
+            .returning(Message)
+        )
+        row = (await self._execute(stmt)).scalar_one_or_none()
+        if row is None:
+            return await self.get(id), False
+        return MessageResponse.from_ORM(row, self._fernet), True
+
+    async def history(
+        self, chat_id: int, pagination: BasePagination
+    ) -> tuple[list[MessageResponse | ServiceMessageResponse], int]:
+        # Page the small index keys first, then load only the selected payloads.
+        keys = (
+            select(Message.id, Message.created_at, literal(False).label("service"))
+            .where(Message.chat_id == chat_id)
+            .union_all(
+                select(
+                    ChatServiceMessage.id, ChatServiceMessage.created_at, literal(True)
+                ).where(ChatServiceMessage.chat_id == chat_id)
+            )
+            .subquery()
+        )
+        total = (
+            await self._execute(select(func.count()).select_from(keys))
+        ).scalar_one()
+        page = (
+            select(keys)
+            .order_by(keys.c.created_at.desc(), keys.c.service.desc(), keys.c.id.desc())
+            .limit(pagination.limit)
+            .offset(pagination.offset)
+            .subquery()
+        )
+        stmt = (
+            select(Message, ChatServiceMessage)
+            .select_from(page)
+            .outerjoin(Message, and_(~page.c.service, Message.id == page.c.id))
+            .outerjoin(
+                ChatServiceMessage,
+                and_(page.c.service, ChatServiceMessage.id == page.c.id),
+            )
+            .order_by(page.c.created_at.desc(), page.c.service.desc(), page.c.id.desc())
+        )
+        rows = await self._execute(stmt)
+        return [
+            MessageResponse.from_ORM(message, self._fernet)
+            if message is not None
+            else ServiceMessageResponse.from_ORM(service, self._fernet)
+            for message, service in rows
+        ], total
+
+    async def get_position(
+        self, id: int, include_service_messages: bool = False
+    ) -> int:
         message = await self.get(id)
 
         stmt = (
@@ -114,9 +195,14 @@ class MessageService(BaseService):
             )
         )
 
-        res = await self._execute(stmt)
-
-        return res.scalar_one()
+        position = (await self._execute(stmt)).scalar_one()
+        if include_service_messages:
+            newer = select(func.count()).where(
+                ChatServiceMessage.chat_id == message.chat_id,
+                ChatServiceMessage.created_at >= message.created_at,
+            )
+            position += (await self._execute(newer)).scalar_one()
+        return position
 
     async def delete(self, id: int) -> None:
         stmt = delete(Message).where(Message.id == id)
@@ -127,6 +213,9 @@ class MessageService(BaseService):
         stmt: Select[tuple[Message]],
         **filters: Unpack[MessageGetListFilters],
     ) -> Select[tuple[Message]]:
+        if filters.get("pinned_only"):
+            stmt = stmt.where(Message.pinned_at.is_not(None))
+
         if (chat_id := filters.get("chat_id")) is not None:
             stmt = stmt.where(Message.chat_id == chat_id)
 
@@ -143,7 +232,8 @@ class MessageService(BaseService):
         pagination: BasePagination | None = None,
         **filters: Unpack[MessageGetListFilters],
     ) -> list[MessageResponse]:
-        stmt = select(Message).order_by(Message.created_at.desc(), Message.id.desc())
+        order = Message.pinned_at if filters.get("pinned_only") else Message.created_at
+        stmt = select(Message).order_by(order.desc(), Message.id.desc())
 
         stmt = self._apply_filters(stmt=stmt, **filters)
 

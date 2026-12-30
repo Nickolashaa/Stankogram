@@ -109,7 +109,9 @@ class QueueService(BaseService):
 
         return (await self._to_responses([res.scalar_one()]))[0]
 
-    async def get(self, id: int) -> QueueResponse:
+    async def get(self, id: int, *, lock: bool = False) -> QueueResponse:
+        if lock:
+            return (await self._to_responses([await self._lock(id)]))[0]
         stmt = (
             select(Queue)
             .where(Queue.id == id)

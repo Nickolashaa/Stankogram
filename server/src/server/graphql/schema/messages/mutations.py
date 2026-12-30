@@ -5,7 +5,7 @@ import strawberry
 
 from ....config import settings
 from ....enums.chats import ChatType
-from ....enums.events import EventType
+from ....enums.events import EventType, ServiceKind
 from ....services.attachments.schemas import AttachmentResponse
 from ....services.attachments.service import AttachmentService
 from ....services.events.schemas import MessageEventSchema
@@ -13,7 +13,12 @@ from ....services.exceptions import InvalidInput, ObjectNotFound
 from ....services.storage import StorageService
 from ...context import AuthorizedAppInfo
 from ...permissions.auth import IsAuthenticated
-from ...permissions.messages import CanCreateMessage, CanDeleteMessage, IsMessageAuthor
+from ...permissions.messages import (
+    CanCreateMessage,
+    CanDeleteMessage,
+    CanPinMessage,
+    IsMessageAuthor,
+)
 from ...types.errors import InvalidInputError, ObjectNotFoundError
 from ...types.messages import Message, MessageIn, MessageUpdateIn
 
@@ -257,3 +262,26 @@ class MessageMutation:
         except ObjectNotFound as e:
             await info.context.session.rollback()
             return ObjectNotFoundError.from_service_exception(e)
+
+    @strawberry.mutation(permission_classes=[IsAuthenticated, CanPinMessage])
+    async def pin_message(self, info: AuthorizedAppInfo, message_id: int) -> Message:
+        return await _set_pin(info, message_id, True)
+
+    @strawberry.mutation(permission_classes=[IsAuthenticated, CanPinMessage])
+    async def unpin_message(self, info: AuthorizedAppInfo, message_id: int) -> Message:
+        return await _set_pin(info, message_id, False)
+
+
+async def _set_pin(info: AuthorizedAppInfo, message_id: int, pinned: bool) -> Message:
+    history = info.context.history()
+    message, changed = await info.context.services.message_service.set_pinned(
+        message_id, pinned
+    )
+    if changed:
+        await history.record(
+            message.chat_id,
+            ServiceKind.PIN if pinned else ServiceKind.UNPIN,
+            message_id=message.id,
+        )
+    await history.commit()
+    return Message.from_schema(message)

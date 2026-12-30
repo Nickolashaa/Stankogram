@@ -126,6 +126,12 @@ export type ChatFiltersIn = {
   types?: InputMaybe<Array<EChatType>>
 }
 
+export type ChatHistoryMeta = IBaseMeta & {
+  __typename?: "ChatHistoryMeta"
+  count: Scalars["Int"]["output"]
+  items: Array<HistoryItem>
+}
+
 export type ChatInvalidInputErrorObjectNotFoundError =
   Chat | InvalidInputError | ObjectNotFoundError
 
@@ -157,6 +163,25 @@ export type ChatParticipantObjectNotFoundError = ChatParticipant | ObjectNotFoun
 
 export type ChatParticipantObjectNotFoundErrorObjectAlreadyExistsErrorInvalidInputError =
   ChatParticipant | InvalidInputError | ObjectAlreadyExistsError | ObjectNotFoundError
+
+export type ChatServiceMessage = {
+  __typename?: "ChatServiceMessage"
+  actor: Scalars["String"]["output"]
+  amount?: Maybe<Scalars["Int"]["output"]>
+  chatId: Scalars["Int"]["output"]
+  createdAt: Scalars["DateTime"]["output"]
+  fromPosition?: Maybe<Scalars["Int"]["output"]>
+  id: Scalars["Int"]["output"]
+  kind: EServiceKind
+  messageId?: Maybe<Scalars["Int"]["output"]>
+  previousTitle?: Maybe<Scalars["String"]["output"]>
+  queueId?: Maybe<Scalars["Int"]["output"]>
+  rollCallId?: Maybe<Scalars["Int"]["output"]>
+  target?: Maybe<Scalars["String"]["output"]>
+  targetId?: Maybe<Scalars["Int"]["output"]>
+  title?: Maybe<Scalars["String"]["output"]>
+  toPosition?: Maybe<Scalars["Int"]["output"]>
+}
 
 export type ChatUpdateIn = {
   title: Scalars["String"]["input"]
@@ -226,6 +251,38 @@ export enum EChatType {
   University = "UNIVERSITY",
 }
 
+export enum EServiceKind {
+  AccountDeleted = "ACCOUNT_DELETED",
+  AdminGranted = "ADMIN_GRANTED",
+  AdminRevoked = "ADMIN_REVOKED",
+  AdminTransferred = "ADMIN_TRANSFERRED",
+  AvatarChanged = "AVATAR_CHANGED",
+  AvatarDeleted = "AVATAR_DELETED",
+  ChatCreated = "CHAT_CREATED",
+  ChatRenamed = "CHAT_RENAMED",
+  GroupRenamed = "GROUP_RENAMED",
+  HeadGranted = "HEAD_GRANTED",
+  HeadRevoked = "HEAD_REVOKED",
+  MembersImported = "MEMBERS_IMPORTED",
+  MemberAdded = "MEMBER_ADDED",
+  MemberLeft = "MEMBER_LEFT",
+  MemberRemoved = "MEMBER_REMOVED",
+  Muted = "MUTED",
+  Pin = "PIN",
+  QueueCreated = "QUEUE_CREATED",
+  QueueDeleted = "QUEUE_DELETED",
+  QueueJoined = "QUEUE_JOINED",
+  QueueLeft = "QUEUE_LEFT",
+  QueueMoved = "QUEUE_MOVED",
+  QueueRenamed = "QUEUE_RENAMED",
+  RollCallMarked = "ROLL_CALL_MARKED",
+  RollCallUnmarked = "ROLL_CALL_UNMARKED",
+  StudentAdded = "STUDENT_ADDED",
+  StudentRemoved = "STUDENT_REMOVED",
+  Unmuted = "UNMUTED",
+  Unpin = "UNPIN",
+}
+
 export enum EUserRole {
   Student = "STUDENT",
   Teacher = "TEACHER",
@@ -233,6 +290,7 @@ export enum EUserRole {
 
 export type Event =
   | AddChatParticipant
+  | ChatServiceMessage
   | CreateMessage
   | CreateQueue
   | DeleteMessage
@@ -264,6 +322,8 @@ export type GroupReview = {
   version: Scalars["Int"]["output"]
   warnings: Array<Scalars["String"]["output"]>
 }
+
+export type HistoryItem = ChatServiceMessage | Message
 
 export type IAppError = {
   message: Scalars["String"]["output"]
@@ -328,6 +388,7 @@ export type Message = IBaseType &
     chat: Chat
     createdAt: Scalars["DateTime"]["output"]
     id: Scalars["Int"]["output"]
+    pinnedAt?: Maybe<Scalars["DateTime"]["output"]>
     replyTo?: Maybe<Message>
     rollCall?: Maybe<RollCall>
     text: Scalars["String"]["output"]
@@ -337,6 +398,7 @@ export type Message = IBaseType &
 
 export type MessageFiltersIn = {
   chatId: Scalars["Int"]["input"]
+  pinnedOnly?: Scalars["Boolean"]["input"]
 }
 
 export type MessageIn = {
@@ -395,6 +457,7 @@ export type Mutation = {
   markChatRead: ChatParticipantObjectNotFoundError
   markRollCall: RollCallInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError
   moveQueueMember: QueueInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError
+  pinMessage: Message
   refresh: JwTsUnauthorizedErrorObjectNotFoundError
   removeParticipantFromChat?: Maybe<Scalars["Void"]["output"]>
   scheduleImportCancel: Scalars["Boolean"]["output"]
@@ -404,6 +467,7 @@ export type Mutation = {
   scheduleTeacherLink: Scalars["Boolean"]["output"]
   studentGroupUpdate: UserObjectAlreadyExistsErrorObjectNotFoundErrorInvalidInputError
   unmarkRollCall: RollCallInvalidInputErrorObjectNotFoundErrorObjectAlreadyExistsError
+  unpinMessage: Message
   updateChat: ChatInvalidInputErrorObjectNotFoundError
   updateChatParticipantPermissions: ChatParticipantObjectNotFoundError
   updateMessage: MessageObjectNotFoundError
@@ -506,6 +570,10 @@ export type MutationMoveQueueMemberArgs = {
   userId: Scalars["Int"]["input"]
 }
 
+export type MutationPinMessageArgs = {
+  messageId: Scalars["Int"]["input"]
+}
+
 export type MutationRemoveParticipantFromChatArgs = {
   chatId: Scalars["Int"]["input"]
   userId: Scalars["Int"]["input"]
@@ -551,6 +619,10 @@ export type MutationStudentGroupUpdateArgs = {
 
 export type MutationUnmarkRollCallArgs = {
   rollCallId: Scalars["Int"]["input"]
+}
+
+export type MutationUnpinMessageArgs = {
+  messageId: Scalars["Int"]["input"]
 }
 
 export type MutationUpdateChatArgs = {
@@ -666,6 +738,7 @@ export type Query = {
   __typename?: "Query"
   adminGroupSchedule: PersonalSchedule
   adminStats: AdminStats
+  chatHistory: ChatHistoryMeta
   chats: ChatsMeta
   health: Scalars["Int"]["output"]
   me: UserObjectNotFoundError
@@ -696,6 +769,11 @@ export type QueryAdminStatsArgs = {
   timezone?: Scalars["String"]["input"]
 }
 
+export type QueryChatHistoryArgs = {
+  chatId: Scalars["Int"]["input"]
+  pagination?: InputMaybe<BasePaginationIn>
+}
+
 export type QueryChatsArgs = {
   filters?: InputMaybe<ChatFiltersIn>
   pagination?: InputMaybe<BasePaginationIn>
@@ -711,6 +789,7 @@ export type QueryMeNotificationsArgs = {
 }
 
 export type QueryMessagePositionArgs = {
+  includeServiceMessages?: Scalars["Boolean"]["input"]
   messageId: Scalars["Int"]["input"]
 }
 
@@ -787,6 +866,7 @@ export type RemoveChatParticipant = {
   __typename?: "RemoveChatParticipant"
   chatId: Scalars["Int"]["output"]
   participant: ChatParticipant
+  userId: Scalars["Int"]["output"]
 }
 
 export type RollCall = IBaseType & {
@@ -841,6 +921,10 @@ export enum ScheduleTerm {
 export type Subscription = {
   __typename?: "Subscription"
   events: Event
+}
+
+export type SubscriptionEventsArgs = {
+  includeServiceMessages?: Scalars["Boolean"]["input"]
 }
 
 export type TeacherAccount = {

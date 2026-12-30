@@ -2,7 +2,7 @@ from collections.abc import Awaitable
 
 import strawberry
 
-from ....enums.events import EventType
+from ....enums.events import EventType, ServiceKind
 from ....services.events.schemas import RollCallEventSchema
 from ....services.exceptions import InvalidInput, ObjectAlreadyExists, ObjectNotFound
 from ....services.roll_calls.schemas import RollCallResponse
@@ -23,11 +23,19 @@ RollCallResult = (
 
 async def _apply(
     info: AuthorizedAppInfo,
+    kind: ServiceKind,
     action: Awaitable[RollCallResponse],
 ) -> RollCallResult:
     try:
         instance = await action
-        await info.context.session.commit()
+        history = info.context.history()
+        await history.record(
+            instance.chat_id,
+            kind,
+            message_id=instance.message_id,
+            roll_call_id=instance.id,
+        )
+        await history.commit()
     except InvalidInput as e:
         await info.context.session.rollback()
         return InvalidInputError.from_service_exception(e)
@@ -61,6 +69,7 @@ class RollCallMutation:
     ) -> RollCallResult:
         return await _apply(
             info,
+            ServiceKind.ROLL_CALL_MARKED,
             info.context.services.roll_call_service.mark(
                 id=roll_call_id, user_id=info.context.current_user.id
             ),
@@ -76,6 +85,7 @@ class RollCallMutation:
     ) -> RollCallResult:
         return await _apply(
             info,
+            ServiceKind.ROLL_CALL_UNMARKED,
             info.context.services.roll_call_service.unmark(
                 id=roll_call_id, user_id=info.context.current_user.id
             ),

@@ -74,6 +74,7 @@ export type MeChatsQuery = {
             id: number
             createdAt: string
             updatedAt: string
+            pinnedAt: string | null
             text: string
             user: {
               id: number

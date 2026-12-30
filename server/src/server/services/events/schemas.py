@@ -5,9 +5,14 @@ from pydantic import Field
 from ...enums.events import EventType
 from ..base import Schema
 from ..chats.participants.schemas import ChatParticipantResponse
-from ..messages.schemas import MessageResponse
+from ..messages.schemas import MessageResponse, ServiceMessageResponse
 from ..queues.schemas import QueueResponse
 from ..roll_calls.schemas import RollCallResponse
+
+
+class ServiceMessageEventSchema(Schema):
+    type: Literal[EventType.SERVICE_MESSAGE] = EventType.SERVICE_MESSAGE
+    message: ServiceMessageResponse
 
 
 class MessageEventSchema(Schema):
@@ -45,7 +50,8 @@ class RollCallEventSchema(Schema):
 
 
 AnyEventSchema = (
-    MessageEventSchema
+    ServiceMessageEventSchema
+    | MessageEventSchema
     | ChatParticipantEventSchema
     | QueueEventSchema
     | RollCallEventSchema

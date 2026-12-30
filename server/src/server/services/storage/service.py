@@ -84,6 +84,37 @@ class StorageService:
                 ContentType=content_type,
             )
 
+    async def change_avatar(self, key: str, content: bytes | None) -> bool:
+        """Skip repeated uploads and deletes. Propagate storage failures."""
+        async with _client() as client:
+            try:
+                current = await client.head_object(Bucket=settings.S3_BUCKET, Key=key)
+            except ClientError as error:
+                if error.response["Error"]["Code"] not in {
+                    "404",
+                    "NoSuchKey",
+                    "NotFound",
+                }:
+                    raise
+                current = None
+            if content is None:
+                if current is None:
+                    return False
+                await client.delete_object(Bucket=settings.S3_BUCKET, Key=key)
+            else:
+                if current and current["ContentLength"] == len(content):
+                    obj = await client.get_object(Bucket=settings.S3_BUCKET, Key=key)
+                    async with obj["Body"] as body:
+                        if await body.read() == content:
+                            return False
+                await client.put_object(
+                    Bucket=settings.S3_BUCKET,
+                    Key=key,
+                    Body=content,
+                    ContentType="image/jpeg",
+                )
+            return True
+
     async def get_size(self, key: str) -> int | None:
         async with _client() as client:
             try:

@@ -1,0 +1,18 @@
+query ChatHistory($chatId: Int!, $pagination: BasePaginationIn) {
+  chatHistory(chatId: $chatId, pagination: $pagination) {
+    count
+    items {
+      __typename
+      ...ServiceFields
+      ... on Message {
+        ...MessageFields
+        user {
+          ...UserFields
+        }
+        rollCall {
+          ...RollCallFields
+        }
+      }
+    }
+  }
+}

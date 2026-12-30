@@ -40,6 +40,7 @@ export type MeNotificationsQuery = {
         id: number
         createdAt: string
         updatedAt: string
+        pinnedAt: string | null
         text: string
         user: {
           id: number

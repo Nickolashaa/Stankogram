@@ -16,6 +16,7 @@ fragment MessageFields on Message {
   id
   createdAt
   updatedAt
+  pinnedAt
   text
   attachments {
     ...AttachmentFields
@@ -29,4 +30,23 @@ fragment MessageFields on Message {
       surname
     }
   }
+}
+
+fragment ServiceFields on ChatServiceMessage {
+  __typename
+  id
+  chatId
+  createdAt
+  kind
+  actor
+  target
+  targetId
+  title
+  previousTitle
+  amount
+  fromPosition
+  toPosition
+  messageId
+  queueId
+  rollCallId
 }

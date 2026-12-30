@@ -1,5 +1,6 @@
 subscription Events {
-  events {
+  events(includeServiceMessages: true) {
+    ...ServiceFields
     __typename
     ... on CreateMessage {
       message {
@@ -48,12 +49,7 @@ subscription Events {
     }
     ... on RemoveChatParticipant {
       chatId
-      participant {
-        id
-        user {
-          id
-        }
-      }
+      userId
     }
     ... on CreateQueue {
       queue {

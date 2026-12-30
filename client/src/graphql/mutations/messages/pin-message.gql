@@ -1,0 +1,13 @@
+mutation PinMessage($messageId: Int!) {
+  pinMessage(messageId: $messageId) {
+    id
+    pinnedAt
+  }
+}
+
+mutation UnpinMessage($messageId: Int!) {
+  unpinMessage(messageId: $messageId) {
+    id
+    pinnedAt
+  }
+}

@@ -19,11 +19,13 @@ from ...database.models.schedule import (
 )
 from ...database.models.universities import UniversityGroup
 from ...enums.chats import ChatType
+from ...enums.events import ServiceKind
 from ...enums.users import UserRole
 from ..auth.schemas import UserResponse
 from ..base import BaseService
 from ..chats import ChatService
 from ..exceptions import InvalidInput
+from ..messages.history import HistoryRecorder
 from ..universities import UniversityGroupService
 from .comparison import (
     Entries,
@@ -240,6 +242,7 @@ class ScheduleService(BaseService):
         approve_creation: bool,
         approve_removal: bool,
         accept_conflicts: bool,
+        history: HistoryRecorder,
     ) -> ImportReport:
         await self._lock()
         if any("subject" not in t for t in batch.report["teachers"]):
@@ -259,7 +262,7 @@ class ScheduleService(BaseService):
             raise InvalidInput("Проверьте пересечения")
         choices = {(t.name, t.subject): t.user_id for t in previous.teachers}
         return await self._evaluate(
-            batch, await self._files(batch), choices, publish=True
+            batch, await self._files(batch), choices, publish_history=history
         )
 
     async def _evaluate(
@@ -267,14 +270,14 @@ class ScheduleService(BaseService):
         batch: ScheduleImport,
         files: list[ScheduleImportFile],
         choices: dict[TeacherSubject, int | None],
-        publish: bool = False,
+        publish_history: HistoryRecorder | None = None,
     ) -> ImportReport:
         session = self._session
         accounts = await self.accounts()
         parsed = [ParsedFile.model_validate(file.parsed) for file in files]
         titles = {data.group for data in parsed}
         group_query = select(UniversityGroup).where(UniversityGroup.title.in_(titles))
-        if publish:
+        if publish_history is not None:
             group_query = group_query.with_for_update(read=True)
         groups = {g.title: g.id for g in await session.scalars(group_query)}
         subjects = {s.normalized: s for s in await session.scalars(select(Subject))}
@@ -392,7 +395,7 @@ class ScheduleService(BaseService):
             sorted(g for g in incoming if g and g not in groups),
             matches_found,
         )
-        if publish:
+        if publish_history is not None:
             if report_adapter.dump_python(report, mode="json") != batch.report:
                 raise InvalidInput(
                     "Расписание или справочники изменились. Повторите проверку"
@@ -433,8 +436,11 @@ class ScheduleService(BaseService):
             for title in report.new_groups:
                 group = await UniversityGroupService(session).create(title)
                 groups[title] = group.id
-                await ChatService(session).create(
+                chat = await ChatService(session).create(
                     type=ChatType.UNIVERSITY, title=title, university_group_id=group.id
+                )
+                await publish_history.record(
+                    chat.id, ServiceKind.CHAT_CREATED, title=title
                 )
             await self._synchronize(
                 semester.id,

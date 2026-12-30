@@ -6,6 +6,7 @@ import strawberry
 from ...database.connection import session_maker
 from ...dependencies.auth import get_user_from_authorization
 from ...services.auth import AuthService
+from ...services.events.schemas import ServiceMessageEventSchema
 from ..context import AppInfo
 from ..types.events import Event, event_from_schema
 
@@ -22,7 +23,9 @@ async def _save_last_online(user_id: int) -> None:
 @strawberry.type
 class EventSubscription:
     @strawberry.subscription
-    async def events(info: AppInfo) -> AsyncGenerator[Event, None]:
+    async def events(
+        info: AppInfo, include_service_messages: bool = False
+    ) -> AsyncGenerator[Event, None]:
         connection_params = info.context.connection_params or {}
         user = await get_user_from_authorization(
             connection_params.get("Authorization"),
@@ -34,6 +37,11 @@ class EventSubscription:
         try:
             async with info.context.services.presence_service.track(user.id):
                 async for event in info.context.services.event_service.listen(user.id):
+                    if (
+                        isinstance(event, ServiceMessageEventSchema)
+                        and not include_service_messages
+                    ):
+                        continue
                     yield event_from_schema(event)
         finally:
             await _save_last_online(user.id)

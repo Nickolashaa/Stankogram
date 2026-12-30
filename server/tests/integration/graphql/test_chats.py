@@ -142,6 +142,17 @@ async def test_avatar_upload_replace_delete(api, make, s3, target):
     await api.mutate(delete + " {__typename}", user, expect=typename)
     s3.delete_object.assert_awaited_once()
     assert s3.delete_object.await_args.kwargs["Key"] == key
+    if target == "chat":
+        history = await api.query(
+            f"chatHistory(chatId:{chat.id})"
+            "{items {... on ChatServiceMessage {kind}}}",
+            user,
+        )
+        assert [row["kind"] for row in history["items"]] == [
+            "AVATAR_DELETED",
+            "AVATAR_CHANGED",
+            "AVATAR_CHANGED",
+        ]
 
 
 async def test_invalid_upload_does_not_create_attachment(api, make):

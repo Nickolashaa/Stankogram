@@ -100,6 +100,23 @@ async def test_queue_lifecycle(api, make):
         f"deleteQueue(queueId:{id})" + QUEUE_FIELDS, manager, expect="Queue"
     )
     assert await QueueService(make.db).get_list(group.id) == []
+    history = await api.query(
+        f"chatHistory(chatId:{chat.id})"
+        "{items {... on ChatServiceMessage {kind queueId fromPosition toPosition}}}",
+        manager,
+    )
+    events = history["items"][::-1]
+    assert [row["kind"] for row in events] == [
+        "QUEUE_CREATED",
+        "QUEUE_RENAMED",
+        "QUEUE_JOINED",
+        "QUEUE_JOINED",
+        "QUEUE_MOVED",
+        "QUEUE_LEFT",
+        "QUEUE_DELETED",
+    ]
+    assert all(row["queueId"] == id for row in events)
+    assert (events[4]["fromPosition"], events[4]["toPosition"]) == (2, 1)
 
 
 @pytest.mark.parametrize("role", ["member", "other_group", "no_group"])

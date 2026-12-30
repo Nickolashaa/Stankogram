@@ -70,8 +70,8 @@ class ChatParticipantService(BaseService):
         self,
         chat_id: int,
         user_id: int,
-    ) -> None:
-        chat = await self._chat_service.get(chat_id)
+    ) -> ChatParticipantResponse | None:
+        chat = await self._chat_service.get(chat_id, lock=True)
         if chat.type == ChatType.PRIVATE:
             raise InvalidInput("You cannot leave a private chat")
 
@@ -97,7 +97,7 @@ class ChatParticipantService(BaseService):
         if admins_count > 0:
             return
 
-        await self.update(
+        return await self.update(
             chat_id=chat_id,
             user_id=min(remaining, key=lambda item: item.id).user_id,
             is_admin=True,
@@ -106,7 +106,8 @@ class ChatParticipantService(BaseService):
     async def purge_user(
         self,
         user_id: int,
-    ) -> None:
+    ) -> list[ChatParticipantResponse]:
+        transfers: list[ChatParticipantResponse] = []
         links = await self.get_list(user_id=user_id)
 
         for link in links:
@@ -120,9 +121,13 @@ class ChatParticipantService(BaseService):
                 await self.delete(chat_id=link.chat_id, user_id=user_id)
                 continue
 
-            await self.leave(chat_id=link.chat_id, user_id=user_id)
+            transfer = await self.leave(chat_id=link.chat_id, user_id=user_id)
+            if transfer:
+                transfers.append(transfer)
             if await self.count(chat_id=link.chat_id) == 0:
                 await self._chat_service.delete(link.chat_id)
+
+        return transfers
 
     @staticmethod
     def _apply_filters(
@@ -215,10 +220,14 @@ class ChatParticipantService(BaseService):
         self,
         chat_id: int,
         user_id: int,
+        *,
+        lock: bool = False,
     ) -> ChatParticipantResponse | None:
         stmt = select(ChatParticipant).where(
             ChatParticipant.chat_id == chat_id, ChatParticipant.user_id == user_id
         )
+        if lock:
+            stmt = stmt.with_for_update()
         res = await self._execute(stmt)
         instance = res.scalar_one_or_none()
         if instance is None:

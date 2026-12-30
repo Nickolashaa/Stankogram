@@ -8,8 +8,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from strawberry import Info
 from strawberry.fastapi import BaseContext
 
+from ..dependencies.encryption import get_fernet
 from ..services import Services
 from ..services.auth.schemas import UserResponse
+from ..services.messages.history import HistoryRecorder
 
 if TYPE_CHECKING:
     from .data_loaders import DataLoaders
@@ -28,6 +30,11 @@ class Context(BaseContext):
 @dataclass(slots=True)
 class AuthorizedContext(Context):
     current_user: UserResponse
+
+    def history(self) -> HistoryRecorder:
+        return HistoryRecorder(
+            self.session, get_fernet(), self.services.event_service, self.current_user
+        )
 
     @classmethod
     def from_context(cls, context: Context, current_user: UserResponse) -> Self:

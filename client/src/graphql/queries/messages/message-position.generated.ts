@@ -17,7 +17,7 @@ export type MessagePositionQuery = { messagePosition: number }
 
 export const MessagePositionDocument = gql`
   query MessagePosition($messageId: Int!) {
-    messagePosition(messageId: $messageId)
+    messagePosition(messageId: $messageId, includeServiceMessages: true)
   }
 `
 
