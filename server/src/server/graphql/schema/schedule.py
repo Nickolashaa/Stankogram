@@ -10,6 +10,7 @@ from strawberry.permission import BasePermission
 
 from ...config import settings
 from ...services.exceptions import InvalidInput
+from ...services.messages.history import HistoryRecorder
 from ...services.schedule.parser import Term
 from ...services.schedule.schemas import (
     CalendarLesson,
@@ -129,10 +130,13 @@ class ScheduleQuery:
 
 
 @asynccontextmanager
-async def transaction(info: AuthorizedAppInfo):
+async def transaction(info: AuthorizedAppInfo, history: HistoryRecorder | None = None):
     try:
         yield info.context.services.schedule_service
-        await info.context.session.commit()
+        if history is not None:
+            await history.commit()
+        else:
+            await info.context.session.commit()
     except Exception:
         await info.context.session.rollback()
         raise
@@ -187,10 +191,11 @@ class ScheduleMutation:
         approve_removal: bool,
         accept_conflicts: bool,
     ) -> ImportReport:
-        async with transaction(info) as service:
+        history = info.context.history()
+        async with transaction(info, history) as service:
             batch = await service.draft(info.context.current_user.id, id, revision)
             return await service.confirm(
-                batch, approve_creation, approve_removal, accept_conflicts
+                batch, approve_creation, approve_removal, accept_conflicts, history
             )
 
     @strawberry.mutation(permission_classes=ADMIN)

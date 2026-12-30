@@ -9,8 +9,10 @@ from ...enums.chats import ChatType
 from ...enums.events import ServiceKind
 from ..auth.schemas import UserResponse
 from ..base import BaseService
+from ..chats.participants.schemas import ChatParticipantResponse
 from ..events import EventService
 from ..events.schemas import ServiceMessageEventSchema
+from ..queues.schemas import QueueResponse
 from .schemas import ServiceData, ServiceMessageResponse
 
 
@@ -72,6 +74,7 @@ class HistoryRecorder(BaseService):
         data = ServiceData(
             actor=actor,
             target=target,
+            target_id=target_id,
             title=title,
             previous_title=previous_title,
             amount=amount,
@@ -94,6 +97,76 @@ class HistoryRecorder(BaseService):
         )
         row = (await self._execute(stmt)).scalar_one()
         self._pending.append(ServiceMessageResponse.from_ORM(row, self._fernet))
+
+    async def queue(
+        self,
+        kind: ServiceKind,
+        current: QueueResponse,
+        *,
+        previous: QueueResponse | None = None,
+        target_id: int | None = None,
+    ) -> None:
+        stmt = select(Chat.id).where(
+            Chat.university_group_id == current.university_group_id
+        )
+        chat_id = (await self._execute(stmt)).scalar_one_or_none()
+        if chat_id is None:
+            return
+
+        old = new = None
+        previous_title = None
+        if kind == ServiceKind.QUEUE_RENAMED and previous:
+            previous_title = previous.title
+            if previous_title == current.title:
+                return
+        if kind == ServiceKind.QUEUE_MOVED and previous:
+            old, new = (
+                next(
+                    member.position + 1
+                    for member in queue.members
+                    if member.user_id == target_id
+                )
+                for queue in (previous, current)
+            )
+            if old == new:
+                return
+        await self.record(
+            chat_id,
+            kind,
+            queue_id=current.id,
+            title=current.title,
+            previous_title=previous_title,
+            target_id=target_id,
+            from_position=old,
+            to_position=new,
+        )
+
+    async def permissions(
+        self,
+        current: ChatParticipantResponse,
+        previous: ChatParticipantResponse | None = None,
+    ) -> None:
+        chat_id = current.chat_id
+        if current.is_admin != bool(previous and previous.is_admin):
+            chat_type = (
+                await self._execute(select(Chat.type).where(Chat.id == chat_id))
+            ).scalar_one()
+            if chat_type == ChatType.UNIVERSITY:
+                kind = (
+                    ServiceKind.HEAD_GRANTED
+                    if current.is_admin
+                    else ServiceKind.HEAD_REVOKED
+                )
+            else:
+                kind = (
+                    ServiceKind.ADMIN_GRANTED
+                    if current.is_admin
+                    else ServiceKind.ADMIN_REVOKED
+                )
+            await self.record(chat_id, kind, target_id=current.user_id)
+        if current.is_muted != bool(previous and previous.is_muted):
+            kind = ServiceKind.MUTED if current.is_muted else ServiceKind.UNMUTED
+            await self.record(chat_id, kind, target_id=current.user_id)
 
     async def commit(self) -> None:
         recipients: dict[int, list[int]] = {}

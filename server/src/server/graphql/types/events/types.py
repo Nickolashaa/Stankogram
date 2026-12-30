@@ -40,6 +40,7 @@ class AddChatParticipant:
 
 @strawberry.type
 class RemoveChatParticipant:
+    user_id: int
     chat_id: int
     participant: ChatParticipant
 
@@ -113,6 +114,7 @@ def event_from_schema(
             )
 
         return RemoveChatParticipant(
+            user_id=instance.participant.user_id,
             chat_id=instance.participant.chat_id,
             participant=participant,
         )

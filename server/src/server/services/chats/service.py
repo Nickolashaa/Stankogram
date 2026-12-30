@@ -50,11 +50,10 @@ class ChatService(BaseService):
 
         return ChatResponse.model_validate(instance)
 
-    async def get(
-        self,
-        id: int,
-    ) -> ChatResponse:
+    async def get(self, id: int, *, lock: bool = False) -> ChatResponse:
         stmt = select(Chat).where(Chat.id == id)
+        if lock:
+            stmt = stmt.with_for_update()
 
         res = await self._execute(stmt)
         instance = res.scalar_one_or_none()

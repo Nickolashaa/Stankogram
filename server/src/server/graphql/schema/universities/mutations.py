@@ -1,5 +1,6 @@
 import strawberry
 
+from ....enums.events import ServiceKind
 from ....services.exceptions import ObjectAlreadyExists, ObjectNotFound
 from ...context import AuthorizedAppInfo
 from ...permissions.auth import IsAdmin, IsAuthenticated
@@ -17,10 +18,24 @@ class UniversityGroupMutation:
         title: str,
     ) -> UniversityGroup | ObjectNotFoundError | ObjectAlreadyExistsError:
         try:
+            previous = await info.context.services.university_group_service.get(
+                id, lock=True
+            )
             instance = await info.context.services.university_group_service.update(
                 id=id, title=title
             )
-            await info.context.session.commit()
+            history = info.context.history()
+            if previous.title != instance.title:
+                service = info.context.services.chat_service
+                chat = await service.get_by_university_group_or_none(id)
+                if chat:
+                    await history.record(
+                        chat.id,
+                        ServiceKind.GROUP_RENAMED,
+                        title=instance.title,
+                        previous_title=previous.title,
+                    )
+            await history.commit()
             return UniversityGroup.from_schema(instance)
         except ObjectNotFound as e:
             await info.context.session.rollback()

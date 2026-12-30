@@ -117,6 +117,12 @@ async def test_download_template_and_import_multipart(api, make):
     assert user.full_name == "Иванова Анна Петровна"
     assert await make.participants.get_or_none(chat.id, user.id)
     await api.login(user.email, report["Сотрудники"]["H2"].value)
+    history = await api.query(
+        f"chatHistory(chatId:{chat.id})"
+        "{items {... on ChatServiceMessage {kind amount}}}",
+        user,
+    )
+    assert history["items"] == [{"kind": "MEMBERS_IMPORTED", "amount": 1}]
 
 
 @pytest.mark.parametrize("content", [b"bad", spreadsheet()])

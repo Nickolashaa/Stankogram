@@ -73,6 +73,7 @@ class ChatServiceMessage:
     roll_call_id: int | None
     actor: str
     target: str | None
+    target_id: int | None
     title: str | None
     previous_title: str | None
     amount: int | None

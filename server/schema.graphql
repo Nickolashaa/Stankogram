@@ -139,6 +139,7 @@ type ChatServiceMessage {
   rollCallId: Int
   actor: String!
   target: String
+  targetId: Int
   title: String
   previousTitle: String
   amount: Int
@@ -516,6 +517,7 @@ input RecordCorrection {
 }
 
 type RemoveChatParticipant {
+  userId: Int!
   chatId: Int!
   participant: ChatParticipant!
 }

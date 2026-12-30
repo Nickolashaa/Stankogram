@@ -32,6 +32,7 @@ class MessageResponse(BaseResponse):
 class ServiceData(Schema):
     actor: str
     target: str | None = None
+    target_id: int | None = None
     title: str | None = None
     previous_title: str | None = None
     amount: int | None = None

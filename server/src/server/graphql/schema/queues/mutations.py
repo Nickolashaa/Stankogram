@@ -1,8 +1,8 @@
-from collections.abc import Awaitable
+from collections.abc import Awaitable, Callable
 
 import strawberry
 
-from ....enums.events import EventType
+from ....enums.events import EventType, ServiceKind
 from ....services.events.schemas import QueueEventType
 from ....services.exceptions import InvalidInput, ObjectAlreadyExists, ObjectNotFound
 from ....services.queues.schemas import QueueResponse
@@ -23,11 +23,22 @@ QueueResult = Queue | InvalidInputError | ObjectNotFoundError | ObjectAlreadyExi
 async def _apply(
     info: AuthorizedAppInfo,
     type: QueueEventType,
-    action: Awaitable[QueueResponse],
+    kind: ServiceKind,
+    action: Callable[[], Awaitable[QueueResponse]],
+    *,
+    snapshot_id: int | None = None,
+    target_id: int | None = None,
 ) -> QueueResult:
     try:
-        instance = await action
-        await info.context.session.commit()
+        previous = None
+        if snapshot_id is not None:
+            previous = await info.context.services.queue_service.get(
+                snapshot_id, lock=True
+            )
+        instance = await action()
+        history = info.context.history()
+        await history.queue(kind, instance, previous=previous, target_id=target_id)
+        await history.commit()
     except InvalidInput as e:
         await info.context.session.rollback()
         return InvalidInputError.from_service_exception(e)
@@ -55,7 +66,8 @@ class QueueMutation:
         return await _apply(
             info,
             EventType.CREATE_QUEUE,
-            info.context.services.queue_service.create(
+            ServiceKind.QUEUE_CREATED,
+            lambda: info.context.services.queue_service.create(
                 university_group_id=university_group_id, title=title
             ),
         )
@@ -70,7 +82,11 @@ class QueueMutation:
         return await _apply(
             info,
             EventType.UPDATE_QUEUE,
-            info.context.services.queue_service.update(id=queue_id, title=title),
+            ServiceKind.QUEUE_RENAMED,
+            lambda: info.context.services.queue_service.update(
+                id=queue_id, title=title
+            ),
+            snapshot_id=queue_id,
         )
 
     @strawberry.mutation(permission_classes=[IsAuthenticated, IsUniversityGroupAdmin])
@@ -82,7 +98,8 @@ class QueueMutation:
         return await _apply(
             info,
             EventType.DELETE_QUEUE,
-            info.context.services.queue_service.delete(id=queue_id),
+            ServiceKind.QUEUE_DELETED,
+            lambda: info.context.services.queue_service.delete(id=queue_id),
         )
 
     @strawberry.mutation(permission_classes=[IsAuthenticated, IsUniversityGroupAdmin])
@@ -96,9 +113,12 @@ class QueueMutation:
         return await _apply(
             info,
             EventType.UPDATE_QUEUE,
-            info.context.services.queue_service.move(
+            ServiceKind.QUEUE_MOVED,
+            lambda: info.context.services.queue_service.move(
                 id=queue_id, user_id=user_id, position=position
             ),
+            snapshot_id=queue_id,
+            target_id=user_id,
         )
 
     @strawberry.mutation(permission_classes=[IsAuthenticated])
@@ -110,7 +130,8 @@ class QueueMutation:
         return await _apply(
             info,
             EventType.UPDATE_QUEUE,
-            info.context.services.queue_service.join(
+            ServiceKind.QUEUE_JOINED,
+            lambda: info.context.services.queue_service.join(
                 id=queue_id, user_id=info.context.current_user.id
             ),
         )
@@ -124,7 +145,8 @@ class QueueMutation:
         return await _apply(
             info,
             EventType.UPDATE_QUEUE,
-            info.context.services.queue_service.leave(
+            ServiceKind.QUEUE_LEFT,
+            lambda: info.context.services.queue_service.leave(
                 id=queue_id, user_id=info.context.current_user.id
             ),
         )

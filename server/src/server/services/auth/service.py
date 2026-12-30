@@ -11,7 +11,7 @@ import jwt
 from pydantic import TypeAdapter, ValidationError
 from pydantic.networks import EmailStr
 from sqlalchemy import Select, delete, func, insert, or_, select, update
-from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
 
 from ...config import settings
@@ -567,12 +567,6 @@ class AuthService(BaseService):
     ) -> UserImportResultSchema:
         return UserImportResultSchema(row=row, is_success=False, reason=reason)
 
-    async def _rollback_quietly(self) -> None:
-        try:
-            await self._session.rollback()
-        except SQLAlchemyError:
-            pass
-
     @staticmethod
     def _normalize_import_header(cell: str) -> str:
         return cell.partition("—")[0].strip().casefold()
@@ -780,7 +774,7 @@ class AuthService(BaseService):
 
         role = self._parse_import_role(row.role)
         assert role is not None
-        instance = await self._insert_user(
+        return await self._insert_user(
             hashed_password,
             name=row.name,
             surname=row.surname,
@@ -789,9 +783,6 @@ class AuthService(BaseService):
             role=role,
             university_group_id=university_group_id,
         )
-        await self._session.commit()
-
-        return instance
 
     async def _register_import_rows(
         self,
@@ -841,17 +832,18 @@ class AuthService(BaseService):
 
             password = self._generate_password()
             try:
-                user = await self._create_import_user(
-                    row, password, university_group_id
-                )
+                # A failed row must not roll back earlier rows. Commit successful
+                # accounts with their memberships and per-chat import events.
+                async with self._session.begin_nested():
+                    user = await self._create_import_user(
+                        row, password, university_group_id
+                    )
             except IntegrityError:
-                await self._rollback_quietly()
                 results[index] = self._import_failure(
                     row, "Пользователь с такой почтой уже зарегистрирован"
                 )
                 continue
             except Exception:
-                await self._rollback_quietly()
                 results[index] = self._import_failure(
                     row, "Не удалось сохранить сотрудника"
                 )

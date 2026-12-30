@@ -4,6 +4,7 @@ from pathlib import Path
 from sqlalchemy import func, select
 
 from server.database.models.chats import Chat
+from server.database.models.messages import ChatServiceMessage
 from server.database.models.schedule import (
     Lesson,
     LessonGroup,
@@ -102,6 +103,7 @@ async def test_publish_and_update(api, make, db):
     assert published["createdLessons"] == 907
     assert await count(db, LessonGroup) == 1183
     assert await count(db, Chat) == 6
+    assert await count(db, ChatServiceMessage) == 6
     directory = await api.query(
         'scheduleTeachers(searchQuery:"  ДИСЦИПЛИНА 17 ") {name subject}', admin
     )

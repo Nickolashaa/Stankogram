@@ -22,8 +22,10 @@ class UniversityGroupService(BaseService):
 
         return UniversityGroupResponse.model_validate(res.scalar_one())
 
-    async def get(self, id: int) -> UniversityGroupResponse:
+    async def get(self, id: int, *, lock: bool = False) -> UniversityGroupResponse:
         stmt = select(UniversityGroup).where(UniversityGroup.id == id)
+        if lock:
+            stmt = stmt.with_for_update()
 
         res = await self._execute(stmt)
         instance = res.scalar_one_or_none()
